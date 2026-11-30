@@ -19,6 +19,8 @@ export interface ProjectDiagnostic {
   phase: 'ordering' | 'analysis' | 'replay' | 'dependency';
   severity: 'error';
   code: string;
+  /** Copied from the analysis diagnostic; ordering, replay and dependency diagnostics have none. */
+  reason?: string;
   message: string;
   source: SourceLocation;
   operationIndex?: number;

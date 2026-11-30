@@ -10,7 +10,8 @@ const replay = (body: string, initial = emptySchema()) => {
   return applyOperations(initial,result.operations);
 };
 const related = () => replay(create('users')+create('posts',"$t->id(); $t->foreignId('user_id')->constrained();"));
-const read = (name: string) => readFileSync(new URL(`./fixtures/table-lifecycle/${name}`,import.meta.url),'utf8');
+// PHP inputs live in samples/ (shared with the web app); goldens stay with the tests.
+const read = (name: string) => readFileSync(new URL(name.endsWith('.php') ? `../../../samples/table-lifecycle/${name}` : `./fixtures/table-lifecycle/${name}`,import.meta.url),'utf8');
 const names = ['2026_04_01_000000_create_tables.php','2026_04_02_000000_rename_tables.php','2026_04_03_000000_drop_articles.php','2026_04_04_000000_drop_members.php'];
 const fixture = (filename: string): MigrationFile => ({filename,source:read(filename)});
 

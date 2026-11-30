@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { analyzeMigration, analyzeProject, diffSchemas } from '../src/index.js';
-const root=new URL('./fixtures/laravel-12/',import.meta.url);
+// The pinned upstream bytes and their provenance live in samples/; the inventory golden stays with the tests.
+const root=new URL('../../../samples/laravel-12/',import.meta.url);
 const read=(name:string)=>readFileSync(new URL(name,root),'utf8');
+const golden=(name:string)=>readFileSync(new URL(`./fixtures/laravel-12/${name}`,import.meta.url),'utf8');
 const manifest=JSON.parse(read('provenance.json'));
 const files=manifest.files.map(({filename}:{filename:string})=>({filename,source:read(filename)}));
 const php=(body:string)=>`<?php return new class extends Migration { function up() { Schema::create('events',function($t){${body}}); } };`;
@@ -16,7 +18,7 @@ describe('Laravel 12 pinned compatibility baseline',()=>{
     const result=analyzeProject([...files].reverse());
     expect(result.complete).toBe(true); expect(result.diagnostics).toEqual([]);
     const schema=result.finalSchema!;
-    expect({appliedCount:result.appliedCount,tables:Object.fromEntries(Object.entries(schema.tables).map(([name,t])=>[name,Object.keys(t.columns)])),indexCounts:Object.fromEntries(Object.entries(schema.tables).map(([name,t])=>[name,Object.keys(t.indexes).length])),foreignKeyCount:Object.values(schema.tables).reduce((sum,t)=>sum+Object.keys(t.foreignKeys).length,0)}).toEqual(JSON.parse(read('inventory.golden.json')));
+    expect({appliedCount:result.appliedCount,tables:Object.fromEntries(Object.entries(schema.tables).map(([name,t])=>[name,Object.keys(t.columns)])),indexCounts:Object.fromEntries(Object.entries(schema.tables).map(([name,t])=>[name,Object.keys(t.indexes).length])),foreignKeyCount:Object.values(schema.tables).reduce((sum,t)=>sum+Object.keys(t.foreignKeys).length,0)}).toEqual(JSON.parse(golden('inventory.golden.json')));
     expect(schema.tables.failed_jobs.columns.failed_at).toMatchObject({type:'timestamp',useCurrent:true});
     expect(schema.tables.failed_jobs.columns.failed_at).not.toHaveProperty('default');
     expect(result.migrations.map(s=>Object.keys(s.schemaAfter!.tables).length)).toEqual([3,5,8]);

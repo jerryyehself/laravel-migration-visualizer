@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { analyzeMigration, applyOperations, emptySchema, type AtomicOperation } from '../src/index.js';
-const read = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+// PHP inputs live in samples/ (shared with the web app); goldens stay with the tests.
+const read = (name: string) => readFileSync(new URL(name.endsWith('.php') ? `../../../samples/${name}` : `./fixtures/${name}`, import.meta.url), 'utf8');
 const wrap = (body: string) => `<?php return new class extends Migration { public function up() { ${body} } public function down() { Schema::dropIfExists('users'); } };`;
 const blueprint = (body: string) => wrap(`Schema::create('users', function(Blueprint $t) { ${body} });`);
 const analyze = (body: string) => analyzeMigration(blueprint(body));

@@ -1,78 +1,55 @@
-import laravelUsers from '../../../../packages/migration-core/tests/fixtures/laravel-12/0001_01_01_000000_create_users_table.php?raw';
-import laravelCache from '../../../../packages/migration-core/tests/fixtures/laravel-12/0001_01_01_000001_create_cache_table.php?raw';
-import laravelJobs from '../../../../packages/migration-core/tests/fixtures/laravel-12/0001_01_01_000002_create_jobs_table.php?raw';
-import helperCreate from '../../../../packages/migration-core/tests/fixtures/column-helpers/2026_05_01_000000_create_profiles.php?raw';
-import helperRemove from '../../../../packages/migration-core/tests/fixtures/column-helpers/2026_05_02_000000_remove_helpers.php?raw';
-import helperInvalid from '../../../../packages/migration-core/tests/fixtures/column-helpers/2026_05_02_000000_invalid_drop.php?raw';
-import helperRename from '../../../../packages/migration-core/tests/fixtures/column-helpers/2026_05_03_000000_rename_status.php?raw';
 import { useEffect, useRef, useState } from 'react';
 import { diagnosticExcerpt, diagnosticTarget, sourceLineSelection } from '../diagnostic-location';
 import { analyzeProject, type MigrationFile, type ProjectAnalysis, type ProjectDiagnostic } from '@lmv/migration-core';
-import createSource from '../../../../packages/migration-core/tests/fixtures/project/2026_01_01_000000_create_users.php?raw';
-import updateSource from '../../../../packages/migration-core/tests/fixtures/project/2026_01_02_000000_update_users.php?raw';
-import reviseSource from '../../../../packages/migration-core/tests/fixtures/project/2026_01_03_000000_revise_users.php?raw';
-import unsupportedSource from '../../../../packages/migration-core/tests/fixtures/project/2026_01_02_000000_unsupported.php?raw';
-import indexedCreate from '../../../../packages/migration-core/tests/fixtures/indexes/2026_02_01_000000_create_accounts.php?raw';
-import indexedUpdate from '../../../../packages/migration-core/tests/fixtures/indexes/2026_02_02_000000_update_accounts.php?raw';
-import indexedPrimary from '../../../../packages/migration-core/tests/fixtures/indexes/2026_02_03_000000_primary_accounts.php?raw';
-import foreignUsers from '../../../../packages/migration-core/tests/fixtures/foreign-keys/2026_03_01_000000_create_users.php?raw';
-import foreignPosts from '../../../../packages/migration-core/tests/fixtures/foreign-keys/2026_03_02_000000_create_posts.php?raw';
-import foreignRevise from '../../../../packages/migration-core/tests/fixtures/foreign-keys/2026_03_03_000000_revise_keys.php?raw';
-import foreignRemove from '../../../../packages/migration-core/tests/fixtures/foreign-keys/2026_03_04_000000_remove_key.php?raw';
-import foreignInvalid from '../../../../packages/migration-core/tests/fixtures/foreign-keys/2026_03_03_000000_invalid_drop.php?raw';
-import lifecycleCreate from '../../../../packages/migration-core/tests/fixtures/table-lifecycle/2026_04_01_000000_create_tables.php?raw';
-import lifecycleRename from '../../../../packages/migration-core/tests/fixtures/table-lifecycle/2026_04_02_000000_rename_tables.php?raw';
-import lifecycleDrop from '../../../../packages/migration-core/tests/fixtures/table-lifecycle/2026_04_03_000000_drop_articles.php?raw';
-import lifecycleFinish from '../../../../packages/migration-core/tests/fixtures/table-lifecycle/2026_04_04_000000_drop_members.php?raw';
-import lifecycleInvalid from '../../../../packages/migration-core/tests/fixtures/table-lifecycle/2026_04_03_000000_invalid_drop.php?raw';
 import { readMigrationFiles, readMigrationFolder } from '../import-files';
 import { ProjectResults } from './ProjectResults';
 import { createDrafts, isDraftModified, updateDraft, restoreDraft, removeDraft } from '../migration-drafts';
+import { sampleDirectory, sampleFile } from '../sample-sources';
 
-const commerceSources = import.meta.glob<string>('../../../../packages/migration-core/tests/fixtures/commerce/*.php', {
-  query: '?raw', import: 'default', eager: true,
-});
-const commerceFiles = () => Object.entries(commerceSources).map(([path, source]) => ({
-  filename: path.split('/').at(-1)!, source,
-})).reverse();
-
+// Every list is deliberately unordered: only core decides execution order.
 function sampleFiles(failing = false): MigrationFile[] {
-  // Deliberately unordered: only core decides execution order.
   return [
-    { filename: '2026_01_03_000000_revise_users.php', source: reviseSource },
-    { filename: '2026_01_01_000000_create_users.php', source: createSource },
-    failing
-      ? { filename: '2026_01_02_000000_unsupported.php', source: unsupportedSource }
-      : { filename: '2026_01_02_000000_update_users.php', source: updateSource },
+    sampleFile('project', '2026_01_03_000000_revise_users.php'),
+    sampleFile('project', '2026_01_01_000000_create_users.php'),
+    sampleFile('project', failing ? '2026_01_02_000000_unsupported.php' : '2026_01_02_000000_update_users.php'),
   ];
 }
 
+const laravelFiles = (): MigrationFile[] => [
+  sampleFile('laravel-12', '0001_01_01_000002_create_jobs_table.php'),
+  sampleFile('laravel-12', '0001_01_01_000000_create_users_table.php'),
+  sampleFile('laravel-12', '0001_01_01_000001_create_cache_table.php'),
+];
+
+const indexFiles = (): MigrationFile[] => [
+  sampleFile('indexes', '2026_02_03_000000_primary_accounts.php'),
+  sampleFile('indexes', '2026_02_01_000000_create_accounts.php'),
+  sampleFile('indexes', '2026_02_02_000000_update_accounts.php'),
+];
+
 function foreignFiles(failing = false): MigrationFile[] {
   return [
-    { filename:'2026_03_04_000000_remove_key.php', source:foreignRemove },
-    { filename:'2026_03_01_000000_create_users.php', source:foreignUsers },
-    failing ? { filename:'2026_03_03_000000_invalid_drop.php', source:foreignInvalid }
-      : { filename:'2026_03_03_000000_revise_keys.php', source:foreignRevise },
-    { filename:'2026_03_02_000000_create_posts.php', source:foreignPosts },
+    sampleFile('foreign-keys', '2026_03_04_000000_remove_key.php'),
+    sampleFile('foreign-keys', '2026_03_01_000000_create_users.php'),
+    sampleFile('foreign-keys', failing ? '2026_03_03_000000_invalid_drop.php' : '2026_03_03_000000_revise_keys.php'),
+    sampleFile('foreign-keys', '2026_03_02_000000_create_posts.php'),
   ];
 }
 
 function lifecycleFiles(failing = false): MigrationFile[] {
   return [
-    { filename:'2026_04_04_000000_drop_members.php', source:lifecycleFinish },
-    { filename:'2026_04_01_000000_create_tables.php', source:lifecycleCreate },
-    failing ? { filename:'2026_04_03_000000_invalid_drop.php', source:lifecycleInvalid }
-      : { filename:'2026_04_03_000000_drop_articles.php', source:lifecycleDrop },
-    { filename:'2026_04_02_000000_rename_tables.php', source:lifecycleRename },
+    sampleFile('table-lifecycle', '2026_04_04_000000_drop_members.php'),
+    sampleFile('table-lifecycle', '2026_04_01_000000_create_tables.php'),
+    sampleFile('table-lifecycle', failing ? '2026_04_03_000000_invalid_drop.php' : '2026_04_03_000000_drop_articles.php'),
+    sampleFile('table-lifecycle', '2026_04_02_000000_rename_tables.php'),
   ];
 }
 
 function helperFiles(failing = false): MigrationFile[] {
   return [
-    { filename:'2026_05_03_000000_rename_status.php', source:helperRename },
-    { filename:'2026_05_01_000000_create_profiles.php', source:helperCreate },
-    failing ? { filename:'2026_05_02_000000_invalid_drop.php', source:helperInvalid }
-      : { filename:'2026_05_02_000000_remove_helpers.php', source:helperRemove },
+    sampleFile('column-helpers', '2026_05_03_000000_rename_status.php'),
+    sampleFile('column-helpers', '2026_05_01_000000_create_profiles.php'),
+    sampleFile('column-helpers', failing ? '2026_05_02_000000_invalid_drop.php' : '2026_05_02_000000_remove_helpers.php'),
   ];
 }
 
@@ -161,19 +138,11 @@ export function ProjectWorkbench() {
           }} />
           {!folderSupported && <p className="muted">此瀏覽器不支援資料夾選取，請使用 PHP 多檔匯入。</p>}
         </div>
-        <button type="button" className="secondary" onClick={() => replaceFiles([
-          { filename: '0001_01_01_000002_create_jobs_table.php', source: laravelJobs },
-          { filename: '0001_01_01_000000_create_users_table.php', source: laravelUsers },
-          { filename: '0001_01_01_000001_create_cache_table.php', source: laravelCache },
-        ])}>載入 Laravel 12 官方範例</button>
+        <button type="button" className="secondary" onClick={() => replaceFiles(laravelFiles())}>載入 Laravel 12 官方範例</button>
         <button type="button" className="secondary" onClick={() => replaceFiles(sampleFiles())}>載入成功範例</button>
-        <button type="button" className="secondary" onClick={() => replaceFiles(commerceFiles())}>載入訂單系統範例（12 檔）</button>
+        <button type="button" className="secondary" onClick={() => replaceFiles(sampleDirectory('commerce'))}>載入訂單系統範例（12 檔）</button>
         <button type="button" className="secondary" onClick={() => replaceFiles(sampleFiles(true))}>載入失敗範例</button>
-        <button type="button" className="secondary" onClick={() => replaceFiles([
-          { filename: '2026_02_03_000000_primary_accounts.php', source: indexedPrimary },
-          { filename: '2026_02_01_000000_create_accounts.php', source: indexedCreate },
-          { filename: '2026_02_02_000000_update_accounts.php', source: indexedUpdate },
-        ])}>載入索引範例</button>
+        <button type="button" className="secondary" onClick={() => replaceFiles(indexFiles())}>載入索引範例</button>
         <button type="button" className="secondary" onClick={() => replaceFiles(foreignFiles())}>載入外鍵範例</button>
         <button type="button" className="secondary" onClick={() => replaceFiles(foreignFiles(true))}>載入外鍵失敗範例</button>
         <button type="button" className="secondary" onClick={() => replaceFiles(lifecycleFiles())}>載入資料表生命週期範例</button>

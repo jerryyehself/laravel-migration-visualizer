@@ -8,7 +8,8 @@ const replay = (body: string) => {
   expect(result.diagnostics).toEqual([]);
   return applyOperations(emptySchema(), result.operations);
 };
-const read = (name: string) => readFileSync(new URL(`./fixtures/indexes/${name}`, import.meta.url), 'utf8');
+// PHP inputs live in samples/ (shared with the web app); goldens stay with the tests.
+const read = (name: string) => readFileSync(new URL(name.endsWith('.php') ? `../../../samples/indexes/${name}` : `./fixtures/indexes/${name}`, import.meta.url), 'utf8');
 const fixture = (filename: string): MigrationFile => ({ filename, source: read(filename) });
 const create = '2026_02_01_000000_create_accounts.php';
 const update = '2026_02_02_000000_update_accounts.php';

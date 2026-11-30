@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { analyzeMigration, applyOperations, emptySchema, type AnalysisResult } from '@lmv/migration-core';
-import fixture from '../../../../packages/migration-core/tests/fixtures/001_create_users.php?raw';
+import { sampleSource } from '../sample-sources';
+
+const fixture = sampleSource('001_create_users.php');
 
 function AnalysisView({ result }: { result: AnalysisResult }) {
   let stateText = '分析不完整：以下 operations 僅供檢視，不推算完整 schema。';

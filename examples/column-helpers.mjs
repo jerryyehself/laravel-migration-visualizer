@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { analyzeProject, diffSchemas } from '@lmv/migration-core';
 const names=['2026_05_01_000000_create_profiles.php','2026_05_02_000000_remove_helpers.php','2026_05_03_000000_rename_status.php'];
-const file=filename=>({filename,source:readFileSync(new URL(`../packages/migration-core/tests/fixtures/column-helpers/${filename}`,import.meta.url),'utf8')});
+const file=filename=>({filename,source:readFileSync(new URL(`../samples/column-helpers/${filename}`,import.meta.url),'utf8')});
 const success=analyzeProject(names.map(file).reverse());
 assert.equal(success.complete,true);
 assert.equal(success.appliedCount,3);

@@ -101,7 +101,7 @@ Atomic 指操作的粒度。例如 timestamps 是 Laravel 的便利 API，但我
 
 ## 8. 如何讀測試
 
-先讀 tests/fixtures/001_create_users.php，再對照 .golden.json。這就是「輸入這份 PHP，必須得到這份資料」的規格。
+先讀 samples/001_create_users.php，再對照 packages/migration-core/tests/fixtures/001_create_users.golden.json。這就是「輸入這份 PHP，必須得到這份資料」的規格。
 
 Unit tests 處理更小的問題：nullable(false) 有沒有保留 false？遇到 default(env(...)) 是否拒絕猜測？重複欄位會不會報錯？Replay 失敗會不會污染原本的狀態？
 

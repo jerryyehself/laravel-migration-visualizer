@@ -107,12 +107,13 @@ packages/migration-core/
     diff.ts            結構比較
     project.ts         多檔分析與可信快照
     project-types.ts   專案分析契約
-  tests/fixtures/      PHP 樣本與獨立定義的 golden JSON
+  tests/fixtures/      獨立定義的 golden JSON 與測試專用 PHP
 apps/web/
   src/components/     輸入、結果、診斷與 ERD
   src/import-files.ts 瀏覽器 UTF-8 讀檔
   src/main.tsx        工作台模式切換
   tests/              UI adapter 與跨層契約驗證
+samples/              內建範例 PHP（web、core 測試與 demo 共用）
 examples/             Node 範例與規模觀察
 scripts/              驗證與交付包工具
 docs/                 中文教學、手冊、決策及交付紀錄
@@ -180,8 +181,8 @@ npm run release:bundle
 | [React 與分層教學](docs/tutorial.zh-TW.md) | component、props、state 與 core/UI 設計 |
 | [M2 專案分析](docs/milestone-2.zh-TW.md) | 排序、batch、快照與失敗契約 |
 | [第一版交付說明](docs/release-v1.zh-TW.md) | 版本、驗證與產包規則 |
-| [GitHub 交付紀錄](docs/github-milestones.md) | M1～M33 的實際 issues、PR、commit 與 CI |
-| [決策索引](docs/DECISIONS.zh-TW.md)／[交接文件](docs/CLOUD_HANDOFF.md) | 本地／雲端接手與範圍延續 |
+| [GitHub 交付紀錄](docs/github-milestones.md) | 各 milestone 的實際 issues、PR、commit 與 CI |
+| [決策索引](docs/DECISIONS.zh-TW.md) | 決策、本地／雲端接手與範圍延續 |
 
 修改專案前請讀 [AGENTS.md](AGENTS.md) 與 repo 內 `.agents/skills/`；新功能走分支／PR，確認最新 HEAD CI 後再合併。
 
@@ -198,3 +199,5 @@ npm run release:bundle
 本輪雙目標整合驗收、固定樣本結果與交付限制，見 [R6 驗收](docs/r6-integration-acceptance.zh-TW.md)。
 
 同一閱讀工作區整合 migration 清單、ERD 與固定表明細。換步驟保留選定表名，缺表與未知分開；篩選不改時點，來源預覽不切換步驟。設計與驗收見 [M42／R7 教學](docs/milestone-42.zh-TW.md)。
+
+每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。
