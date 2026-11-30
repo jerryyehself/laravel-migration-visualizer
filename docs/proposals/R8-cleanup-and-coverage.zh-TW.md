@@ -1,7 +1,7 @@
 # R8：收斂前整理與真實專案覆蓋率量測
 
-- 狀態：draft
-- 日期／修訂：2026-11-30（Asia/Taipei）／1
+- 狀態：draft（R8.0 已依使用者指示完成；R8.1～R8.4 尚未核准）
+- 日期／修訂：2026-11-30（Asia/Taipei）／2
 - 負責端：本 session 撰寫提案；核准後由雲端開發 session 依批次實作與驗收
 - 核對基準：main `2b8030a`（R7 交付紀錄之後）；開工時重新核對
 - 依賴：已交付 R1（取樣／分析腳本與授權處理方式）、R2、R7；core 0.15.0
@@ -22,8 +22,8 @@ R3～R7 的閱讀功能都建立在可信快照之上，但真實專案大多數
 
 1. **拒絕原因無法統計**：`normalize.ts` 有 42 處 `throw new Error(...)`，最後全部歸成 `UNSUPPORTED_BLUEPRINT`／`UNSUPPORTED_SCHEMA`／`UNSUPPORTED_STATEMENT` 三種代碼。只能用英文訊息字串區分是 `after`、`DB::table` 還是 `if` 造成的阻斷，不適合當作統計依據。
 2. **Normalizer 隨相容性持續膨脹**：`analyzeMigration` 是單一大函式，用 if／else 依 Blueprint 方法名稱分派；M22～M37 的每項相容性都在這裡加分支。
-3. **web 依賴 core 測試資料夾**：`ProjectWorkbench.tsx` 等 2 個檔案用 `../../../../packages/migration-core/tests/fixtures/...?raw` 載入內建範例，產品依賴測試的目錄結構。
-4. **AGENTS.md 混入歷史紀錄**：107 行中大半是 M20～M37 的 PR／SHA 紀錄，部分數字已過時。每個 session 都要讀過，增加雜訊。
+3. **web 依賴 core 測試資料夾**（R8.0 已把依賴集中到一個模組）：`ProjectWorkbench.tsx` 等 2 個檔案用 `../../../../packages/migration-core/tests/fixtures/...?raw` 載入內建範例，產品依賴測試的目錄結構。
+4. **AGENTS.md 混入歷史紀錄**（R8.0 已處理）：107 行中大半是 M20～M37 的 PR／SHA 紀錄，部分數字已過時。每個 session 都要讀過，增加雜訊。
 
 有利條件：19 個 core 測試檔全部只從 `src/index` 引用公開 API，沒有依賴 normalizer 內部實作。重構 normalizer 有 540 個行為測試保護。
 
@@ -51,9 +51,10 @@ R3～R7 的閱讀功能都建立在可信快照之上，但真實專案大多數
 
 | 批次 | 前置 | 內容 | 交付物 | 停止點 |
 |---|---|---|---|---|
+| R8.0 文件與範例匯入精簡 | 使用者 2026-11-30 指示先做 | (a) 刪除 `docs/CLOUD_HANDOFF.md`，仍有效的接手資訊併入 DECISIONS〈接手與環境〉；(b) AGENTS.md 只留規則，功能契約濃縮為摘要，歷史改連到交付紀錄；(c) DECISIONS 與提案入口移除重複的歷史段落；(d) web 的 fixture 匯入集中到 `apps/web/src/sample-sources.ts` | 見〈交付紀錄〉 | 不改任何分析行為與內建範例結果 |
 | R8.1 Normalizer registry | 核准 | 把 Blueprint 方法分派改成「方法名 → handler」對照表；Schema facade 層級（create／table／rename／drop）同樣整理。只搬移結構，不改支援範圍、拒絕條件、operations 內容或排序 | 重構後的 `normalize.ts`（可拆成多個模組）；core 公開 API 與輸出不變 | 540 個 core 測試與 golden JSON 全部不修改就通過；12 個 demo 輸出不變。任何行為差異都視為錯誤，不得順手修正 |
 | R8.2 結構化拒絕原因 | R8.1 | `Diagnostic` 新增選填欄位 `reason`（穩定的小寫代碼，例如 `modifier:after`、`statement:db-table`、`statement:control-flow`、`method:<名稱>`）；`code` 與 `message` 維持現狀。代碼清單寫進相容性矩陣 | core 0.16.0；新增 reason 的測試；`docs/compatibility.zh-TW.md` 的代碼表 | 只新增欄位，不改既有欄位意義，也不改哪些語法被拒絕。UI 可暫不顯示 reason |
-| R8.3 小整理 | 可與 R8.1 並行 | (a) 內建範例改由不屬於測試目錄的位置提供，web 不再引用 `tests/fixtures`；core 測試仍可使用同一份檔案。(b) `AGENTS.md` 精簡成不變規則（架構邊界、可信度契約、驗證指令、授權規則），milestone 歷史移到 `docs/github-milestones.md` 並保留連結 | 調整後的範例位置與匯入；精簡的 `AGENTS.md` | 網站內建範例的分析結果不變；授權與排除規則一字不漏保留原意，只移動歷史紀錄 |
+| R8.3 範例位置 | R8.0 | 內建範例改放在不屬於測試目錄的位置，web 不再引用 `tests/fixtures`；core 測試仍可使用同一份檔案。R8.0 之後只需改 `sample-sources.ts` 一處 | 調整後的範例位置 | 網站內建範例的分析結果不變 |
 | R8.4 覆蓋率量測 | R8.2 | 沿用 R1 的方式（固定 commit、核對授權、只保存 metadata／雜湊／分析結果，不收錄第三方 PHP），把樣本擴大到 **8 個**公開 Laravel 專案（含 R1 的 2 個），涵蓋不同規模與 Laravel 版本。額外加一個統計：每個檔案**單獨**分析時的拒絕原因（不只看首個阻斷），以免第一個失敗遮蔽後面的問題 | `docs/research/r8-coverage.json` 與中文報告：每個專案的 applied／failed／blocked、首個阻斷，以及依「影響的檔案數／專案數」排序的拒絕原因表；有 schema dump 的專案另外標記 | 只量測與排序，不補任何 API；不修改樣本；授權不足的樣本記錄後停止使用 |
 
 樣本挑選條件（R8.4 開工時具體化並記錄）：公開、授權可核對、以 Laravel migrations 管理 schema、規模涵蓋小（< 20 檔）到大（> 100 檔）、至少包含 Laravel 10、11、12 各一。授權以固定 commit 的 LICENSE 原文為準，不只依 GitHub 標籤判斷。
@@ -74,7 +75,7 @@ service 邊界：與 R1 相同。取檔與 IO 留在 `scripts/`，core 仍只接
 
 - R8.1：`npm run verify` 通過；core 測試檔與 golden JSON 沒有被修改；12 個 demo 的輸出逐字相同（附比對方式）。
 - R8.2：所有拒絕路徑（42 處 throw 及直接 report 的 statement／parse／class 數量檢查）都有對應的 reason，有測試覆蓋每一類代碼；既有 JSON 欄位不變；版本與相容性矩陣已更新。
-- R8.3：網站內建範例的分析結果與整理前相同；`apps/web` 不再出現 `tests/fixtures` 路徑；`AGENTS.md` 保留所有授權、排除與驗證規則。
+- R8.3：網站內建範例的分析結果與整理前相同；`apps/web` 不再出現 `tests/fixtures` 路徑。
 - R8.4：8 個樣本可依記錄的 commit 和腳本重現，SHA-256 一致；報告區分實測與推論，並列出樣本的侷限。
 - 每批交付時記錄 issue／PR／head／CI／merge，不把「已推分支」「CI 通過」「已合併」混為一談。
 
@@ -90,10 +91,21 @@ R8.4 完成後，請使用者依數據決定：
    - 達標前 UI 凍結，只修阻擋任務的問題；達標後進入維護模式，只跟進 Laravel 新版本。
 3. 依拒絕原因排序表，決定相容性補強的批次與順序。
 
+## 待使用者決定的精簡項目
+
+以下會刪除功能或改變流程規則，未經確認不做：
+
+1. **單檔模式**（`SingleWorkbench.tsx` 與首頁模式切換）：多檔模式放一個檔案即可涵蓋，且多了 ERD 與診斷定位；唯一差異是直接顯示 operations JSON。建議移除。
+2. **研究／開發 session 分工規則**：實際上只有一個 session 在工作，建議簡化成「draft 須經使用者核准才能開發」。
+3. **舊部署 repo `laravel-migration-visualizer-pages`**：AGENTS.md 記載自 2026-10-04 等待瀏覽器刪除確認，本 session 權限範圍外無法查證；已刪除則移除該條。
+
 ## 使用者確認紀錄
 
-尚未核准。2026-11-30 使用者在本 session 同意「先整理、再量測」的方向，並要求撰寫此提案。這只代表同意撰寫，不是批次核准。核准時須記錄日期、修訂與明確確認的批次範圍；不可由助理自行批准。
+- 2026-11-30：使用者同意「先整理、再量測」的方向並要求撰寫此提案；只代表同意撰寫，不是批次核准。
+- 2026-11-30：使用者指示「先做不用我決定的」，涵蓋修訂 1 回覆中列為 A 類的文件精簡與 fixture 匯入整理（即 R8.0）。normalize registry 屬 R8.1，未包含在內。
+- R8.1～R8.4 仍未核准。核准時須記錄日期、修訂與明確確認的批次範圍；不可由助理自行批准。
 
 ## 交付紀錄
 
-無。文件 PR 見 docs/proposals/README.md 的索引。
+- R8.0：分支 `claude/project-feedback-ozno0u`，PR #151（draft，與提案文件同一 PR）。驗證：`npm run verify` 15 個步驟通過（673 tests，含新增 `apps/web/tests/sample-sources.test.ts` 3 個；typecheck、build、12 個 demo）。以 Chromium 實際點擊 11 個內建範例並分析，結果與同時建置的 origin/main 逐行相同，console 無 warning／error。未測下載。
+- R8.1～R8.4：無。

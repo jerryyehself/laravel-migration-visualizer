@@ -180,8 +180,8 @@ npm run release:bundle
 | [React 與分層教學](docs/tutorial.zh-TW.md) | component、props、state 與 core/UI 設計 |
 | [M2 專案分析](docs/milestone-2.zh-TW.md) | 排序、batch、快照與失敗契約 |
 | [第一版交付說明](docs/release-v1.zh-TW.md) | 版本、驗證與產包規則 |
-| [GitHub 交付紀錄](docs/github-milestones.md) | M1～M33 的實際 issues、PR、commit 與 CI |
-| [決策索引](docs/DECISIONS.zh-TW.md)／[交接文件](docs/CLOUD_HANDOFF.md) | 本地／雲端接手與範圍延續 |
+| [GitHub 交付紀錄](docs/github-milestones.md) | 各 milestone 的實際 issues、PR、commit 與 CI |
+| [決策索引](docs/DECISIONS.zh-TW.md) | 決策、本地／雲端接手與範圍延續 |
 
 修改專案前請讀 [AGENTS.md](AGENTS.md) 與 repo 內 `.agents/skills/`；新功能走分支／PR，確認最新 HEAD CI 後再合併。
 
