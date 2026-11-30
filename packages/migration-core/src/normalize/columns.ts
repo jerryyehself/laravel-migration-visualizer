@@ -1,5 +1,6 @@
 import type { Column } from '../types.js';
 import { arity, integer, text, type Argument, type Call } from './arguments.js';
+import { Rejection, reject } from './rejection.js';
 
 /** Helpers whose column names are fixed or optional (no required name argument). */
 type HelperDefinition = (args: Argument[], method: string) => Column[];
@@ -53,7 +54,7 @@ const named = new Map<string, NamedDefinition>([
   ['enum', (name, args) => {
     arity(args, 2);
     const allowedValues = args[1];
-    if (!Array.isArray(allowedValues) || !allowedValues.length || new Set(allowedValues).size !== allowedValues.length) throw new Error('enum requires a non-empty array of distinct static strings.');
+    if (!Array.isArray(allowedValues) || !allowedValues.length || new Set(allowedValues).size !== allowedValues.length) reject('argument:value', 'enum requires a non-empty array of distinct static strings.');
     return [{ name, type: 'enum', nullable: false, allowedValues: [...allowedValues] }];
   }],
   ['foreignId', (name, args) => {
@@ -64,12 +65,15 @@ const named = new Map<string, NamedDefinition>([
   ['decimal', (name, args, method) => {
     arity(args, 1, 3);
     const precision = integer(args[1], 8, 1), scale = integer(args[2], 2);
-    if (scale > precision) throw new Error('Decimal scale exceeds precision.');
+    if (scale > precision) reject('argument:value', 'Decimal scale exceeds precision.');
     return [{ name, type: method, nullable: false, precision, scale }];
   }],
   ...temporalTypes.map(type => [type, temporal] as const),
   ...[...simpleTypes, ...integerTypes].map(type => [type, simple] as const),
 ]);
+
+/** Whether `method` declares columns, as a helper or an ordinary named definition. */
+export const isColumnDefinition = (method: string) => helpers.has(method) || named.has(method);
 
 /** Single ordinary definitions that `change()` may replace; helpers and auto-increment are excluded. */
 export const changeableTypes = new Set([...simpleTypes, ...integerTypes, 'string', 'char', 'decimal', 'enum', ...temporalTypes]);
@@ -79,8 +83,14 @@ export function columns({ name: method, args }: Call): Column[] {
   const helper = helpers.get(method);
   if (helper) return helper(args, method);
   // The name is validated before the method is looked up, as Blueprint receives it first.
-  const name = text(args[0]);
+  // An unknown method is still the real reason, so it replaces the argument reason.
   const definition = named.get(method);
-  if (!definition) throw new Error(`Unsupported Blueprint API: ${method}`);
+  let name: string;
+  try { name = text(args[0]); }
+  catch (error) {
+    if (!definition && error instanceof Rejection) reject(`blueprint-method:${method}`, error.message);
+    throw error;
+  }
+  if (!definition) reject(`blueprint-method:${method}`, `Unsupported Blueprint API: ${method}`);
   return definition(name, args, method);
 }

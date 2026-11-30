@@ -22,6 +22,54 @@
 
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 
+## 拒絕原因代碼（core 0.16.0 起）
+
+每筆分析階段的 diagnostic 都有 `reason`，供統計「卡在哪裡」使用。`code` 與 `message` 維持原意；`message` 是給人讀的說明，可能調整，`reason` 才是穩定契約。ordering、replay、dependency 階段的 diagnostic 沒有 `reason`，以 `code` 區分即可。
+
+格式為 `類別:細節`，部分類別再加上 `:對象`。對象是拒絕發生當下正在處理的 Laravel 方法或 modifier，例如 `argument:expression:string`、`combination:command-modifiers:dropColumn`；Schema facade 方法寫成 `schema.<方法>`，例如 `argument:count:schema.create`。
+
+| 類別 | 代碼 | 意義 |
+|---|---|---|
+| 檔案 | `parse:error` | PHP 語法無法解析 |
+| | `migration:count` | 找不到、或找到超過一個含 up() 的 Migration 類別 |
+| up() 語句 | `statement:db` | DB facade 呼叫，例如 `DB::table(...)->insert(...)`、`DB::statement(...)` |
+| | `statement:control-flow` | if、for、foreach、while、do、switch、try |
+| | `statement:schema-chain` | 由 Schema 起頭但不是直接呼叫，例如 `Schema::connection(...)->create(...)` |
+| | `statement:static-call` | 其他類別的靜態呼叫，例如 `Artisan::call(...)` |
+| | `statement:method-call` | `$this->...`、`$var->...` 等方法呼叫 |
+| | `statement:function-call` | 一般函式呼叫 |
+| | `statement:assignment` | 變數指派 |
+| | `statement:other` | 其他語句，例如 echo、return |
+| Schema facade | `schema-method:<方法>` | 不支援的 `Schema::<方法>`，例如 `schema-method:hasTable` |
+| | `schema:closure-shape` | create／table 的第二個參數不是「一個參數的 closure」，例如 arrow function |
+| Blueprint 語句 | `blueprint-method:<方法>` | 不支援的 Blueprint 方法，例如 `blueprint-method:morphs`、`blueprint-method:after` |
+| | `modifier:<名稱>` | 不支援的欄位 modifier，例如 `modifier:after`、`modifier:charset` |
+| | `foreign-modifier:<名稱>` | 外鍵定義後不支援的鏈式呼叫，例如 `constrained()` 之後的 `nullable()` |
+| | `blueprint:control-flow` | closure 內的控制流程或非運算式語句 |
+| | `blueprint:indirect-call` | 不是直接作用在 Blueprint 參數上的方法鏈 |
+| | `blueprint:empty-statement` | 只有 `$table;` 而沒有方法呼叫 |
+| 參數 | `argument:expression[:對象]` | 參數不是靜態 literal，例如變數、常數、函式呼叫、`DB::raw(...)` |
+| | `argument:numeric-format[:對象]` | 非十進位數字，例如 PHP 八進位 `010`、`0x1F` |
+| | `argument:array-shape[:對象]` | 陣列帶 key、展開或包含非字串 |
+| | `argument:count[:對象]` | 參數個數不符 |
+| | `argument:value[:對象]` | 參數型別或值無效，例如空字串、小數長度、重複欄位、不支援的參照動作 |
+| 組合 | `combination:command-modifiers[:對象]` | 獨立指令後面接了 modifier，例如 `dropColumn(...)->nullable()` |
+| | `combination:change-outside-table[:對象]` | 在 Schema::create 中使用 change() |
+| | `combination:repeated-change[:對象]` | 同一語句多次 change() |
+| | `combination:change-unsupported-definition[:對象]` | change() 用在 helper 或自增欄位 |
+| | `combination:change-with-index[:對象]` | change() 與 index modifier 同鏈 |
+| | `combination:multiple-fluent-indexes[:對象]` | 同一欄位多個 index modifier |
+| | `combination:current-time-type[:對象]` | useCurrent／useCurrentOnUpdate 用在非時間型別 |
+| | `combination:current-time-default[:對象]` | useCurrent 與 default 並用 |
+| | `combination:auto-increment-primary[:對象]` | 自增欄位再加 primary() |
+| | `combination:foreign-reference[:對象]` | foreign() 沒有恰好一個 references() 與 on() |
+| | `combination:repeated-foreign-action[:對象]` | 同一外鍵重複設定 onDelete／onUpdate |
+| | `combination:rename-index-context[:對象]` | renameIndex 不在 Schema::table 中或帶 modifier |
+| 推論 | `inference:referenced-table[:對象]` | `constrained()` 無法依保守慣例推出參照表，須明確指定 |
+| 備用 | `syntax:unexpected-shape` | AST 形狀超出預期；正常情況不應出現，出現時請回報 |
+
+判定順序：PHP 參數會先化約成靜態值，再查方法。若方法本身不支援、參數也無效，`message` 照舊回報先失敗的參數檢查，但 `reason` 以不支援的方法或 modifier 為準，因為那才是真正的阻斷原因。每個語句只回報第一個拒絕原因，同一語句的其他問題可能被遮蔽。
+
 ## 不保證的事項
 
 DB driver DDL、implicit indexes、connection prefix/defaultStringLength、runtime configuration、外部 JSON runtime validation，以及任意 PHP。整檔原子 replay 是可信分析規則，不代表資料庫 transaction 保證。Timeline/down/AI/SQL parser/runtime execution/semantic refactoring detection 不在第一版驗收範圍。

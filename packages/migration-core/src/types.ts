@@ -41,6 +41,16 @@ export type AtomicOperation = ({ kind: 'createTable'; table: string }
   | { kind: 'dropIndex'; table: string; name: string | null; indexType: IndexType }
   | { kind: 'addForeignKey'; table: string; foreignKey: ForeignKey }
   | { kind: 'dropForeignKey'; table: string; name: string }) & { source: SourceLocation };
-export interface Diagnostic { code: string; message: string; source: SourceLocation }
+export interface Diagnostic {
+  code: string;
+  /**
+   * Stable reason code for statistics, e.g. `modifier:after`, `statement:db`,
+   * `argument:expression:string`. Always set by analyzeMigration since core 0.16.0;
+   * optional so earlier exported JSON remains readable. See docs/compatibility.zh-TW.md.
+   */
+  reason?: string;
+  message: string;
+  source: SourceLocation;
+}
 export interface AnalysisResult { operations: AtomicOperation[]; diagnostics: Diagnostic[]; complete: boolean }
 export interface SchemaState { tables: Record<string, { name: string; columns: Record<string, Column>; indexes: Record<string, SchemaIndex>; foreignKeys: Record<string, ForeignKey> }> }
