@@ -107,12 +107,13 @@ packages/migration-core/
     diff.ts            結構比較
     project.ts         多檔分析與可信快照
     project-types.ts   專案分析契約
-  tests/fixtures/      PHP 樣本與獨立定義的 golden JSON
+  tests/fixtures/      獨立定義的 golden JSON 與測試專用 PHP
 apps/web/
   src/components/     輸入、結果、診斷與 ERD
   src/import-files.ts 瀏覽器 UTF-8 讀檔
   src/main.tsx        工作台模式切換
   tests/              UI adapter 與跨層契約驗證
+samples/              內建範例 PHP（web、core 測試與 demo 共用）
 examples/             Node 範例與規模觀察
 scripts/              驗證與交付包工具
 docs/                 中文教學、手冊、決策及交付紀錄

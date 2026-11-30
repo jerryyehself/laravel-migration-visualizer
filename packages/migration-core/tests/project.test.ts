@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { analyzeProject, diffSchemas, emptySchema, orderMigrations, type MigrationFile, type SchemaState } from '../src/index.js';
-const read = (name: string) => readFileSync(new URL(`./fixtures/project/${name}`, import.meta.url), 'utf8');
+// PHP inputs live in samples/ (shared with the web app); goldens stay with the tests.
+const read = (name: string) => readFileSync(new URL(name.endsWith('.php') ? `../../../samples/project/${name}` : `./fixtures/project/${name}`, import.meta.url), 'utf8');
 const fixture = (name: string): MigrationFile => ({ filename: name, source: read(name) });
 const createName = '2026_01_01_000000_create_users.php';
 const updateName = '2026_01_02_000000_update_users.php';

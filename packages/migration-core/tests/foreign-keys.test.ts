@@ -11,7 +11,8 @@ const replay = (body: string) => {
 };
 const change = (body: string) => analyzeMigration(wrap(body)).operations;
 const key: ForeignKey = {name:'posts_user_id_foreign',columns:['user_id'],referencedTable:'users',referencedColumns:['id']};
-const read = (name: string) => readFileSync(new URL(`./fixtures/foreign-keys/${name}`, import.meta.url),'utf8');
+// PHP inputs live in samples/ (shared with the web app); goldens stay with the tests.
+const read = (name: string) => readFileSync(new URL(name.endsWith('.php') ? `../../../samples/foreign-keys/${name}` : `./fixtures/foreign-keys/${name}`, import.meta.url),'utf8');
 const names = ['2026_03_01_000000_create_users.php','2026_03_02_000000_create_posts.php','2026_03_03_000000_revise_keys.php','2026_03_04_000000_remove_key.php'];
 const fixture = (filename: string): MigrationFile => ({filename,source:read(filename)});
 

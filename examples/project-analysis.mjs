@@ -8,7 +8,7 @@ const filenames = [
 ];
 const files = filenames.map(filename => ({
   filename,
-  source: readFileSync(new URL(`../packages/migration-core/tests/fixtures/project/${filename}`, import.meta.url), 'utf8'),
+  source: readFileSync(new URL(`../samples/project/${filename}`, import.meta.url), 'utf8'),
 }));
 const result = analyzeProject(files);
 console.log(JSON.stringify(result, null, 2));

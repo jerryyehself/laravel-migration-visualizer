@@ -1,11 +1,11 @@
 import type { MigrationFile } from '@lmv/migration-core';
 
-// Built-in examples reuse the core fixtures. This module is the only place in the
-// web app that knows where they live, so relocating them later changes one path.
-const root = '../../../packages/migration-core/tests/fixtures/';
+// Built-in examples come from samples/, the PHP inputs shared with core tests and demos.
+// This module is the only place in the web app that knows where they live.
+const root = '../../../samples/';
 const sources = import.meta.glob<string>([
-  '../../../packages/migration-core/tests/fixtures/001_create_users.php',
-  '../../../packages/migration-core/tests/fixtures/{project,indexes,foreign-keys,table-lifecycle,column-helpers,laravel-12,commerce}/*.php',
+  '../../../samples/001_create_users.php',
+  '../../../samples/{project,indexes,foreign-keys,table-lifecycle,column-helpers,laravel-12,commerce}/*.php',
 ], { query: '?raw', import: 'default', eager: true });
 
 /** Raw PHP of one fixture, addressed relative to the fixtures root. */
