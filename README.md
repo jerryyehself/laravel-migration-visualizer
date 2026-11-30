@@ -199,3 +199,5 @@ npm run release:bundle
 本輪雙目標整合驗收、固定樣本結果與交付限制，見 [R6 驗收](docs/r6-integration-acceptance.zh-TW.md)。
 
 同一閱讀工作區整合 migration 清單、ERD 與固定表明細。換步驟保留選定表名，缺表與未知分開；篩選不改時點，來源預覽不切換步驟。設計與驗收見 [M42／R7 教學](docs/milestone-42.zh-TW.md)。
+
+每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。

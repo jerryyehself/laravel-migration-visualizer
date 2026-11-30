@@ -54,7 +54,7 @@
 | R5 | [單次變更閱讀流程](R5-change-reading.zh-TW.md) | done（#130） | R1、R4 |
 | R6 | [整合驗收與交付](R6-acceptance.zh-TW.md) | done（#132） | 已核准且完成的前序範圍 |
 | R7 | [方案 A：同一工作區閱讀變更](R7-workspace-reading.zh-TW.md) | done（#137／96f13b0；R7.1～R7.3） | 已交付 R3／R4／R5／R6 |
-| R9 | [收斂前整理與真實專案覆蓋率量測](R9-cleanup-and-coverage.zh-TW.md) | in_progress（修訂 3；R9.0 完成，R9.1～R9.4 已核准 2026-11-30） | 已交付 R1、R2、R7；R8 閱讀修正（#145～#150，未合併）不在 main 本表 |
+| R9 | [收斂前整理與真實專案覆蓋率量測](R9-cleanup-and-coverage.zh-TW.md) | in_progress（修訂 3；R9.0～R9.4 實作完成，PR #151 待合併） | 已交付 R1、R2、R7；R8 閱讀修正（#145～#150，未合併）不在 main 本表 |
 
 R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依證據修訂；R2 不必為湊 milestone 而實作。
 

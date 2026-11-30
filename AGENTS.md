@@ -18,7 +18,7 @@
 - 新增外部權限／帳號、費用、正式部署或破壞性資料操作仍依實際風險與工具權限規則確認。功能範圍的明確排除仍有效。
 
 ## 架構與範圍
-- npm workspaces：packages/migration-core 為純 TypeScript domain；apps/web 為 React + TypeScript + Vite。
+- npm workspaces：packages/migration-core 為純 TypeScript domain；apps/web 為 React + TypeScript + Vite。內建範例 PHP 在 samples/（web、core 測試、demo 共用），golden 在 packages/migration-core/tests/fixtures/。
 - parser、排序、schema replay、diff 與 project diagnostics 都放 core，不放 React hooks。
 - core 接收檔名與 PHP 字串，不讀檔、不執行 PHP、不連資料庫。
 - 未經新需求，不擴增 timeline、down()、AI、SQL parser、runtime migration execution 或 semantic refactoring detection。
@@ -33,6 +33,7 @@
 - 刪除 helpers（M25～M26）：dropColumn 只接受非空、不重複的靜態陣列；dropConstrainedForeignId 只依慣例刪外鍵再刪欄位，不搜尋 custom name，其他引用保護與整檔回滾不變。
 - 多型 helpers（M27～M29）：numeric／UUID morphs 與 dropMorphs 不推測 foreign key；通用 morphs 與 after 仍不支援。
 - nullableTimestamps（R2）：單項靜態別名，JSON 形狀不變。
+- 拒絕原因（R9.2，core 0.16.0）：分析診斷的 `reason` 是穩定統計代碼，`code`／`message` 意義不變；新增拒絕路徑必須給 reason，代碼表見相容性矩陣。normalizer 以註冊表分派，新增 Laravel 方法時註冊 handler，不改 replay。
 
 ## 開發與驗證
 - 使用者於 2026-10-04 要求暫緩下載測試；不做下載互動／落盤驗收，直到使用者另行恢復。既有匯出功能與序列化契約保留。
