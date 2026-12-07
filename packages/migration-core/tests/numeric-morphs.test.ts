@@ -23,7 +23,7 @@ describe('explicit numeric morph helpers',()=>{
   it.each(['',"''",'null',"['taggable']",'$name',"'taggable',false","'taggable',''","'taggable',null,'after'"])('rejects unsupported arguments %s',args=>{
     const r=analyzeMigration(php(`$t->numericMorphs(${args});`));expect(r.complete).toBe(false);expect(r.operations).toEqual([]);
   });
-  it.each(["$t->numericMorphs('x')->nullable();","$t->nullableNumericMorphs('x')->index();","$t->numericMorphs('x')->change();","$t->morphs('x');","$t->nullableMorphs('x');"])('rejects modifiers and runtime-dependent helpers %s',body=>{
+  it.each(["$t->numericMorphs('x')->nullable();","$t->nullableNumericMorphs('x')->index();","$t->numericMorphs('x')->change();"])('rejects modifiers and runtime-dependent helpers %s',body=>{
     const r=analyzeMigration(php(body));expect(r.complete).toBe(false);expect(r.operations).toEqual([]);
   });
   it('adds both columns but skips the index if the generated index name already exists (R12)',()=>{

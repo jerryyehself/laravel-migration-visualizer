@@ -47,7 +47,7 @@ describe('structured rejection reasons', () => {
   });
 
   it.each([
-    ['$table->morphs(\'taggable\');', 'blueprint-method:morphs'],
+    ['$table->morphs(\'taggable\');', 'inference:morph-key-type'],
     ['$table->vector();', 'blueprint-method:vector'],
     ['$table->string(\'email\')->collation(\'utf8mb4_bin\');', 'modifier:collation'],
     ['$table->foreignId(\'user_id\')->constrained()->nullable();', 'foreign-modifier:nullable'],
@@ -58,7 +58,7 @@ describe('structured rejection reasons', () => {
     ['$table->string(\'a\', 1, 2);', 'argument:count:string'],
     ['$table->decimal(\'p\', 2, 5);', 'argument:value:decimal'],
     ['$table->foreign(\'u\')->references(\'id\')->on(\'users\')->onDelete(\'explode\');', 'argument:value:onDelete'],
-    ['$table->morphs(\'m\')->default($value);', 'blueprint-method:morphs'],
+    ['$table->morphs(\'m\')->default($value);', 'argument:expression:default'],
     ['$table->string(\'a\')->charset($charset);', 'modifier:charset'],
     ['$table->string(\'a\')->default(DB::raw(\'NOW()\'));', 'argument:expression:default'],
     ['$table->dropColumn(\'a\')->nullable();', 'combination:command-modifiers:dropColumn'],

@@ -130,10 +130,15 @@
   },
   {
     "id": "runtime-morph",
-    "family": "runtime 設定",
+    "family": "runtime 設定（R12.4 起依官方預設 int 推定）",
     "body": "$t->morphs('owner');",
     "complete": false,
-    "operations": []
+    "codes": ["INFERRED_CONVENTION"],
+    "operations": [
+      { "kind": "addColumn", "column": { "name": "owner_type", "type": "string", "length": 255, "nullable": false }, "inferred": true },
+      { "kind": "addColumn", "column": { "name": "owner_id", "type": "bigInteger", "unsigned": true, "nullable": false }, "inferred": true },
+      { "kind": "addIndex", "index": { "name": "items_owner_type_owner_id_index", "type": "index", "columns": ["owner_type", "owner_id"] }, "inferred": true }
+    ]
   },
   {
     "id": "raw-sql",

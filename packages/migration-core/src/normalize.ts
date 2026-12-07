@@ -101,6 +101,7 @@ export function analyzeMigration(source: string, file = 'migration.php'): Analys
           result.operations.push(...operations.map(operation => guarded(inferred ? { ...operation, inferred: true as const } : operation, guards)));
         },
         report: (code, reason, message, node, table) => report(code, reason, message, node, { table }),
+        ignore: (reason, node) => { (result.ignored ??= []).push({ reason, source: location(node) }); },
         location, branches,
       };
       try { schemaStatement(found.method, found.call, statement, environment); }

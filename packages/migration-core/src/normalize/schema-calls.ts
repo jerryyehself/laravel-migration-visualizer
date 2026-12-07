@@ -9,6 +9,8 @@ export interface SchemaEnvironment {
   push: (...operations: AtomicOperation[]) => void;
   report: (code: string, reason: string, message: string, node?: Node, table?: string) => void;
   location: (node?: Node) => SourceLocation;
+  /** R12.3/R12.4: a statement skipped because it cannot change structure. */
+  ignore?: (reason: string, node: Node) => void;
   /** Branches of a recognized `if (Schema::has*(...))` chain (R12.2), or undefined. */
   branches?: (node: Node) => GuardBranch[] | undefined;
 }
@@ -54,9 +56,14 @@ const blueprint: SchemaCall = (call, statement, { push, report, location, branch
         }
         const block = afterBlock(body.expression, receiver);
         if (block) { statements(block.children, block.receiver, inferred, guards); continue; }
-        const result = blueprintExpression(body.expression, receiver, { table, schemaMethod: method, source: () => location(body) });
-        push(...mark(result.operations, inferred, guards));
-        deferred.push(...mark(result.deferred, inferred, guards));
+        // R12.4: a Laravel convention or default that needs information outside the migration.
+        const inferences: { reason: string; message: string }[] = [];
+        const result = blueprintExpression(body.expression, receiver, { table, schemaMethod: method, source: () => location(body),
+          infer: (reason, message) => { inferences.push({ reason, message }); } });
+        for (const { reason, message } of inferences) report('INFERRED_CONVENTION', reason, message, body, table);
+        const guess = inferred || inferences.length > 0;
+        push(...mark(result.operations, guess, guards));
+        deferred.push(...mark(result.deferred, guess, guards));
       } catch (error) { report('UNSUPPORTED_BLUEPRINT', reasonOf(error), (error as Error).message, body, table); }
     }
   };
@@ -94,7 +101,15 @@ function afterBlock(expression: Node, receiver: string): { receiver: string; chi
   return captured ? { receiver, children: callback.body.children } : undefined;
 }
 
+/** Schema::disableForeignKeyConstraints() and friends only toggle a connection setting (R12.4). */
+const connectionSetting: SchemaCall = (call, statement, { ignore }, method) => {
+  arity(call.arguments, 0);
+  if (!ignore) reject(`schema-method:${method}`, `Unsupported Schema API: ${method}`);
+  ignore('schema:connection-setting', statement);
+};
+
 const schemaCalls = new Map<string, SchemaCall>([
+  ['disableForeignKeyConstraints', connectionSetting], ['enableForeignKeyConstraints', connectionSetting],
   ['rename', rename],
   ['drop', drop], ['dropIfExists', drop],
   ['create', blueprint], ['table', blueprint],

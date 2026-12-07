@@ -1,6 +1,6 @@
 # R12.1：推定模型下的真實專案量測
 
-2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為最新（R12.3，core 0.20.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
+2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為最新（R12.4，core 0.21.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
 
 ## 一句話結論
 
@@ -34,3 +34,7 @@ R9 的 freescout、koel 為 0／0／全阻斷，是當時檔名格式要求造�
 ## R12.3 後（core 0.20.0）
 
 `DB::table` 資料操作略過後：已套用 605→653、推定 407→359、不確定表 130（不變）。koel 70→83、snipe-it 370→387、bookstack 54→62、solidtime 39→46、freescout 49→52。單檔語法層完全看懂 643→697（68.8%）。
+
+## R12.4 後（core 0.21.0）
+
+官方語法補齊後：已套用 653→655、推定 357、不確定表 129。單檔語法層完全看懂 697→701（69.2%）。剩下的推定原因前幾名是 `statement:control-flow`（155 檔）、`statement:assignment`（67）、`argument:expression`（37）、`blueprint:indirect-call`（35），都是非標準寫法，依原則維持推定；新增的 `inference:*`（morph 型別、慣例表名、Model 主鍵）是刻意標示、需由人確認的推定。

@@ -58,7 +58,15 @@ export function chain(node: Node, receiver: string): Call[] {
   if (node?.kind === 'variable' && node.name === receiver) return [];
   if (node?.kind !== 'call' || node.what.kind !== 'propertylookup' || node.what.offset.kind !== 'identifier') reject('blueprint:indirect-call', 'Expected a direct Blueprint method chain.');
   const name: string = node.what.offset.name;
-  return [...chain(node.what.what, receiver), { name, args: within(name, () => node.arguments.map(argument)) }];
+  // R12.4: foreignIdFor(Model::class) names a class; `X::class` is a static string there only.
+  const reduce = name.toLowerCase() === 'foreignidfor' ? (arg: Node) => classConstant(arg) ?? argument(arg) : argument;
+  return [...chain(node.what.what, receiver), { name, args: within(name, () => node.arguments.map(reduce)) }];
+}
+
+/** `Order::class` → `Order` as written (namespace aliases are not resolved; only the basename is used). */
+function classConstant(node: Node): string | undefined {
+  return node?.kind === 'staticlookup' && node.offset?.kind === 'identifier' && String(node.offset.name).toLowerCase() === 'class' && node.what?.kind === 'name'
+    ? String(node.what.name) : undefined;
 }
 
 export function indexColumns(value: Argument | undefined): string[] {

@@ -43,10 +43,10 @@ describe('normalization', () => {
     expect(result.operations[1]).toMatchObject({ column: { name: 'key' } });
   });
   it.each([
-    "$t->string('email')->fullText();", "$t->foreignIdFor(User::class)->constrained();",
+    "$t->string('email')->fullText();",
     "$t->string($column);", "$t->string('name')->default(env('NAME'));",
     "$other->id();", "$t->string('x')->change();",
-    "$t->id(null);", "$t->integer('x')->default(010);", "$t->integer('x')->default(9007199254740993);", "$t->decimal('x', 2, 8);", "$t->integer('x', true);", "$t->id()->nullable(null);",
+    "$t->id(null);", "$t->integer('x')->default(010);", "$t->integer('x')->default(9007199254740993);", "$t->decimal('x', 2, 8);", "$t->integer('x', 'yes');", "$t->id()->nullable(null);",
   ])('reports unsupported or invalid statements atomically: %s', body => {
     const result = analyze(body);
     expect(result.complete).toBe(false);

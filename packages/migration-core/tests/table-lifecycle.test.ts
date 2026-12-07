@@ -38,7 +38,7 @@ describe('table lifecycle normalization', () => {
     expect(result.operations).toEqual([]);
     expect(result.diagnostics[0].code).toBe('UNSUPPORTED_SCHEMA');
   });
-  it.each(["Schema::hasTable('users');","Schema::dropAllTables();","Schema::disableForeignKeyConstraints();","Schema::connection('x')->rename('users','members');"])('retains explicit exclusions: %s', body => {
+  it.each(["Schema::hasTable('users');","Schema::dropAllTables();","Schema::connection('x')->rename('users','members');"])('retains explicit exclusions: %s', body => {
     const result=analyze(body);
     expect(result.complete).toBe(false);
     expect(result.operations).toEqual([]);

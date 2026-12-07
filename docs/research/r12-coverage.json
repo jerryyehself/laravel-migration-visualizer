@@ -1,5 +1,5 @@
 {
-  "coreVersion": "0.20.0",
+  "coreVersion": "0.21.0",
   "method": {
     "input": "Unmodified database/migrations/*.php at pinned commits; empty initial schema; schema dumps are listed but not parsed.",
     "project": "analyzeProject replay in filename order (R12): identifiable Schema syntax is applied and the file is marked inferred; outer statements that cannot be recognized are reported, never block later files. Replay conflicts skip only that operation (SCHEMA_REPLAY_SKIPPED) and mark the table uncertain. Only invalid or duplicate filenames (ordering) block the whole project.",
@@ -126,8 +126,8 @@
       "schemaDumps": [],
       "project": {
         "status": "inferred",
-        "applied": 62,
-        "inferred": 41,
+        "applied": 63,
+        "inferred": 40,
         "failed": 0,
         "blocked": 0,
         "ordering": [],
@@ -142,8 +142,7 @@
           "page_revisions",
           "roles",
           "settings",
-          "users",
-          "watches"
+          "users"
         ],
         "firstNotApplied": {
           "filename": "database/migrations/2015_07_12_114933_create_books_table.php",
@@ -156,8 +155,8 @@
         }
       },
       "isolated": {
-        "complete": 71,
-        "incomplete": 32,
+        "complete": 72,
+        "incomplete": 31,
         "files": [
           {
             "filename": "database/migrations/2014_10_12_000000_create_users_table.php",
@@ -682,11 +681,9 @@
           },
           {
             "filename": "database/migrations/2023_07_31_104430_create_watches_table.php",
-            "complete": false,
-            "operations": 9,
-            "reasons": [
-              "argument:count:tinyInteger"
-            ]
+            "complete": true,
+            "operations": 11,
+            "reasons": []
           },
           {
             "filename": "database/migrations/2023_08_21_174248_increase_cache_size.php",
@@ -877,7 +874,7 @@
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 15,
+        "replaySkipped": 13,
         "finalSchemaKnown": true,
         "finalTables": 22,
         "uncertainTables": [
@@ -1044,10 +1041,10 @@
           {
             "filename": "database/migrations/2018_09_05_024109_create_notifications_table.php",
             "complete": false,
-            "operations": 8,
+            "operations": 11,
             "reasons": [
               "statement:static-call",
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -1494,7 +1491,7 @@
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 2,
+        "replaySkipped": 1,
         "finalSchemaKnown": true,
         "finalTables": 38,
         "uncertainTables": [
@@ -1524,7 +1521,7 @@
           "position": 4,
           "status": "inferred",
           "reasons": [
-            "blueprint-method:morphs"
+            "inference:morph-key-type"
           ],
           "replay": []
         }
@@ -1554,26 +1551,26 @@
           {
             "filename": "database/migrations/2021_12_13_000004_create_personal_access_tokens_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2021_12_13_000005_create_media_table.php",
             "complete": false,
-            "operations": 18,
+            "operations": 21,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2021_12_13_000006_create_tag_tables.php",
             "complete": false,
-            "operations": 10,
+            "operations": 15,
             "reasons": [
               "inference:referenced-table:constrained",
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -1624,7 +1621,7 @@
           {
             "filename": "database/migrations/2021_12_13_000014_create_products_table.php",
             "complete": false,
-            "operations": 35,
+            "operations": 37,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1638,7 +1635,7 @@
           {
             "filename": "database/migrations/2021_12_13_000016_create_orders_table.php",
             "complete": false,
-            "operations": 12,
+            "operations": 14,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1652,9 +1649,9 @@
           {
             "filename": "database/migrations/2021_12_13_000018_create_order_addresses_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -1666,38 +1663,38 @@
           {
             "filename": "database/migrations/2021_12_13_000020_create_comments_table.php",
             "complete": false,
-            "operations": 8,
+            "operations": 13,
             "reasons": [
-              "blueprint-method:foreignIdFor",
-              "blueprint-method:morphs"
+              "inference:model-key",
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2021_12_13_000021_create_payments_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 10,
             "reasons": [
-              "blueprint-method:foreignIdFor"
+              "inference:model-key"
             ]
           },
           {
             "filename": "database/migrations/2021_12_13_000022_create_addressable_table.php",
             "complete": false,
-            "operations": 11,
+            "operations": 14,
             "reasons": [
               "blueprint:indirect-call",
               "blueprint:control-flow",
               "modifier:storedAs",
               "modifier:virtualAs",
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2021_12_13_000023_create_notifications_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "blueprint-method:morphs",
+              "inference:morph-key-type",
               "blueprint:control-flow"
             ]
           },
@@ -1722,7 +1719,7 @@
           {
             "filename": "database/migrations/2021_12_13_000027_create_failed_import_rows_table.php",
             "complete": false,
-            "operations": 6,
+            "operations": 8,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1750,7 +1747,7 @@
           {
             "filename": "database/migrations/2021_12_13_000031_create_employees_table.php",
             "complete": false,
-            "operations": 19,
+            "operations": 21,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1758,7 +1755,7 @@
           {
             "filename": "database/migrations/2021_12_13_000032_create_leave_requests_table.php",
             "complete": false,
-            "operations": 16,
+            "operations": 18,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1766,7 +1763,7 @@
           {
             "filename": "database/migrations/2021_12_13_000033_create_projects_table.php",
             "complete": false,
-            "operations": 19,
+            "operations": 21,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1774,7 +1771,7 @@
           {
             "filename": "database/migrations/2021_12_13_000034_create_tasks_table.php",
             "complete": false,
-            "operations": 16,
+            "operations": 18,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1782,7 +1779,7 @@
           {
             "filename": "database/migrations/2021_12_13_000035_create_timesheets_table.php",
             "complete": false,
-            "operations": 11,
+            "operations": 17,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1790,7 +1787,7 @@
           {
             "filename": "database/migrations/2021_12_13_000036_create_expenses_table.php",
             "complete": false,
-            "operations": 17,
+            "operations": 21,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1798,7 +1795,7 @@
           {
             "filename": "database/migrations/2021_12_13_000037_create_expense_lines_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 11,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -1820,7 +1817,7 @@
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 104,
+        "replaySkipped": 79,
         "finalSchemaKnown": true,
         "finalTables": 45,
         "uncertainTables": [
@@ -1878,8 +1875,8 @@
         }
       },
       "isolated": {
-        "complete": 3,
-        "incomplete": 58,
+        "complete": 5,
+        "incomplete": 56,
         "files": [
           {
             "filename": "database/migrations/2016_06_16_000000_create_support_tables.php",
@@ -1892,10 +1889,9 @@
           {
             "filename": "database/migrations/2016_06_16_000001_create_users_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 10,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:tinyInteger"
+              "statement:control-flow"
             ]
           },
           {
@@ -1923,19 +1919,17 @@
           {
             "filename": "database/migrations/2016_10_09_150037_expand_transactions_table.php",
             "complete": false,
-            "operations": 0,
+            "operations": 1,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:smallInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2016_10_22_075804_changes_for_v410.php",
             "complete": false,
-            "operations": 8,
+            "operations": 9,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -1949,46 +1943,41 @@
           {
             "filename": "database/migrations/2016_12_22_150431_changes_for_v430.php",
             "complete": false,
-            "operations": 10,
+            "operations": 12,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2016_12_28_203205_changes_for_v431.php",
             "complete": false,
-            "operations": 4,
+            "operations": 5,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:smallInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2017_04_13_163623_changes_for_v440.php",
             "complete": false,
-            "operations": 12,
+            "operations": 16,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2017_06_02_105232_changes_for_v450.php",
             "complete": false,
-            "operations": 2,
+            "operations": 3,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2017_08_20_062014_changes_for_v470.php",
             "complete": false,
-            "operations": 19,
+            "operations": 22,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -2042,19 +2031,17 @@
           {
             "filename": "database/migrations/2018_03_19_141348_changes_for_v472.php",
             "complete": false,
-            "operations": 1,
+            "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:mediumInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2018_04_07_210913_changes_for_v473.php",
             "complete": false,
-            "operations": 2,
+            "operations": 3,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -2066,20 +2053,17 @@
           {
             "filename": "database/migrations/2018_06_08_200526_changes_for_v475.php",
             "complete": false,
-            "operations": 51,
+            "operations": 64,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:smallInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2018_09_05_195147_changes_for_v477.php",
             "complete": false,
-            "operations": 1,
+            "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -2093,10 +2077,9 @@
           {
             "filename": "database/migrations/2019_01_28_193833_changes_for_v4710.php",
             "complete": false,
-            "operations": 12,
+            "operations": 15,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -2126,77 +2109,66 @@
           {
             "filename": "database/migrations/2019_03_22_183214_changes_for_v480.php",
             "complete": false,
-            "operations": 3,
+            "operations": 5,
             "reasons": [
               "statement:control-flow",
-              "argument:count:integer",
               "blueprint:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2019_12_28_191351_make_locations_table.php",
             "complete": false,
-            "operations": 8,
+            "operations": 10,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:smallInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2020_03_13_201950_changes_for_v520.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:tinyInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2020_06_07_063612_changes_for_v530.php",
             "complete": false,
-            "operations": 10,
+            "operations": 13,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:mediumInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2020_06_30_202620_changes_for_v530a.php",
             "complete": false,
-            "operations": 0,
+            "operations": 1,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2020_07_24_162820_changes_for_v540.php",
             "complete": false,
-            "operations": 4,
+            "operations": 5,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2020_11_12_070604_changes_for_v550.php",
             "complete": false,
-            "operations": 57,
+            "operations": 61,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2021_03_12_061213_changes_for_v550b2.php",
             "complete": false,
-            "operations": 1,
+            "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
@@ -2224,77 +2196,69 @@
           {
             "filename": "database/migrations/2021_08_28_073733_user_groups.php",
             "complete": false,
-            "operations": 24,
+            "operations": 28,
             "reasons": [
               "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:bigInteger",
               "argument:expression:schema.table"
             ]
           },
           {
             "filename": "database/migrations/2021_12_27_000001_create_local_personal_access_tokens_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
               "statement:control-flow",
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2022_08_21_104626_add_user_groups.php",
             "complete": false,
-            "operations": 1,
+            "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:bigInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2022_09_18_123911_create_notifications_table.php",
             "complete": false,
-            "operations": 8,
+            "operations": 11,
             "reasons": [
               "statement:control-flow",
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
             "filename": "database/migrations/2022_10_01_074908_invited_users.php",
             "complete": false,
-            "operations": 9,
+            "operations": 10,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2022_10_01_210238_audit_log_entries.php",
             "complete": false,
-            "operations": 10,
+            "operations": 12,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2023_08_11_192521_upgrade_og_table.php",
             "complete": false,
-            "operations": 0,
+            "operations": 1,
             "reasons": [
               "statement:control-flow",
-              "argument:count:bigInteger",
               "argument:expression:foreign"
             ]
           },
           {
             "filename": "database/migrations/2023_10_21_113213_add_currency_pivot_tables.php",
             "complete": false,
-            "operations": 16,
+            "operations": 20,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:bigInteger"
+              "statement:control-flow"
             ]
           },
           {
@@ -2310,19 +2274,16 @@
           {
             "filename": "database/migrations/2024_04_01_174351_expand_preferences_table.php",
             "complete": false,
-            "operations": 1,
+            "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:bigInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2024_05_12_060551_create_account_balance_table.php",
-            "complete": false,
-            "operations": 11,
-            "reasons": [
-              "argument:count:integer"
-            ]
+            "complete": true,
+            "operations": 14,
+            "reasons": []
           },
           {
             "filename": "database/migrations/2024_07_28_145631_add_running_balance.php",
@@ -2344,11 +2305,10 @@
           {
             "filename": "database/migrations/2024_11_30_075826_multi_piggy.php",
             "complete": false,
-            "operations": 20,
+            "operations": 23,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
-              "argument:count:integer"
+              "blueprint:control-flow"
             ]
           },
           {
@@ -2371,21 +2331,16 @@
           {
             "filename": "database/migrations/2025_08_19_180459_create_webhook_details_tables.php",
             "complete": false,
-            "operations": 36,
+            "operations": 42,
             "reasons": [
-              "statement:control-flow",
-              "argument:count:integer",
-              "argument:count:bigInteger"
+              "statement:control-flow"
             ]
           },
           {
             "filename": "database/migrations/2025_09_25_175248_create_period_statistics.php",
-            "complete": false,
-            "operations": 15,
-            "reasons": [
-              "argument:count:bigInteger",
-              "argument:count:integer"
-            ]
+            "complete": true,
+            "operations": 21,
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_01_28_201901_migrations_01_2026.php",
@@ -2398,10 +2353,10 @@
           {
             "filename": "database/migrations/2026_04_13_185808_migrations_04_2026.php",
             "complete": false,
-            "operations": 58,
+            "operations": 61,
             "reasons": [
               "statement:control-flow",
-              "blueprint-method:nullableMorphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -2426,12 +2381,12 @@
       ],
       "project": {
         "status": "inferred",
-        "applied": 46,
-        "inferred": 22,
+        "applied": 47,
+        "inferred": 21,
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 17,
+        "replaySkipped": 14,
         "finalSchemaKnown": true,
         "finalTables": 24,
         "uncertainTables": [
@@ -2529,9 +2484,9 @@
           {
             "filename": "database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php",
             "complete": false,
-            "operations": 11,
+            "operations": 14,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -2549,7 +2504,7 @@
           {
             "filename": "database/migrations/2020_05_21_300000_create_organization_invitations_table.php",
             "complete": false,
-            "operations": 8,
+            "operations": 10,
             "reasons": [
               "inference:referenced-table:constrained"
             ]
@@ -2952,8 +2907,8 @@
         }
       },
       "isolated": {
-        "complete": 84,
-        "incomplete": 50,
+        "complete": 85,
+        "incomplete": 49,
         "files": [
           {
             "filename": "database/migrations/2014_10_12_000000_create_users_table.php",
@@ -3094,9 +3049,9 @@
           {
             "filename": "database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -3141,10 +3096,8 @@
             "complete": false,
             "operations": 5,
             "reasons": [
-              "schema-method:disableForeignKeyConstraints",
               "statement:control-flow",
-              "argument:expression:schema.table",
-              "schema-method:enableForeignKeyConstraints"
+              "argument:expression:schema.table"
             ]
           },
           {
@@ -3226,9 +3179,7 @@
             "complete": false,
             "operations": 4,
             "reasons": [
-              "schema-method:disableForeignKeyConstraints",
-              "statement:control-flow",
-              "schema-method:enableForeignKeyConstraints"
+              "statement:control-flow"
             ]
           },
           {
@@ -3239,12 +3190,9 @@
           },
           {
             "filename": "database/migrations/2024_01_16_223632_add_timestamps_and_user_id_into_playlist_song_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 6,
-            "reasons": [
-              "schema-method:disableForeignKeyConstraints",
-              "schema-method:enableForeignKeyConstraints"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2024_01_17_104332_create_playlist_collaboration_tokens_table.php",
@@ -3459,11 +3407,9 @@
             "complete": false,
             "operations": 44,
             "reasons": [
-              "schema-method:disableForeignKeyConstraints",
               "statement:control-flow",
               "statement:db",
-              "blueprint:control-flow",
-              "schema-method:enableForeignKeyConstraints"
+              "blueprint:control-flow"
             ]
           },
           {
@@ -5720,9 +5666,9 @@
           {
             "filename": "database/migrations/2018_07_28_023826_create_checkout_acceptances_table.php",
             "complete": false,
-            "operations": 9,
+            "operations": 12,
             "reasons": [
-              "blueprint-method:morphs"
+              "inference:morph-key-type"
             ]
           },
           {
@@ -7336,8 +7282,8 @@
   ],
   "totals": {
     "migrations": 1013,
-    "completeInIsolation": 697,
-    "percent": 68.8
+    "completeInIsolation": 701,
+    "percent": 69.2
   },
   "whatIf": {
     "note": "Isolated syntax analysis only. A file counted here still needs every earlier file and its replay to succeed in a real project. Families such as statement:control-flow are heterogeneous; see r9-patterns.json before treating one as a single feature.",
@@ -7347,9 +7293,9 @@
     "steps": [
       {
         "family": "statement:control-flow",
-        "newlyComplete": 54,
-        "cumulativeComplete": 751,
-        "cumulativePercent": 74.1,
+        "newlyComplete": 81,
+        "cumulativeComplete": 782,
+        "cumulativePercent": 77.2,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7357,26 +7303,17 @@
       {
         "family": "statement:assignment",
         "newlyComplete": 46,
-        "cumulativeComplete": 797,
-        "cumulativePercent": 78.7,
-        "projectsWithEveryFileAnalyzable": [
-          "laravelio"
-        ]
-      },
-      {
-        "family": "argument:count",
-        "newlyComplete": 30,
-        "cumulativeComplete": 827,
-        "cumulativePercent": 81.6,
+        "cumulativeComplete": 828,
+        "cumulativePercent": 81.7,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "argument:expression",
-        "newlyComplete": 30,
-        "cumulativeComplete": 857,
-        "cumulativePercent": 84.6,
+        "newlyComplete": 31,
+        "cumulativeComplete": 859,
+        "cumulativePercent": 84.8,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7384,8 +7321,8 @@
       {
         "family": "blueprint:indirect-call",
         "newlyComplete": 28,
-        "cumulativeComplete": 885,
-        "cumulativePercent": 87.4,
+        "cumulativeComplete": 887,
+        "cumulativePercent": 87.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7393,8 +7330,8 @@
       {
         "family": "statement:static-call",
         "newlyComplete": 22,
-        "cumulativeComplete": 907,
-        "cumulativePercent": 89.5,
+        "cumulativeComplete": 909,
+        "cumulativePercent": 89.7,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7402,35 +7339,36 @@
       {
         "family": "statement:db",
         "newlyComplete": 21,
-        "cumulativeComplete": 928,
-        "cumulativePercent": 91.6,
+        "cumulativeComplete": 930,
+        "cumulativePercent": 91.8,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "blueprint:control-flow",
-        "newlyComplete": 14,
-        "cumulativeComplete": 942,
-        "cumulativePercent": 93,
+        "newlyComplete": 15,
+        "cumulativeComplete": 945,
+        "cumulativePercent": 93.3,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
+        ]
+      },
+      {
+        "family": "inference:morph-key-type",
+        "newlyComplete": 11,
+        "cumulativeComplete": 956,
+        "cumulativePercent": 94.4,
+        "projectsWithEveryFileAnalyzable": [
+          "laravelio",
+          "freescout"
         ]
       },
       {
         "family": "inference:referenced-table",
-        "newlyComplete": 11,
-        "cumulativeComplete": 953,
-        "cumulativePercent": 94.1,
-        "projectsWithEveryFileAnalyzable": [
-          "laravelio"
-        ]
-      },
-      {
-        "family": "blueprint-method:morphs",
-        "newlyComplete": 11,
-        "cumulativeComplete": 964,
-        "cumulativePercent": 95.2,
+        "newlyComplete": 12,
+        "cumulativeComplete": 968,
+        "cumulativePercent": 95.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
           "freescout"
@@ -7439,91 +7377,100 @@
       {
         "family": "statement:method-call",
         "newlyComplete": 10,
-        "cumulativeComplete": 974,
-        "cumulativePercent": 96.2,
+        "cumulativeComplete": 978,
+        "cumulativePercent": 96.5,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "modifier:indexed",
         "newlyComplete": 6,
-        "cumulativeComplete": 980,
-        "cumulativePercent": 96.7,
+        "cumulativeComplete": 984,
+        "cumulativePercent": 97.1,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "schema:closure-shape",
         "newlyComplete": 3,
-        "cumulativeComplete": 983,
-        "cumulativePercent": 97,
+        "cumulativeComplete": 987,
+        "cumulativePercent": 97.4,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "statement:other",
         "newlyComplete": 3,
-        "cumulativeComplete": 986,
-        "cumulativePercent": 97.3,
+        "cumulativeComplete": 990,
+        "cumulativePercent": 97.7,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "statement:schema-chain",
         "newlyComplete": 3,
-        "cumulativeComplete": 989,
-        "cumulativePercent": 97.6,
+        "cumulativeComplete": 993,
+        "cumulativePercent": 98,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
-        ]
-      },
-      {
-        "family": "blueprint-method:foreignIdFor",
-        "newlyComplete": 2,
-        "cumulativeComplete": 991,
-        "cumulativePercent": 97.8,
-        "projectsWithEveryFileAnalyzable": [
-          "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "blueprint-method:fullText",
         "newlyComplete": 2,
-        "cumulativeComplete": 993,
-        "cumulativePercent": 98,
+        "cumulativeComplete": 995,
+        "cumulativePercent": 98.2,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "blueprint-method:dropFullText",
         "newlyComplete": 2,
-        "cumulativeComplete": 995,
-        "cumulativePercent": 98.2,
+        "cumulativeComplete": 997,
+        "cumulativePercent": 98.4,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
         ]
       },
       {
         "family": "combination:multiple-fluent-indexes",
         "newlyComplete": 2,
-        "cumulativeComplete": 997,
-        "cumulativePercent": 98.4,
+        "cumulativeComplete": 999,
+        "cumulativePercent": 98.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
-          "freescout"
+          "freescout",
+          "firefly"
+        ]
+      },
+      {
+        "family": "inference:model-key",
+        "newlyComplete": 2,
+        "cumulativeComplete": 1001,
+        "cumulativePercent": 98.8,
+        "projectsWithEveryFileAnalyzable": [
+          "laravelio",
+          "freescout",
+          "firefly"
         ]
       }
     ]
@@ -7534,7 +7481,7 @@
       "files": 155,
       "projects": 7,
       "diagnostics": 236,
-      "soleBlockerFiles": 54,
+      "soleBlockerFiles": 81,
       "firstBlockerProjects": []
     },
     {
@@ -7567,14 +7514,6 @@
       ]
     },
     {
-      "reason": "argument:count",
-      "files": 34,
-      "projects": 3,
-      "diagnostics": 84,
-      "soleBlockerFiles": 4,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "statement:static-call",
       "files": 25,
       "projects": 4,
@@ -7601,10 +7540,10 @@
       ]
     },
     {
-      "reason": "blueprint-method:morphs",
-      "files": 13,
+      "reason": "inference:morph-key-type",
+      "files": 14,
       "projects": 6,
-      "diagnostics": 13,
+      "diagnostics": 14,
       "soleBlockerFiles": 6,
       "firstBlockerProjects": [
         "filament-demo"
@@ -7655,22 +7594,6 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "schema-method:disableForeignKeyConstraints",
-      "files": 4,
-      "projects": 1,
-      "diagnostics": 4,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "schema-method:enableForeignKeyConstraints",
-      "files": 4,
-      "projects": 1,
-      "diagnostics": 4,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "schema:closure-shape",
       "files": 3,
       "projects": 2,
@@ -7703,10 +7626,18 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "blueprint-method:foreignIdFor",
+      "reason": "inference:model-key",
       "files": 2,
       "projects": 1,
       "diagnostics": 2,
+      "soleBlockerFiles": 1,
+      "firstBlockerProjects": []
+    },
+    {
+      "reason": "argument:count",
+      "files": 1,
+      "projects": 1,
+      "diagnostics": 1,
       "soleBlockerFiles": 1,
       "firstBlockerProjects": []
     },
@@ -7724,14 +7655,6 @@
       "projects": 1,
       "diagnostics": 1,
       "soleBlockerFiles": 1,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "blueprint-method:nullableMorphs",
-      "files": 1,
-      "projects": 1,
-      "diagnostics": 1,
-      "soleBlockerFiles": 0,
       "firstBlockerProjects": []
     },
     {
@@ -7831,7 +7754,7 @@
       "files": 155,
       "projects": 7,
       "diagnostics": 236,
-      "soleBlockerFiles": 54,
+      "soleBlockerFiles": 81,
       "firstBlockerProjects": []
     },
     {
@@ -7861,14 +7784,6 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "argument:count:integer",
-      "files": 25,
-      "projects": 1,
-      "diagnostics": 61,
-      "soleBlockerFiles": 1,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "statement:db",
       "files": 23,
       "projects": 4,
@@ -7895,10 +7810,10 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "blueprint-method:morphs",
-      "files": 13,
+      "reason": "inference:morph-key-type",
+      "files": 14,
       "projects": 6,
-      "diagnostics": 13,
+      "diagnostics": 14,
       "soleBlockerFiles": 6,
       "firstBlockerProjects": [
         "filament-demo"
@@ -7933,14 +7848,6 @@
       ]
     },
     {
-      "reason": "argument:count:bigInteger",
-      "files": 7,
-      "projects": 1,
-      "diagnostics": 11,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "modifier:indexed",
       "files": 6,
       "projects": 1,
@@ -7969,43 +7876,11 @@
       ]
     },
     {
-      "reason": "argument:count:smallInteger",
-      "files": 4,
-      "projects": 1,
-      "diagnostics": 6,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "blueprint-method:fullText",
       "files": 4,
       "projects": 1,
       "diagnostics": 12,
       "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "schema-method:disableForeignKeyConstraints",
-      "files": 4,
-      "projects": 1,
-      "diagnostics": 4,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "schema-method:enableForeignKeyConstraints",
-      "files": 4,
-      "projects": 1,
-      "diagnostics": 4,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "argument:count:tinyInteger",
-      "files": 3,
-      "projects": 2,
-      "diagnostics": 3,
-      "soleBlockerFiles": 1,
       "firstBlockerProjects": []
     },
     {
@@ -8049,14 +7924,6 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "argument:count:mediumInteger",
-      "files": 2,
-      "projects": 1,
-      "diagnostics": 2,
-      "soleBlockerFiles": 0,
-      "firstBlockerProjects": []
-    },
-    {
       "reason": "blueprint-method:dropFullText",
       "files": 2,
       "projects": 1,
@@ -8065,7 +7932,7 @@
       "firstBlockerProjects": []
     },
     {
-      "reason": "blueprint-method:foreignIdFor",
+      "reason": "inference:model-key",
       "files": 2,
       "projects": 1,
       "diagnostics": 2,
@@ -8118,14 +7985,6 @@
       "projects": 1,
       "diagnostics": 1,
       "soleBlockerFiles": 1,
-      "firstBlockerProjects": []
-    },
-    {
-      "reason": "blueprint-method:nullableMorphs",
-      "files": 1,
-      "projects": 1,
-      "diagnostics": 1,
-      "soleBlockerFiles": 0,
       "firstBlockerProjects": []
     },
     {

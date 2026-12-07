@@ -102,6 +102,6 @@ export interface AnalysisResult {
    */
   ignored?: IgnoredStatement[];
 }
-/** `reason` is a stable code, currently only `statement:db-table`. */
+/** `reason` is a stable code: `statement:db-table` (R12.3) or `schema:connection-setting` (R12.4). */
 export interface IgnoredStatement { reason: string; source: SourceLocation }
 export interface SchemaState { tables: Record<string, { name: string; columns: Record<string, Column>; indexes: Record<string, SchemaIndex>; foreignKeys: Record<string, ForeignKey> }> }

@@ -43,6 +43,24 @@ const simple: NamedDefinition = (name, args, method) => {
   const type = unsigned ? method[8].toLowerCase() + method.slice(9) : method;
   return [{ name, type, nullable: false, ...(unsigned ? { unsigned: true } : {}) }];
 };
+/** A static boolean flag argument; omitted means false. */
+function flag(value: Argument | undefined): boolean {
+  if (value === undefined) return false;
+  if (typeof value !== 'boolean') reject('argument:value', 'Expected a static boolean flag.');
+  return value;
+}
+/**
+ * Blueprint::integer($column, $autoIncrement = false, $unsigned = false), and the same for every
+ * integer size; unsigned*($column, $autoIncrement = false). An auto-increment column is the
+ * primary key, as increments() is (R12.4).
+ */
+const integerDefinition: NamedDefinition = (name, args, method) => {
+  const unsignedMethod = method.startsWith('unsigned');
+  arity(args, 1, unsignedMethod ? 2 : 3);
+  const type = unsignedMethod ? method[8].toLowerCase() + method.slice(9) : method;
+  const autoIncrement = flag(args[1]), unsigned = unsignedMethod || flag(args[2]);
+  return [{ name, type, nullable: false, ...(unsigned ? { unsigned: true } : {}), ...(autoIncrement ? { autoIncrement: true, primary: true } : {}) }];
+};
 const sized: NamedDefinition = (name, args, method) => {
   arity(args, 1, 2);
   return [{ name, type: method, nullable: false, length: integer(args[1], 255, 1) }];
@@ -65,8 +83,16 @@ const named = new Map<string, NamedDefinition>([
   }],
   // Blueprint::foreignUuid($column): a uuid column that may be constrained() like foreignId.
   ['foreignUuid', (name, args) => { arity(args, 1); return [{ name, type: 'uuid', nullable: false }]; }],
-  // Blueprint::float($column, $precision = 53) as of Laravel 11; older three-argument forms are rejected.
-  ['float', (name, args) => { arity(args, 1, 2); return [{ name, type: 'float', nullable: false, precision: integer(args[1], 53, 1) }]; }],
+  // Blueprint::float($column, $precision = 53) as of Laravel 11. Before 11 it was
+  // float($column, $total = 8, $places = 2, $unsigned = false); three or four arguments can only
+  // be that older form (R12.4). Two arguments keep the Laravel 11 reading.
+  ['float', (name, args) => {
+    arity(args, 1, 4);
+    if (args.length <= 2) return [{ name, type: 'float', nullable: false, precision: integer(args[1], 53, 1) }];
+    const precision = integer(args[1], 8, 1), scale = integer(args[2], 2), unsigned = flag(args[3]);
+    if (scale > precision) reject('argument:value', 'Float places exceed total digits.');
+    return [{ name, type: 'float', nullable: false, precision, scale, ...(unsigned ? { unsigned: true } : {}) }];
+  }],
   ['year', (name, args) => { arity(args, 1); return [{ name, type: 'year', nullable: false }]; }],
   ['string', sized], ['char', sized],
   ['decimal', (name, args, method) => {
@@ -76,7 +102,8 @@ const named = new Map<string, NamedDefinition>([
     return [{ name, type: method, nullable: false, precision, scale }];
   }],
   ...temporalTypes.map(type => [type, temporal] as const),
-  ...[...simpleTypes, ...integerTypes].map(type => [type, simple] as const),
+  ...simpleTypes.map(type => [type, simple] as const),
+  ...integerTypes.map(type => [type, integerDefinition] as const),
 ]);
 
 /** Every column-defining Blueprint method name, for case-insensitive lookup. */

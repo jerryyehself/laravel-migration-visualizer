@@ -1,3 +1,4 @@
+import { plural } from './normalize/conventions.js';
 import type { ForeignKey, Literal, ReferentialAction } from './types.js';
 import { reject, within } from './normalize/rejection.js';
 
@@ -29,10 +30,19 @@ export function foreignActions(key: ForeignKey, calls: Call[]): void {
   }
 }
 
-// Deliberately bounded: do not pretend to implement Laravel's configurable inflector.
+// These nouns are certain; anything else follows Laravel's convention and is reported as an inference (R12.4).
 const conventionalTables = new Map(['user', 'post', 'account', 'team', 'role', 'product', 'order', 'comment'].map(noun => [`${noun}_id`, `${noun}s`]));
-export function inferReferencedTable(column: string, reference: string): string {
-  const table = reference === 'id' ? conventionalTables.get(column) : undefined;
-  if (!table) reject('inference:referenced-table', 'Cannot safely infer referenced table; pass an explicit table to constrained().');
+/**
+ * ForeignIdColumnDefinition::constrained() without a table: Str::of($column)->beforeLast("_$reference")->plural().
+ * Without `infer` (no way to report an inference) anything outside the certain nouns is rejected.
+ */
+export function inferReferencedTable(column: string, reference: string, infer?: (reason: string, message: string) => void): string {
+  const certain = reference === 'id' ? conventionalTables.get(column) : undefined;
+  if (certain) return certain;
+  const suffix = `_${reference}`;
+  const base = column.endsWith(suffix) && column.length > suffix.length ? column.slice(0, -suffix.length) : column;
+  if (!infer || !/^[A-Za-z][A-Za-z0-9_]*$/.test(base)) reject('inference:referenced-table', 'Cannot safely infer referenced table; pass an explicit table to constrained().');
+  const table = plural(base);
+  infer('inference:referenced-table:constrained', `constrained() referenced table ${table} follows Laravel's naming convention for ${column}; check it.`);
   return table;
 }

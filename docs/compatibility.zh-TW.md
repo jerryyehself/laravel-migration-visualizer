@@ -20,7 +20,7 @@
 
 - `$table->after('欄位', function …)`：callback 內的語句照一般 Blueprint 語句分析；callback 可接收 Blueprint 參數，或不帶參數而以 `use ($table)` 捕獲外層 Blueprint。其他形式（動態欄名、arrow function、捕獲其他變數）拒絕為 `blueprint-method:after`。
 - Blueprint 方法名不分大小寫（PHP 方法解析規則），例如 `datetime()` 等於 `dateTime()`。串接的欄位 modifier 是 Laravel 的 Fluent 屬性，維持區分大小寫，例如 `->Nullable()` 拒絕。
-- 仍不支援：`morphs()`（id 型別取決於執行期設定）、`foreignIdFor()`、`fullText()`、`charset()`／`collation()`；BookStack 的 `->indexed()` 不是 Laravel 方法（Laravel 會默默忽略），維持拒絕。
+- 仍不支援：`fullText()`、`charset()`／`collation()`（`morphs()`、`foreignIdFor()` 自 R12.4 起以推定支援，見下方）；BookStack 的 `->indexed()` 不是 Laravel 方法（Laravel 會默默忽略），維持拒絕。
 
 ## 拒絕的語法
 
@@ -59,6 +59,19 @@ R12（core 0.18.0）起，這些 diagnostics 的 `level` 為 `inferred`：外層
 ## 資料操作（R12.3，core 0.20.0）
 
 up() 中以 `DB::table(...)` 起頭的語句（含 `$x = DB::table(...)…` 指派，條件分支內也適用）只讀寫資料列、不影響結構：略過，列在 `AnalysisResult.ignored`（`reason: 'statement:db-table'`、`source`），不產生診斷、不影響 `complete`／`status`。`DB::statement`／`DB::update` 等手寫 SQL、`DB::connection()->table()`、`+=` 等複合指派、以及包在 `foreach` 等外層的資料操作仍屬推定。
+
+## 官方語法補齊（R12.4，core 0.21.0）
+
+| 語法 | 處理 | 推定？ |
+|---|---|---|
+| `integer($c, $autoIncrement = false, $unsigned = false)`（各整數大小）、`unsigned*($c, $autoIncrement = false)` | 旗標須為布林字面值；自增即主鍵，等同 increments；自增欄位不可 change | 否 |
+| 舊版 `float($c, $total, $places[, $unsigned])` | 三或四個參數只可能是 Laravel 11 之前的寫法：precision＝total、scale＝places；兩個參數仍依 Laravel 11 的 precision 解讀 | 否 |
+| `morphs()`／`nullableMorphs()` | 依官方預設 int 主鍵，展開同 numericMorphs | 是：`inference:morph-key-type`（專案可改成 uuid／ulid） |
+| `foreignIdFor(Model::class, $column = null)` | 欄名 `snake(類別名)_id`；`constrained()` 不帶表名時用 Model 表名 `snake(複數)`；`::class` 只在此處接受 | 是：`inference:model-key`（主鍵型別與表名取決於 Model） |
+| `constrained()` 不帶表名 | 依 `Str::of($c)->beforeLast("_$ref")->plural()`；原本 8 個固定名詞（users、posts…）不標推定 | 其餘是：`inference:referenced-table:constrained` |
+| `Schema::disableForeignKeyConstraints()`／`enableForeignKeyConstraints()` | 只切換連線設定，略過並列入 `ignored`（`schema:connection-setting`） | 否 |
+
+推定的語句產生診斷 `INFERRED_CONVENTION`（level `inferred`，table），其操作標 `inferred`。複數規則只涵蓋常見規則與少數不規則／不可數字，因此一律標推定由人確認。
 
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 
