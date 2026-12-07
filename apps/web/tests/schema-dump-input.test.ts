@@ -30,9 +30,15 @@ describe('R12.5 schema dump input',()=>{
   });
   it('leaves the input untouched when the dump is off or unusable',()=>{
     expect(prepareAnalysis(files,{filename:'d.sql',source:dump},false,parseSchemaDump)).toEqual({files,options:{},dump:null});
-    const pg=prepareAnalysis(files,{filename:'pgsql-schema.sql',source:'CREATE TABLE public.users (id bigint);'},true,parseSchemaDump);
-    expect(pg.files).toEqual(files);
-    expect(pg.options).toEqual({});
-    expect(pg.dump).toMatchObject({used:false,tables:0,skippedFiles:[],diagnostics:[{code:'SCHEMA_DUMP_DIALECT'}]});
+    const sqlite=prepareAnalysis(files,{filename:'sqlite-schema.sql',source:'CREATE TABLE IF NOT EXISTS "users" ("id" integer primary key autoincrement not null);'},true,parseSchemaDump);
+    expect(sqlite.files).toEqual(files);
+    expect(sqlite.options).toEqual({});
+    expect(sqlite.dump).toMatchObject({used:false,tables:0,skippedFiles:[],diagnostics:[{code:'SCHEMA_DUMP_DIALECT'}]});
+  });
+  it('uses a PostgreSQL dump the same way (R13.1)',()=>{
+    const pg='-- PostgreSQL database dump\nCREATE TABLE public.users (\n    id bigint NOT NULL\n);\nALTER TABLE ONLY public.users\n    ADD CONSTRAINT users_pkey PRIMARY KEY (id);\nCOPY public.migrations (id, migration, batch) FROM stdin;\n1\t2014_01_01_000000_create_users\t1\n\\.\n';
+    const prepared=prepareAnalysis(files,{filename:'database/schema/pgsql-schema.sql',source:pg},true,parseSchemaDump);
+    expect(prepared.dump).toMatchObject({used:true,tables:1,skippedFiles:['database/migrations/2014_01_01_000000_create_users.php'],uncertainTables:[]});
+    expect(prepared.files.map(f=>f.filename)).toEqual(['database/migrations/2020_01_01_000000_add_name.php']);
   });
 });

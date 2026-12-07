@@ -72,7 +72,7 @@ npm run preview -- --host 127.0.0.1 --port 5202 --strictPort
 
 推定或無法分析都**不會阻擋**後續 migration。重播時若某個操作與目前結構衝突（例如刪除不存在的欄位），只略過該操作並回報 `SCHEMA_REPLAY_SKIPPED`，同時把該表列入 `uncertainTables`；ERD 以點狀邊框與「推定」標記這些表。除檔名問題外 `finalSchema` 一律有值。
 
-`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。`DB::table(...)` 資料操作（R12.3，core 0.20.0）不影響結構，略過並列在單次變更摘要，不算推定。R12.4（core 0.21.0）補齊整數旗標、舊版 `float(total, places)`；`morphs()`、`foreignIdFor()` 與 `constrained()` 慣例表名依 Laravel 預設推出並標推定，詳見相容性矩陣。匯入資料夾時若有 `database/schema/*-schema.sql`（MySQL／MariaDB 的 `schema:dump`，R12.5，core 0.22.0），會先以它作為初始結構，再只重播 dump 未包含的 migration，與 Laravel 相同。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
+`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。`DB::table(...)` 資料操作（R12.3，core 0.20.0）不影響結構，略過並列在單次變更摘要，不算推定。R12.4（core 0.21.0）補齊整數旗標、舊版 `float(total, places)`；`morphs()`、`foreignIdFor()` 與 `constrained()` 慣例表名依 Laravel 預設推出並標推定，詳見相容性矩陣。匯入資料夾時若有 `database/schema/*-schema.sql`（MySQL／MariaDB 的 `schema:dump`，R12.5，core 0.22.0；PostgreSQL 見 R13.1，core 0.23.0），會先以它作為初始結構，再只重播 dump 未包含的 migration，與 Laravel 相同。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
 
 ## 支援範圍
 

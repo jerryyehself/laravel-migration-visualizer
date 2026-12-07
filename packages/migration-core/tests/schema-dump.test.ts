@@ -89,9 +89,9 @@ describe('R12.5 MySQL schema dump', () => {
   });
 
   it('refuses other dialects once, without using any table', () => {
-    const pg = parseSchemaDump('-- PostgreSQL database dump\nCREATE TABLE public.users (\n id bigint NOT NULL\n);\nCREATE TABLE public.posts (id bigint);\n');
-    expect(pg.schema.tables).toEqual({});
-    expect(pg.diagnostics.map(d => [d.code, d.source.line])).toEqual([['SCHEMA_DUMP_DIALECT', 2]]);
+    const sqlite = parseSchemaDump('-- SQLite\nCREATE TABLE IF NOT EXISTS "users" ("id" integer primary key autoincrement not null);\nCREATE TABLE "posts" ("id" integer);\n');
+    expect(sqlite.schema.tables).toEqual({});
+    expect(sqlite.diagnostics.map(d => [d.code, d.source.line])).toEqual([['SCHEMA_DUMP_DIALECT', 2]]);
     expect(parseSchemaDump('').diagnostics.map(d => d.code)).toEqual(['SCHEMA_DUMP_EMPTY']);
   });
 });

@@ -75,7 +75,7 @@ up() 中以 `DB::table(...)` 起頭的語句（含 `$x = DB::table(...)…` 指�
 
 ## Schema dump（R12.5，core 0.22.0）
 
-`parseSchemaDump(sql, file)` 只解析 MySQL／MariaDB 的 `php artisan schema:dump` 會產生的內容；migration 內的手寫 SQL 永遠不解析。
+`parseSchemaDump(sql, file)` 只解析 `php artisan schema:dump` 會產生的內容：MySQL／MariaDB（R12.5）與 PostgreSQL（R13.1，core 0.23.0，見下節），依內容自動判斷；migration 內的手寫 SQL 永遠不解析。
 
 | 內容 | 處理 |
 |---|---|
@@ -84,9 +84,26 @@ up() 中以 `DB::table(...)` 起頭的語句（含 `$x = DB::table(...)…` 指�
 | `` INSERT INTO `migrations` `` | 已包含在 dump 中的 migration 名單（單列與多列 INSERT 都支援） |
 | `migrations` 表本身 | 不放入結構 |
 | 不認得的欄位型別、`FULLTEXT`／`SPATIAL` 索引、其他表元素 | `SCHEMA_DUMP_UNSUPPORTED`，該表列入 `uncertainTables` |
-| PostgreSQL／SQLite 等其他方言 | `SCHEMA_DUMP_DIALECT` 只報一次，整份不使用 |
+| SQLite 等其他方言 | `SCHEMA_DUMP_DIALECT` 只報一次，整份不使用 |
 
 使用方式與 Laravel 相同：以 dump 作為 `analyzeProject` 的 `initialSchema`（不確定的表透過新的 `uncertainTables` 選項帶入），只重播 dump 名單以外的 migration。web 匯入資料夾時自動找 `database/schema/*.sql`（或 `*-schema.sql`），也可以和 PHP 檔一起選取或拖放；輸入區可取消勾選以比較。
+
+### PostgreSQL dump（R13.1，core 0.23.0）
+
+純文字格式的 `pg_dump`（Laravel 的 `schema:dump` 預設輸出）。辨識依據：`PostgreSQL database dump` 標頭、`ALTER TABLE ONLY`、`SELECT pg_catalog.…` 或 `COPY … FROM stdin`。
+
+| 內容 | 處理 |
+|---|---|
+| `CREATE TABLE public.t (…)` | 依 Laravel PostgresGrammar 反推：`character varying(n)`→string、`character(n)`→char、integer／bigint／smallint、boolean、uuid、json／jsonb、text、date、bytea→binary、inet→ipAddress、macaddr→macAddress、`double precision`→double、real→float、`numeric(p,s)`→decimal、`timestamp(p) without/with time zone`→timestamp／timestampTz、time／timeTz；`NOT NULL`、`DEFAULT`（去掉 `::型別` 轉型；`CURRENT_TIMESTAMP`→useCurrent）。名稱的 schema 前綴（`public.`）忽略 |
+| `CONSTRAINT … CHECK (((c)::text = ANY (ARRAY[…])))` | Laravel 在 PostgreSQL 的 enum 寫法：該 varchar 欄位改為 enum 並列出允許值；其他 CHECK 忽略 |
+| `ALTER TABLE … ADD CONSTRAINT` 主鍵／`UNIQUE`／`FOREIGN KEY` | 主鍵命名同 Blueprint 慣例；`ON UPDATE`／`ON DELETE` 前後順序皆可 |
+| `ALTER COLUMN … SET DEFAULT nextval(…)`、`GENERATED … AS IDENTITY` | 自動遞增 |
+| `CREATE [UNIQUE] INDEX … USING btree (欄位)` | 一般／唯一索引 |
+| gin／gist 等索引、運算式索引、`WHERE` 部分索引 | `SCHEMA_DUMP_UNSUPPORTED`，該表列入 `uncertainTables`（部分索引仍記錄索引本身） |
+| 陣列型別、`GENERATED ALWAYS AS (…)` 計算欄位、其他型別 | `SCHEMA_DUMP_UNSUPPORTED` |
+| `COMMENT ON COLUMN` | 欄位註解 |
+| `COPY public.migrations … FROM stdin`、`INSERT INTO public.migrations` | 已包含在 dump 中的 migration 名單 |
+| 函式、觸發器、檢視表、型別等 | `SCHEMA_DUMP_IGNORED`；`SET`、序列、擴充套件不含表結構，直接略過 |
 
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 

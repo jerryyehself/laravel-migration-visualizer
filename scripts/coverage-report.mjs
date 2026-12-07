@@ -126,7 +126,7 @@ while (true) {
 console.log(JSON.stringify({
   coreVersion,
   method: {
-    input: 'Unmodified database/migrations/*.php at pinned commits; empty initial schema. withDump (R12.5) replays again on top of the project\'s MySQL schema:dump, skipping migrations it lists.',
+    input: 'Unmodified database/migrations/*.php at pinned commits; empty initial schema. withDump (R12.5) replays again on top of the project\'s schema:dump (MySQL R12.5, PostgreSQL R13.1), skipping migrations it lists.',
     project: 'analyzeProject replay in filename order (R12): identifiable Schema syntax is applied and the file is marked inferred; outer statements that cannot be recognized are reported, never block later files. Replay conflicts skip only that operation (SCHEMA_REPLAY_SKIPPED) and mark the table uncertain. Only invalid or duplicate filenames (ordering) block the whole project.',
     isolated: 'analyzeMigration on each file alone, syntax only, to reveal blockers hidden behind the first failure.',
     ranking: 'firstBlockerProjects = projects whose first non-applied file has this reason; files = files with at least one diagnostic of the reason; soleBlockerFiles = files whose every diagnostic has this reason, so supporting it alone would make them analyzable.',

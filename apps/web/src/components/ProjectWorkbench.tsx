@@ -212,7 +212,7 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
       {dumpSummary && <div role="status" className="schema-dump-status">
         {dumpSummary.used
           ? <p>已載入 schema dump {dumpSummary.filename}：{dumpSummary.tables} 張表；{dumpSummary.skippedFiles.length} 份 migration 已包含在 dump 中而略過（與 Laravel 相同）{dumpSummary.uncertainTables.length > 0 ? `；${dumpSummary.uncertainTables.length} 張表有無法解析的定義，標為推定` : ''}。</p>
-          : <p>未使用 schema dump {dumpSummary.filename}：{dumpSummary.diagnostics[0]?.code === 'SCHEMA_DUMP_DIALECT' ? '目前只支援 MySQL／MariaDB 的 dump' : 'dump 中沒有資料表'}。</p>}
+          : <p>未使用 schema dump {dumpSummary.filename}：{dumpSummary.diagnostics[0]?.code === 'SCHEMA_DUMP_DIALECT' ? '目前只支援 MySQL／MariaDB 與 PostgreSQL 的 dump' : 'dump 中沒有資料表'}。</p>}
         {dumpSummary.diagnostics.length > 0 && <details><summary>dump 診斷 · {dumpSummary.diagnostics.length}</summary>
           <ul>{dumpSummary.diagnostics.map((item, index) => <li key={index}>第 {item.source.line} 行 · {item.code}{item.table ? ` · ${item.table}` : ''} · {item.message}</li>)}</ul></details>}
         {dumpSummary.skippedFiles.length > 0 && <details><summary>已包含在 dump 中的 migration · {dumpSummary.skippedFiles.length}</summary>
