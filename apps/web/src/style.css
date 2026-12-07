@@ -216,3 +216,16 @@ section[aria-label="專案閱讀結果"] { scroll-margin-top: 60px; }
 .comparison-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .comparison-pair .schema-graph { min-width: 0; }
 @media(max-width: 900px) { .comparison-pair { grid-template-columns: minmax(0, 1fr); } .workspace-center .erd-canvas { height: 420px; } }
+
+/* R10.5：輸入區精簡、按鈕化的檔案選擇與拖放匯入。 */
+.input-panel { padding: 12px 16px; }
+.input-panel.dragging { border-color: #176d62; border-style: dashed; background: #e4f3ef; }
+.input-actions { align-items: center; }
+.input-actions > div { width: auto; }
+.button-like { display: inline-block; margin: 0; padding: 9px 14px; border-radius: 7px; background: #176d62; color: white; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.button-like.secondary { background: white; color: #203043; border-color: #bcc9d4; }
+.button-like.disabled { opacity: .5; cursor: not-allowed; }
+.input-actions > div:focus-within .button-like { outline: 3px solid #d99425; outline-offset: 3px; }
+.input-actions .sample-menu { align-self: center; }
+.drop-hint { margin: 6px 0; }
+.input-panel > button { margin: 6px 0; }
