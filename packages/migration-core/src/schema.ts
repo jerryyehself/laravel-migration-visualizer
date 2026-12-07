@@ -1,4 +1,4 @@
-import type { AtomicOperation, SchemaState, SourceLocation, SchemaIndex } from './types.js';
+import type { AtomicOperation, SchemaGuard, SchemaGuardCheck, SchemaState, SourceLocation, SchemaIndex } from './types.js';
 import { indexName } from './index-name.js';
 export class SchemaReplayError extends Error {
   readonly source: SourceLocation;
@@ -13,15 +13,56 @@ const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.ca
 function set<T>(record: Record<string, T>, key: string, value: T) {
   Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
 }
+export interface ReplayOptions {
+  /** R12: leave a conflicting operation out, restore its table and continue, instead of throwing. */
+  onSkip?: (error: SchemaReplayError) => void;
+  /** R12.2: tables whose known shape may be wrong; a guard that reads one cannot be decided. */
+  uncertain?: (table: string) => boolean;
+  /** R12.2: an operation applied only because its guard could not be decided. */
+  onUndecidedGuard?: (guard: SchemaGuard, operationIndex: number) => void;
+  /** R12.2: an operation left out because its guard is false. */
+  onGuardedOut?: (operationIndex: number) => void;
+}
+
+/** Laravel's Schema::has* against a known schema. Column names compare case-insensitively, as in Laravel. */
+function holds(state: SchemaState, check: SchemaGuardCheck): boolean {
+  const table = owns(state.tables, check.table) ? state.tables[check.table] : undefined;
+  if (check.kind === 'hasTable' || !table) return !!table;
+  if (check.kind === 'hasColumns') {
+    const names = new Set(Object.keys(table.columns).map(name => name.toLowerCase()));
+    return check.columns.every(column => names.has(column.toLowerCase()));
+  }
+  const { index, indexType } = check;
+  return Object.values(table.indexes).some(candidate =>
+    (typeof index === 'string' ? candidate.name === index : candidate.columns.length === index.length && candidate.columns.every((column, i) => column === index[i])) &&
+    (!indexType || candidate.type === indexType || (indexType === 'unique' && candidate.type === 'primary')));
+}
+
 /**
  * Immutable replay. Indexes are authoritative; column.primary is derived.
  *
  * Without `onSkip` replay is all-or-nothing and the first conflict throws. With `onSkip` (R12)
  * a conflicting operation is left out, its table restored, and replay continues.
+ *
+ * Guarded operations (R12.2) apply only when their guards hold. Laravel evaluates an `if` once,
+ * so every operation sharing a guard id shares the first evaluation. A guard that reads an
+ * uncertain table is undecided: both branches apply and `onUndecidedGuard` reports it.
  */
-export function applyOperations(initial: SchemaState, operations: readonly AtomicOperation[], options: { onSkip?: (error: SchemaReplayError) => void } = {}): SchemaState {
+export function applyOperations(initial: SchemaState, operations: readonly AtomicOperation[], options: ReplayOptions = {}): SchemaState {
   const state = structuredClone(initial);
+  const decided = new Map<number, boolean | 'undecided'>();
+  const allowed = (op: AtomicOperation, operationIndex: number) => (op.guards ?? []).every(guard => {
+    let value = decided.get(guard.id);
+    if (value === undefined) {
+      value = guard.checks.some(check => options.uncertain?.(check.table)) ? 'undecided' : guard.checks.every(check => holds(state, check) === check.expect);
+      decided.set(guard.id, value);
+    }
+    if (value !== 'undecided') return value === guard.holds;
+    options.onUndecidedGuard?.(guard, operationIndex);
+    return true;
+  });
   for (const [operationIndex, op] of operations.entries()) {
+    if (!allowed(op, operationIndex)) { options.onGuardedOut?.(operationIndex); continue; }
     if (!options.onSkip) { applyOne(state, op, operationIndex); continue; }
     // A failing operation has only touched its own table, so restoring that table undoes it.
     const backup = owns(state.tables, op.table) ? structuredClone(state.tables[op.table]) : undefined;

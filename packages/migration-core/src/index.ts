@@ -1,6 +1,6 @@
 export * from './types.js';
 export { analyzeMigration } from './normalize.js';
-export { applyOperations, emptySchema } from './schema.js';
+export { applyOperations, emptySchema, type ReplayOptions } from './schema.js';
 export * from './project-types.js';
 export { orderMigrations, migrationName } from './ordering.js';
 export { diffSchemas } from './diff.js';

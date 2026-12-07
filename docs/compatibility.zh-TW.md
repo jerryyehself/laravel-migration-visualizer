@@ -44,6 +44,18 @@ R12（core 0.18.0）起，這些 diagnostics 的 `level` 為 `inferred`：外層
 
 0.17.0 的 `SCHEMA_REPLAY_ERROR`（整份回滾）與依賴阻擋（`blocked` 因前序失敗）已移除。
 
+## 防護條件（R12.2，core 0.19.0）
+
+`if` 的條件只由 `Schema::hasTable`／`hasColumn`／`hasColumns`／`hasIndex` 組成（可加 `!`、以 `&&` 連接，含 `elseif`／`else`）時視為看得懂，不標推定；up() 頂層與 Blueprint closure 內都適用。其他條件（`||`、`!(… && …)`、變數參數、`hasIndex` 的 `fulltext` 等型別）仍走 R12.1 推定路徑。
+
+| 欄位／代碼 | 意義 |
+|---|---|
+| `AtomicOperation.guards` | 操作所在的條件，外層在前；每個條件有 `id`、`checks`、`holds`（else 分支為 `false`）、`source` |
+| `MigrationSnapshot.guardedOut` | 條件不成立、未套用的操作索引 |
+| `SCHEMA_GUARD_UNDECIDED` | 條件讀到不確定的表，無法判斷：所有分支都套用並標推定（severity `warning`，level `inferred`，table） |
+
+求值規則：重播到該條件時以當下結構求值，同一個 `id` 只求值一次（如同 Laravel 執行 `if` 時），所以 `if (!Schema::hasTable('users')) { Schema::create('users', …) }` 不會因建表後條件改變而漏掉欄位。`hasColumn(s)` 欄名不分大小寫；`hasIndex` 以名稱或依序相同的欄位陣列比對，型別 `unique` 也符合 primary。已知差異：Blueprint closure 內的條件在 Laravel 是 closure 執行時（該 Schema 呼叫的任何指令之前）求值，本工具在條件內第一個操作重播時求值；兩者只在同一個 closure 先改了條件所讀的結構時才不同。
+
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 
 ## 拒絕原因代碼（core 0.16.0 起）

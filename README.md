@@ -70,7 +70,9 @@ npm run preview -- --host 127.0.0.1 --port 5202 --strictPort
 | `failed` | 無法分析 | PHP 無法解析或找不到 Migration 類別；結構沿用前一份，after／diff 為 `null`。 |
 | `blocked` | 已阻擋 | 只在檔名無法排序（不符 `*_*.php` 或重名）時出現。 |
 
-推定或無法分析都**不會阻擋**後續 migration。重播時若某個操作與目前結構衝突（例如刪除不存在的欄位），只略過該操作並回報 `SCHEMA_REPLAY_SKIPPED`，同時把該表列入 `uncertainTables`；ERD 以點狀邊框與「推定」標記這些表。除檔名問題外 `finalSchema` 一律有值，`status` 為 `complete`／`inferred`／`failed`。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
+推定或無法分析都**不會阻擋**後續 migration。重播時若某個操作與目前結構衝突（例如刪除不存在的欄位），只略過該操作並回報 `SCHEMA_REPLAY_SKIPPED`，同時把該表列入 `uncertainTables`；ERD 以點狀邊框與「推定」標記這些表。除檔名問題外 `finalSchema` 一律有值。
+
+`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
 
 ## 支援範圍
 

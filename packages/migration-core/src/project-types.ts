@@ -47,6 +47,8 @@ export interface MigrationSnapshot {
   diagnostics: ProjectDiagnostic[];
   /** Tables whose shape is an inference after this migration (cumulative, sorted). Since core 0.18.0. */
   uncertainTables?: string[];
+  /** R12.2: indexes into analysis.operations left out because their Schema::has* guard was false. */
+  guardedOut?: number[];
 }
 export interface ProjectAnalysis {
   /** True when every migration was applied without inference. */

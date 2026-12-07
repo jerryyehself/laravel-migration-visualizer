@@ -62,7 +62,21 @@ export function analyzeProject(files: readonly MigrationFile[], options: { initi
       counts.failed++;
     } else {
       const touched = new Set(analysis.diagnostics.flatMap(d => d.table === undefined ? [] : [d.table]));
+      const guardedOut = new Set<number>(), undecided = new Set<number>();
+      const before = uncertain;
       const after = applyOperations(current, analysis.operations, {
+        uncertain: table => before.has(table) || touched.has(table),
+        onGuardedOut: index => { guardedOut.add(index); },
+        onUndecidedGuard: (guard, index) => {
+          const operation = analysis.operations[index];
+          touched.add(operation.table);
+          if (undecided.has(guard.id)) return;
+          undecided.add(guard.id);
+          const table = guard.checks.find(check => before.has(check.table) || touched.has(check.table))?.table ?? operation.table;
+          local.push({ phase: 'replay', severity: 'warning', level: 'inferred', code: 'SCHEMA_GUARD_UNDECIDED',
+            message: `Condition on ${table} cannot be decided because its structure is uncertain; every branch was applied.`,
+            source: guard.source, operationIndex: index, table });
+        },
         onSkip: error => {
           const operation = analysis.operations[error.operationIndex];
           touched.add(operation.table);
@@ -75,7 +89,8 @@ export function analyzeProject(files: readonly MigrationFile[], options: { initi
       entry.schemaBefore = structuredClone(current);
       entry.schemaAfter = structuredClone(after);
       entry.diff = diffSchemas(current, after);
-      entry.uncertainTables = carryUncertainty(uncertain, analysis.operations, touched, after);
+      if (guardedOut.size) entry.guardedOut = [...guardedOut];
+      entry.uncertainTables = carryUncertainty(uncertain, analysis.operations.filter((_, index) => !guardedOut.has(index)), touched, after);
       uncertain = new Set(entry.uncertainTables);
       current = after;
       counts[inferred ? 'inferred' : 'applied']++;

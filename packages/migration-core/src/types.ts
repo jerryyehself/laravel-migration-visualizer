@@ -44,7 +44,26 @@ export type AtomicOperation = ({ kind: 'createTable'; table: string }
   source: SourceLocation;
   /** Set when the operation was extracted from code the analyzer ignored (R12); the result is an inference. */
   inferred?: true;
+  /**
+   * R12.2: `Schema::has*` conditions the operation sits under, outermost first. The operation
+   * applies only when every guard holds against the schema at replay time.
+   */
+  guards?: SchemaGuard[];
 };
+/**
+ * One `Schema::hasTable|hasColumn|hasColumns|hasIndex` call inside a guard condition.
+ * `expect: false` means the call was negated with `!`.
+ */
+export type SchemaGuardCheck = { table: string; expect: boolean } & (
+  | { kind: 'hasTable' }
+  | { kind: 'hasColumns'; columns: string[] }
+  | { kind: 'hasIndex'; index: string | string[]; indexType?: IndexType });
+/**
+ * An `if` condition made of checks joined by `&&`. The branch it guards runs when
+ * (every check matches its `expect`) === `holds`; the else branch has `holds: false`.
+ * Laravel evaluates the condition once, so operations sharing an `id` share one evaluation.
+ */
+export interface SchemaGuard { id: number; checks: SchemaGuardCheck[]; holds: boolean; source: SourceLocation }
 export interface Diagnostic {
   code: string;
   /**

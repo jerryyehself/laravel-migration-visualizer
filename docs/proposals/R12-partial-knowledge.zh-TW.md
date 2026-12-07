@@ -73,3 +73,4 @@
 ## 交付紀錄
 
 - R12.1（2026-12-07，core 0.18.0）：推定模型、重播略過（`SCHEMA_REPLAY_SKIPPED`）、`uncertainTables`、web 推定狀態與 ERD 點狀邊框。與批次表的偏離：推定原因沿用既有 `Diagnostic`（加 `level`、`table`），不另開 `AnalysisResult.notes`，避免同一件事有兩個欄位。驗證：core＋web 797 測試、`npm run verify` 15 項、8 支瀏覽器驗收腳本通過。量測見 [R12.1 量測](../research/r12-coverage.zh-TW.md)：8 個專案全部重播到底，583／429／1（已套用／推定／無法分析）。
+- R12.2（2026-12-07，core 0.19.0）：`Schema::has*` 防護條件（`!`、`&&`、elseif、else；頂層與 Blueprint closure 內）於重播時求值，同一條件只求值一次；表不確定時全部分支套用並回報 `SCHEMA_GUARD_UNDECIDED`；未套用的操作記在 `guardedOut`，web 操作清單標示「條件不成立，未套用」「與當時結構衝突，已略過」「推定」。量測：已套用 583→605、推定 429→407、不確定表 151→130（snipe-it 349→370）；firefly 不變，因其條件內再包 `try`，依原則仍屬推定。

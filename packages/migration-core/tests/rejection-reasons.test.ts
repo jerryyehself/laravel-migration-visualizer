@@ -20,7 +20,7 @@ describe('structured rejection reasons', () => {
   it.each([
     ['DB::table(\'users\')->insert([\'name\' => \'a\']);', 'statement:db'],
     ['\\Illuminate\\Support\\Facades\\DB::statement(\'x\');', 'statement:db'],
-    ['if (Schema::hasTable(\'users\')) { Schema::drop(\'users\'); }', 'statement:control-flow'],
+    ['if (app()->isLocal()) { Schema::drop(\'users\'); }', 'statement:control-flow'],
     ['Schema::connection(\'other\')->create(\'a\', function (Blueprint $t) { $t->id(); });', 'statement:schema-chain'],
     ['Artisan::call(\'db:seed\');', 'statement:static-call'],
     ['$this->seed();', 'statement:method-call'],

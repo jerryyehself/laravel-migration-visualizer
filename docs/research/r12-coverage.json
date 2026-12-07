@@ -1,5 +1,5 @@
 {
-  "coreVersion": "0.18.0",
+  "coreVersion": "0.19.0",
   "method": {
     "input": "Unmodified database/migrations/*.php at pinned commits; empty initial schema; schema dumps are listed but not parsed.",
     "project": "analyzeProject replay in filename order (R12): identifiable Schema syntax is applied and the file is marked inferred; outer statements that cannot be recognized are reported, never block later files. Replay conflicts skip only that operation (SCHEMA_REPLAY_SKIPPED) and mark the table uncertain. Only invalid or duplicate filenames (ordering) block the whole project.",
@@ -131,12 +131,11 @@
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 25,
+        "replaySkipped": 23,
         "finalSchemaKnown": true,
         "finalTables": 40,
         "uncertainTables": [
           "activities",
-          "bookshelves_books",
           "comments",
           "entities",
           "joint_permissions",
@@ -157,8 +156,8 @@
         }
       },
       "isolated": {
-        "complete": 58,
-        "incomplete": 45,
+        "complete": 59,
+        "incomplete": 44,
         "files": [
           {
             "filename": "database/migrations/2014_10_12_000000_create_users_table.php",
@@ -401,11 +400,9 @@
           },
           {
             "filename": "database/migrations/2017_03_19_091553_create_search_index_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 16,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2017_04_20_185112_add_revision_counts.php",
@@ -668,8 +665,7 @@
             "complete": false,
             "operations": 7,
             "reasons": [
-              "statement:db",
-              "statement:control-flow"
+              "statement:db"
             ]
           },
           {
@@ -921,17 +917,16 @@
       "schemaDumps": [],
       "project": {
         "status": "inferred",
-        "applied": 48,
-        "inferred": 36,
+        "applied": 49,
+        "inferred": 35,
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 16,
+        "replaySkipped": 15,
         "finalSchemaKnown": true,
         "finalTables": 22,
         "uncertainTables": [
           "conversations",
-          "customer_channel",
           "customers",
           "emails",
           "mailbox_user",
@@ -954,8 +949,8 @@
         }
       },
       "isolated": {
-        "complete": 54,
-        "incomplete": 30,
+        "complete": 55,
+        "incomplete": 29,
         "files": [
           {
             "filename": "database/migrations/2014_04_02_193005_create_translations_table.php",
@@ -1416,11 +1411,9 @@
           },
           {
             "filename": "database/migrations/2023_08_29_010101_add_id_column_to_customer_channel_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2023_09_05_010101_add_smtp_queue_id_column_to_send_logs_table.php",
@@ -1880,7 +1873,7 @@
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 113,
+        "replaySkipped": 104,
         "finalSchemaKnown": true,
         "finalTables": 45,
         "uncertainTables": [
@@ -1921,10 +1914,7 @@
           "user_roles",
           "users",
           "webhook_attempts",
-          "webhook_deliveries",
           "webhook_messages",
-          "webhook_responses",
-          "webhook_triggers",
           "webhook_webhook_delivery",
           "webhook_webhook_response",
           "webhook_webhook_trigger",
@@ -2033,8 +2023,7 @@
             "operations": 12,
             "reasons": [
               "statement:control-flow",
-              "argument:count:integer",
-              "blueprint:control-flow"
+              "argument:count:integer"
             ]
           },
           {
@@ -2251,7 +2240,6 @@
             "operations": 57,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "argument:count:integer"
             ]
           },
@@ -2261,7 +2249,6 @@
             "operations": 1,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "argument:count:integer"
             ]
           },
@@ -2295,7 +2282,6 @@
               "statement:control-flow",
               "argument:count:integer",
               "argument:count:bigInteger",
-              "blueprint:control-flow",
               "argument:expression:schema.table"
             ]
           },
@@ -2314,7 +2300,6 @@
             "operations": 1,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "argument:count:bigInteger"
             ]
           },
@@ -2351,7 +2336,6 @@
             "operations": 0,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "argument:count:bigInteger",
               "argument:expression:foreign"
             ]
@@ -2382,7 +2366,6 @@
             "operations": 1,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "argument:count:bigInteger"
             ]
           },
@@ -2391,7 +2374,6 @@
             "complete": false,
             "operations": 11,
             "reasons": [
-              "statement:control-flow",
               "argument:count:integer"
             ]
           },
@@ -2400,8 +2382,7 @@
             "complete": false,
             "operations": 3,
             "reasons": [
-              "statement:control-flow",
-              "blueprint:control-flow"
+              "statement:control-flow"
             ]
           },
           {
@@ -2437,8 +2418,7 @@
             "complete": false,
             "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "blueprint:control-flow"
+              "statement:control-flow"
             ]
           },
           {
@@ -2456,7 +2436,6 @@
             "complete": false,
             "operations": 15,
             "reasons": [
-              "statement:control-flow",
               "argument:count:bigInteger",
               "argument:count:integer"
             ]
@@ -2483,8 +2462,7 @@
             "complete": false,
             "operations": 1,
             "reasons": [
-              "statement:control-flow",
-              "blueprint:control-flow"
+              "statement:control-flow"
             ]
           }
         ]
@@ -3046,8 +3024,8 @@
         }
       },
       "isolated": {
-        "complete": 70,
-        "incomplete": 64,
+        "complete": 71,
+        "incomplete": 63,
         "files": [
           {
             "filename": "database/migrations/2014_10_12_000000_create_users_table.php",
@@ -3471,7 +3449,7 @@
             "complete": false,
             "operations": 2,
             "reasons": [
-              "statement:control-flow",
+              "statement:other",
               "statement:db",
               "blueprint-method:rename",
               "blueprint:indirect-call"
@@ -3702,7 +3680,6 @@
             "operations": 0,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "blueprint-method:dropFullText",
               "blueprint-method:fullText"
             ]
@@ -3713,7 +3690,6 @@
             "operations": 0,
             "reasons": [
               "statement:control-flow",
-              "blueprint:control-flow",
               "blueprint-method:dropFullText",
               "blueprint-method:fullText"
             ]
@@ -3909,11 +3885,9 @@
           },
           {
             "filename": "database/migrations/2026_10_14_185744_add_sort_and_duplicate_check_indexes.php",
-            "complete": false,
+            "complete": true,
             "operations": 3,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_10_14_193128_add_public_owner_index_to_songs_table.php",
@@ -3926,7 +3900,7 @@
             "complete": false,
             "operations": 1,
             "reasons": [
-              "statement:control-flow"
+              "statement:other"
             ]
           },
           {
@@ -3948,7 +3922,7 @@
             "complete": false,
             "operations": 1,
             "reasons": [
-              "statement:control-flow"
+              "statement:other"
             ]
           },
           {
@@ -3974,7 +3948,7 @@
             "complete": false,
             "operations": 7,
             "reasons": [
-              "statement:control-flow",
+              "statement:other",
               "modifier:charset"
             ]
           },
@@ -4045,21 +4019,19 @@
       "schemaDumps": [],
       "project": {
         "status": "inferred",
-        "applied": 349,
-        "inferred": 168,
+        "applied": 370,
+        "inferred": 147,
         "failed": 0,
         "blocked": 0,
         "ordering": [],
-        "replaySkipped": 20,
+        "replaySkipped": 17,
         "finalSchemaKnown": true,
         "finalTables": 60,
         "uncertainTables": [
           "accessories",
-          "accessories_checkout",
           "action_logs",
           "asset_uploads",
           "assets",
-          "calendar_events",
           "categories",
           "checkout_acceptances",
           "checkout_requests",
@@ -4067,32 +4039,18 @@
           "components",
           "consumables",
           "custom_field_custom_fieldset",
-          "custom_fields",
           "custom_fieldsets",
           "departments",
           "depreciations",
-          "imports",
           "kits",
-          "kits_accessories",
-          "kits_consumables",
-          "kits_licenses",
-          "kits_models",
           "license_seats",
           "licenses",
           "locations",
-          "maintenance_types",
-          "maintenances",
           "manufacturers",
           "models",
-          "oauth_access_tokens",
-          "oauth_auth_codes",
           "oauth_clients",
-          "oauth_personal_access_clients",
-          "oauth_refresh_tokens",
           "password_resets",
           "permission_groups",
-          "report_templates",
-          "saml_nonces",
           "settings",
           "status_labels",
           "suppliers",
@@ -4111,8 +4069,8 @@
         }
       },
       "isolated": {
-        "complete": 351,
-        "incomplete": 166,
+        "complete": 388,
+        "incomplete": 129,
         "files": [
           {
             "filename": "database/migrations/2012_12_06_225921_migration_cartalyst_sentry_install_users.php",
@@ -4405,7 +4363,6 @@
             "complete": false,
             "operations": 14,
             "reasons": [
-              "statement:control-flow",
               "blueprint:indirect-call"
             ]
           },
@@ -4658,7 +4615,8 @@
             "complete": false,
             "operations": 0,
             "reasons": [
-              "statement:control-flow"
+              "statement:static-call",
+              "statement:db"
             ]
           },
           {
@@ -5013,11 +4971,9 @@
           },
           {
             "filename": "database/migrations/2015_11_05_183749_add_image_to_assets.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2015_11_06_092038_add_company_id_to_accessories_table.php",
@@ -5096,11 +5052,9 @@
           },
           {
             "filename": "database/migrations/2016_02_19_070119_add_remember_token_to_users_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_02_19_073625_create_password_resets_table.php",
@@ -5200,59 +5154,45 @@
           },
           {
             "filename": "database/migrations/2016_05_20_024859_remove_option_keys_from_settings_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_05_20_143758_remove_option_value_from_settings_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_000001_create_oauth_auth_codes_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 9,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_000002_create_oauth_access_tokens_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 12,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_000003_create_oauth_refresh_tokens_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 6,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_000004_create_oauth_clients_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 12,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_000005_create_oauth_personal_access_clients_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 5,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_06_01_140218_add_email_domain_and_format_to_settings.php",
@@ -5368,11 +5308,9 @@
           },
           {
             "filename": "database/migrations/2016_09_04_180400_create_actionlog_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 18,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2016_09_04_182149_migrate_asset_log_to_action_log.php",
@@ -5721,11 +5659,9 @@
           },
           {
             "filename": "database/migrations/2017_12_12_010457_normalize_asset_last_audit_date.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2017_12_12_033618_add_actionlog_meta.php",
@@ -5738,6 +5674,7 @@
             "complete": false,
             "operations": 0,
             "reasons": [
+              "statement:assignment",
               "statement:control-flow"
             ]
           },
@@ -5908,7 +5845,6 @@
             "complete": false,
             "operations": 9,
             "reasons": [
-              "statement:control-flow",
               "blueprint-method:morphs"
             ]
           },
@@ -5918,7 +5854,7 @@
             "operations": 0,
             "reasons": [
               "statement:assignment",
-              "statement:control-flow"
+              "statement:method-call"
             ]
           },
           {
@@ -5939,28 +5875,23 @@
           },
           {
             "filename": "database/migrations/2018_10_18_191228_add_kits_licenses_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 7,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2018_10_19_153910_add_kits_table.php",
             "complete": false,
             "operations": 5,
             "reasons": [
-              "statement:control-flow",
               "blueprint:indirect-call"
             ]
           },
           {
             "filename": "database/migrations/2018_10_19_154013_add_kits_models_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 7,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2018_12_05_211936_add_favicon_to_settings.php",
@@ -5976,19 +5907,15 @@
           },
           {
             "filename": "database/migrations/2019_02_07_185953_add_kits_consumables_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 7,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2019_02_07_190030_add_kits_accessories_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 7,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2019_02_12_182750_add_actiondate_to_actionlog.php",
@@ -6043,11 +5970,9 @@
           },
           {
             "filename": "database/migrations/2019_06_12_184327_rename_groups_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2019_07_23_140906_add_show_assigned_assets_to_settings.php",
@@ -6063,11 +5988,9 @@
           },
           {
             "filename": "database/migrations/2019_12_04_223111_passport_upgrade.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2020_02_04_172100_add_ad_append_domain_settings.php",
@@ -6095,9 +6018,9 @@
             "complete": false,
             "operations": 1,
             "reasons": [
-              "statement:control-flow",
               "statement:assignment",
-              "statement:static-call"
+              "statement:static-call",
+              "statement:control-flow"
             ]
           },
           {
@@ -6145,11 +6068,9 @@
           },
           {
             "filename": "database/migrations/2021_02_05_172502_add_provider_to_oauth_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 2,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2021_03_18_184102_adds_several_ldap_fields.php",
@@ -6273,11 +6194,9 @@
           },
           {
             "filename": "database/migrations/2022_03_09_001334_add_eula_to_checkout_acceptance.php",
-            "complete": false,
+            "complete": true,
             "operations": 2,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2022_03_10_175740_add_eula_to_action_logs.php",
@@ -6293,11 +6212,9 @@
           },
           {
             "filename": "database/migrations/2022_04_05_135340_add_primary_key_to_custom_fields_pivot.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2022_05_16_235350_remove_stored_eula_field.php",
@@ -6391,7 +6308,6 @@
             "complete": false,
             "operations": 2,
             "reasons": [
-              "blueprint:control-flow",
               "blueprint:indirect-call",
               "statement:static-call"
             ]
@@ -6434,11 +6350,9 @@
           },
           {
             "filename": "database/migrations/2023_04_12_135822_add_supplier_to_components.php",
-            "complete": false,
+            "complete": true,
             "operations": 2,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2023_04_25_085912_add_autoadd_to_customfields.php",
@@ -6487,7 +6401,6 @@
             "complete": false,
             "operations": 2,
             "reasons": [
-              "blueprint:control-flow",
               "statement:static-call",
               "statement:db"
             ]
@@ -6571,11 +6484,9 @@
           },
           {
             "filename": "database/migrations/2024_01_24_145544_create_saml_nonce_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 6,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2024_02_28_080016_add_created_by_to_permission_groups.php",
@@ -6644,8 +6555,6 @@
             "complete": false,
             "operations": 2,
             "reasons": [
-              "statement:control-flow",
-              "blueprint:control-flow",
               "statement:db"
             ]
           },
@@ -6716,11 +6625,9 @@
           },
           {
             "filename": "database/migrations/2025_01_06_210534_change_report_templates_options_to_column_text_field.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_01_07_172419_fix_label_types_on_settings_table.php",
@@ -6821,11 +6728,9 @@
           },
           {
             "filename": "database/migrations/2025_06_03_000000_add_manager_view_enabled_to_settings_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "statement:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_06_03_053438_fix_assigned_type_without_assigned_to.php",
@@ -6867,11 +6772,9 @@
           },
           {
             "filename": "database/migrations/2025_08_06_192954_add_image_to_maintenances.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_08_10_111553_rename_title_to_name_on_asset_maintenances.php",
@@ -6895,11 +6798,9 @@
           },
           {
             "filename": "database/migrations/2025_08_11_181519_add_mobile_number_to_users_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_08_12_225214_add_qty_to_checkout_acceptances_table.php",
@@ -6911,11 +6812,9 @@
           },
           {
             "filename": "database/migrations/2025_08_19_114742_add_display_name_to_users.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_08_19_122533_add_category_indexes.php",
@@ -6925,11 +6824,9 @@
           },
           {
             "filename": "database/migrations/2025_08_19_174823_add_display_name_to_ldap_settings.php",
-            "complete": false,
+            "complete": true,
             "operations": 6,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_08_20_190617_add_created_at_index_to_models.php",
@@ -6951,11 +6848,9 @@
           },
           {
             "filename": "database/migrations/2025_10_07_113331_add_url_to_maintenances.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_10_13_102956_move_assetmodels_files.php",
@@ -6976,11 +6871,9 @@
           },
           {
             "filename": "database/migrations/2025_11_04_173713_add_2d_label_prefix.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2025_11_10_205136_change_suppliers_notes_to_text.php",
@@ -7035,11 +6928,9 @@
           },
           {
             "filename": "database/migrations/2026_03_26_150316_add_deleted_at_to_companies.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_03_27_000000_clean_checkout_acceptances.php",
@@ -7088,8 +6979,8 @@
             "complete": false,
             "operations": 13,
             "reasons": [
-              "statement:control-flow",
-              "statement:assignment"
+              "statement:assignment",
+              "statement:control-flow"
             ]
           },
           {
@@ -7264,11 +7155,9 @@
           },
           {
             "filename": "database/migrations/2026_08_12_000000_add_processing_lock_columns_to_imports_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 3,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_13_000000_restore_clobbered_inventory_qty_from_legacy_snapshot.php",
@@ -7280,18 +7169,15 @@
           },
           {
             "filename": "database/migrations/2026_08_13_140000_add_tag_color_to_maintenance_types_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_13_150000_add_item_type_and_rename_asset_id_on_maintenances_table.php",
             "complete": false,
             "operations": 3,
             "reasons": [
-              "blueprint:control-flow",
               "statement:db"
             ]
           },
@@ -7328,45 +7214,37 @@
           },
           {
             "filename": "database/migrations/2026_08_20_000000_add_requestable_to_components_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_20_010000_add_reservation_dates_to_checkout_requests.php",
-            "complete": false,
+            "complete": true,
             "operations": 2,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_20_020000_add_requestable_to_licenses_table.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_20_030000_add_notes_to_checkout_requests.php",
-            "complete": false,
+            "complete": true,
             "operations": 1,
-            "reasons": [
-              "blueprint:control-flow"
-            ]
+            "reasons": []
           },
           {
             "filename": "database/migrations/2026_08_21_010000_add_state_machine_to_checkout_requests.php",
             "complete": false,
             "operations": 5,
             "reasons": [
-              "blueprint:control-flow",
               "argument:expression:default",
               "statement:db",
-              "blueprint:indirect-call"
+              "blueprint:indirect-call",
+              "blueprint:control-flow"
             ]
           },
           {
@@ -7374,7 +7252,6 @@
             "complete": false,
             "operations": 1,
             "reasons": [
-              "blueprint:control-flow",
               "statement:db"
             ]
           },
@@ -7535,8 +7412,9 @@
             "complete": false,
             "operations": 0,
             "reasons": [
-              "statement:control-flow",
-              "statement:assignment"
+              "statement:other",
+              "statement:assignment",
+              "statement:control-flow"
             ]
           },
           {
@@ -7618,8 +7496,8 @@
   ],
   "totals": {
     "migrations": 1013,
-    "completeInIsolation": 603,
-    "percent": 59.5
+    "completeInIsolation": 643,
+    "percent": 63.5
   },
   "whatIf": {
     "note": "Isolated syntax analysis only. A file counted here still needs every earlier file and its replay to succeed in a real project. Families such as statement:control-flow are heterogeneous; see r9-patterns.json before treating one as a single feature.",
@@ -7628,73 +7506,73 @@
     ],
     "steps": [
       {
-        "family": "statement:control-flow",
-        "newlyComplete": 61,
-        "cumulativeComplete": 664,
-        "cumulativePercent": 65.5,
+        "family": "statement:db",
+        "newlyComplete": 62,
+        "cumulativeComplete": 705,
+        "cumulativePercent": 69.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
-        "family": "statement:db",
-        "newlyComplete": 60,
-        "cumulativeComplete": 724,
-        "cumulativePercent": 71.5,
+        "family": "statement:control-flow",
+        "newlyComplete": 41,
+        "cumulativeComplete": 746,
+        "cumulativePercent": 73.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "statement:assignment",
-        "newlyComplete": 71,
-        "cumulativeComplete": 795,
-        "cumulativePercent": 78.5,
-        "projectsWithEveryFileAnalyzable": [
-          "laravelio"
-        ]
-      },
-      {
-        "family": "blueprint:control-flow",
-        "newlyComplete": 31,
-        "cumulativeComplete": 826,
-        "cumulativePercent": 81.5,
+        "newlyComplete": 70,
+        "cumulativeComplete": 816,
+        "cumulativePercent": 80.6,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "argument:count",
-        "newlyComplete": 32,
-        "cumulativeComplete": 858,
-        "cumulativePercent": 84.7,
+        "newlyComplete": 30,
+        "cumulativeComplete": 846,
+        "cumulativePercent": 83.5,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "argument:expression",
-        "newlyComplete": 34,
-        "cumulativeComplete": 892,
-        "cumulativePercent": 88.1,
+        "newlyComplete": 30,
+        "cumulativeComplete": 876,
+        "cumulativePercent": 86.5,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "blueprint:indirect-call",
-        "newlyComplete": 32,
-        "cumulativeComplete": 924,
-        "cumulativePercent": 91.2,
+        "newlyComplete": 29,
+        "cumulativeComplete": 905,
+        "cumulativePercent": 89.3,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
       },
       {
         "family": "statement:static-call",
-        "newlyComplete": 22,
-        "cumulativeComplete": 946,
-        "cumulativePercent": 93.4,
+        "newlyComplete": 23,
+        "cumulativeComplete": 928,
+        "cumulativePercent": 91.6,
+        "projectsWithEveryFileAnalyzable": [
+          "laravelio"
+        ]
+      },
+      {
+        "family": "blueprint:control-flow",
+        "newlyComplete": 14,
+        "cumulativeComplete": 942,
+        "cumulativePercent": 93,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7702,8 +7580,8 @@
       {
         "family": "inference:referenced-table",
         "newlyComplete": 11,
-        "cumulativeComplete": 957,
-        "cumulativePercent": 94.5,
+        "cumulativeComplete": 953,
+        "cumulativePercent": 94.1,
         "projectsWithEveryFileAnalyzable": [
           "laravelio"
         ]
@@ -7711,8 +7589,8 @@
       {
         "family": "blueprint-method:morphs",
         "newlyComplete": 11,
-        "cumulativeComplete": 968,
-        "cumulativePercent": 95.6,
+        "cumulativeComplete": 964,
+        "cumulativePercent": 95.2,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
           "freescout"
@@ -7720,9 +7598,9 @@
       },
       {
         "family": "statement:method-call",
-        "newlyComplete": 9,
-        "cumulativeComplete": 977,
-        "cumulativePercent": 96.4,
+        "newlyComplete": 10,
+        "cumulativeComplete": 974,
+        "cumulativePercent": 96.2,
         "projectsWithEveryFileAnalyzable": [
           "laravelio",
           "freescout"
@@ -7731,6 +7609,16 @@
       {
         "family": "modifier:indexed",
         "newlyComplete": 6,
+        "cumulativeComplete": 980,
+        "cumulativePercent": 96.7,
+        "projectsWithEveryFileAnalyzable": [
+          "laravelio",
+          "freescout"
+        ]
+      },
+      {
+        "family": "schema:closure-shape",
+        "newlyComplete": 3,
         "cumulativeComplete": 983,
         "cumulativePercent": 97,
         "projectsWithEveryFileAnalyzable": [
@@ -7739,7 +7627,7 @@
         ]
       },
       {
-        "family": "schema:closure-shape",
+        "family": "statement:other",
         "newlyComplete": 3,
         "cumulativeComplete": 986,
         "cumulativePercent": 97.3,
@@ -7803,39 +7691,29 @@
   "rankingByFamily": [
     {
       "reason": "statement:control-flow",
-      "files": 188,
+      "files": 155,
       "projects": 7,
-      "diagnostics": 292,
-      "soleBlockerFiles": 61,
+      "diagnostics": 236,
+      "soleBlockerFiles": 40,
       "firstBlockerProjects": []
     },
     {
       "reason": "statement:db",
-      "files": 106,
+      "files": 107,
       "projects": 5,
-      "diagnostics": 169,
-      "soleBlockerFiles": 58,
+      "diagnostics": 176,
+      "soleBlockerFiles": 62,
       "firstBlockerProjects": [
         "bookstack"
       ]
     },
     {
       "reason": "statement:assignment",
-      "files": 88,
+      "files": 89,
       "projects": 7,
-      "diagnostics": 164,
+      "diagnostics": 167,
       "soleBlockerFiles": 1,
       "firstBlockerProjects": []
-    },
-    {
-      "reason": "blueprint:control-flow",
-      "files": 55,
-      "projects": 7,
-      "diagnostics": 103,
-      "soleBlockerFiles": 25,
-      "firstBlockerProjects": [
-        "koel"
-      ]
     },
     {
       "reason": "argument:expression",
@@ -7853,7 +7731,7 @@
       "files": 35,
       "projects": 5,
       "diagnostics": 37,
-      "soleBlockerFiles": 25,
+      "soleBlockerFiles": 27,
       "firstBlockerProjects": [
         "snipe-it"
       ]
@@ -7863,23 +7741,33 @@
       "files": 34,
       "projects": 3,
       "diagnostics": 84,
-      "soleBlockerFiles": 2,
+      "soleBlockerFiles": 4,
       "firstBlockerProjects": []
     },
     {
       "reason": "statement:static-call",
-      "files": 24,
+      "files": 25,
       "projects": 4,
-      "diagnostics": 34,
+      "diagnostics": 36,
       "soleBlockerFiles": 16,
       "firstBlockerProjects": []
+    },
+    {
+      "reason": "blueprint:control-flow",
+      "files": 18,
+      "projects": 7,
+      "diagnostics": 24,
+      "soleBlockerFiles": 5,
+      "firstBlockerProjects": [
+        "koel"
+      ]
     },
     {
       "reason": "blueprint-method:morphs",
       "files": 13,
       "projects": 6,
       "diagnostics": 13,
-      "soleBlockerFiles": 5,
+      "soleBlockerFiles": 6,
       "firstBlockerProjects": [
         "filament-demo"
       ]
@@ -7894,9 +7782,9 @@
     },
     {
       "reason": "statement:method-call",
-      "files": 10,
+      "files": 11,
       "projects": 4,
-      "diagnostics": 65,
+      "diagnostics": 68,
       "soleBlockerFiles": 5,
       "firstBlockerProjects": [
         "firefly"
@@ -7908,6 +7796,14 @@
       "projects": 1,
       "diagnostics": 6,
       "soleBlockerFiles": 6,
+      "firstBlockerProjects": []
+    },
+    {
+      "reason": "statement:other",
+      "files": 5,
+      "projects": 2,
+      "diagnostics": 5,
+      "soleBlockerFiles": 2,
       "firstBlockerProjects": []
     },
     {
@@ -8092,65 +7988,65 @@
   "rankingByReason": [
     {
       "reason": "statement:control-flow",
-      "files": 188,
+      "files": 155,
       "projects": 7,
-      "diagnostics": 292,
-      "soleBlockerFiles": 61,
+      "diagnostics": 236,
+      "soleBlockerFiles": 40,
       "firstBlockerProjects": []
     },
     {
       "reason": "statement:db",
-      "files": 106,
+      "files": 107,
       "projects": 5,
-      "diagnostics": 169,
-      "soleBlockerFiles": 58,
+      "diagnostics": 176,
+      "soleBlockerFiles": 62,
       "firstBlockerProjects": [
         "bookstack"
       ]
     },
     {
       "reason": "statement:assignment",
-      "files": 88,
+      "files": 89,
       "projects": 7,
-      "diagnostics": 164,
+      "diagnostics": 167,
       "soleBlockerFiles": 1,
       "firstBlockerProjects": []
-    },
-    {
-      "reason": "blueprint:control-flow",
-      "files": 55,
-      "projects": 7,
-      "diagnostics": 103,
-      "soleBlockerFiles": 25,
-      "firstBlockerProjects": [
-        "koel"
-      ]
     },
     {
       "reason": "blueprint:indirect-call",
       "files": 35,
       "projects": 5,
       "diagnostics": 37,
-      "soleBlockerFiles": 25,
+      "soleBlockerFiles": 27,
       "firstBlockerProjects": [
         "snipe-it"
       ]
+    },
+    {
+      "reason": "statement:static-call",
+      "files": 25,
+      "projects": 4,
+      "diagnostics": 36,
+      "soleBlockerFiles": 16,
+      "firstBlockerProjects": []
     },
     {
       "reason": "argument:count:integer",
       "files": 25,
       "projects": 1,
       "diagnostics": 61,
-      "soleBlockerFiles": 0,
+      "soleBlockerFiles": 1,
       "firstBlockerProjects": []
     },
     {
-      "reason": "statement:static-call",
-      "files": 24,
-      "projects": 4,
-      "diagnostics": 34,
-      "soleBlockerFiles": 16,
-      "firstBlockerProjects": []
+      "reason": "blueprint:control-flow",
+      "files": 18,
+      "projects": 7,
+      "diagnostics": 24,
+      "soleBlockerFiles": 5,
+      "firstBlockerProjects": [
+        "koel"
+      ]
     },
     {
       "reason": "argument:expression:schema.table",
@@ -8165,7 +8061,7 @@
       "files": 13,
       "projects": 6,
       "diagnostics": 13,
-      "soleBlockerFiles": 5,
+      "soleBlockerFiles": 6,
       "firstBlockerProjects": [
         "filament-demo"
       ]
@@ -8179,6 +8075,16 @@
       "firstBlockerProjects": []
     },
     {
+      "reason": "statement:method-call",
+      "files": 11,
+      "projects": 4,
+      "diagnostics": 68,
+      "soleBlockerFiles": 5,
+      "firstBlockerProjects": [
+        "firefly"
+      ]
+    },
+    {
       "reason": "argument:expression:default",
       "files": 11,
       "projects": 3,
@@ -8186,16 +8092,6 @@
       "soleBlockerFiles": 7,
       "firstBlockerProjects": [
         "freescout"
-      ]
-    },
-    {
-      "reason": "statement:method-call",
-      "files": 10,
-      "projects": 4,
-      "diagnostics": 65,
-      "soleBlockerFiles": 5,
-      "firstBlockerProjects": [
-        "firefly"
       ]
     },
     {
@@ -8212,6 +8108,14 @@
       "projects": 1,
       "diagnostics": 6,
       "soleBlockerFiles": 6,
+      "firstBlockerProjects": []
+    },
+    {
+      "reason": "statement:other",
+      "files": 5,
+      "projects": 2,
+      "diagnostics": 5,
+      "soleBlockerFiles": 2,
       "firstBlockerProjects": []
     },
     {

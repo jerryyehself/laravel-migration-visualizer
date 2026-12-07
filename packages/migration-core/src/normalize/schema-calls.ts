@@ -1,4 +1,5 @@
-import type { AtomicOperation, SourceLocation } from '../types.js';
+import type { AtomicOperation, SchemaGuard, SourceLocation } from '../types.js';
+import type { GuardBranch } from './guards.js';
 import { arity, literal, nested, text, type Node } from './arguments.js';
 import { blueprintExpression, canonicalMethod } from './blueprint.js';
 import { reasonOf, reject, within } from './rejection.js';
@@ -8,6 +9,8 @@ export interface SchemaEnvironment {
   push: (...operations: AtomicOperation[]) => void;
   report: (code: string, reason: string, message: string, node?: Node, table?: string) => void;
   location: (node?: Node) => SourceLocation;
+  /** Branches of a recognized `if (Schema::has*(...))` chain (R12.2), or undefined. */
+  branches?: (node: Node) => GuardBranch[] | undefined;
 }
 
 /** A `Schema::method(...)` call; `statement` is the enclosing expression statement. */
@@ -26,7 +29,7 @@ const drop: SchemaCall = (call, statement, { push, location }, method) => {
 };
 
 /** `Schema::create|table('name', function (Blueprint $table) { ... })`. */
-const blueprint: SchemaCall = (call, statement, { push, report, location }, method) => {
+const blueprint: SchemaCall = (call, statement, { push, report, location, branches }, method) => {
   arity(call.arguments, 2);
   const table = text(literal(call.arguments[0]));
   const closure = call.arguments[1];
@@ -34,21 +37,26 @@ const blueprint: SchemaCall = (call, statement, { push, report, location }, meth
   const receiver = closure.arguments[0].name.name;
   const deferred: AtomicOperation[] = [];
   if (method === 'create') push({ kind: 'createTable', table, source: location(statement) });
-  const mark = (operations: AtomicOperation[], inferred: boolean) => inferred ? operations.map(operation => ({ ...operation, inferred: true as const })) : operations;
-  const statements = (children: Node[], receiver: string, inferred: boolean) => {
+  const mark = (operations: AtomicOperation[], inferred: boolean, guards: readonly SchemaGuard[]) => operations.map(operation => ({
+    ...operation, ...(inferred ? { inferred: true as const } : {}), ...(guards.length ? { guards: [...guards] } : {}),
+  }));
+  const statements = (children: Node[], receiver: string, inferred: boolean, guards: readonly SchemaGuard[] = []) => {
     for (const body of children) {
       try {
+        // R12.2: `if (!Schema::hasColumn(...)) { $table->... }` is understood; its branches are analyzed normally.
+        const split = body.kind === 'if' ? branches?.(body) : undefined;
+        if (split) { for (const branch of split) statements(branch.statements, receiver, inferred, [...guards, ...branch.guards]); continue; }
         if (body.kind !== 'expressionstatement') {
           // R12: ignore the wrapper, keep the Blueprint statements inside it as an inference.
           report('UNSUPPORTED_BLUEPRINT', 'blueprint:control-flow', 'Ignored Blueprint control flow; statements inside it were applied as an inference.', body, table);
-          statements(blueprintStatements(body, receiver), receiver, true);
+          statements(blueprintStatements(body, receiver), receiver, true, guards);
           continue;
         }
         const block = afterBlock(body.expression, receiver);
-        if (block) { statements(block.children, block.receiver, inferred); continue; }
+        if (block) { statements(block.children, block.receiver, inferred, guards); continue; }
         const result = blueprintExpression(body.expression, receiver, { table, schemaMethod: method, source: () => location(body) });
-        push(...mark(result.operations, inferred));
-        deferred.push(...mark(result.deferred, inferred));
+        push(...mark(result.operations, inferred, guards));
+        deferred.push(...mark(result.deferred, inferred, guards));
       } catch (error) { report('UNSUPPORTED_BLUEPRINT', reasonOf(error), (error as Error).message, body, table); }
     }
   };

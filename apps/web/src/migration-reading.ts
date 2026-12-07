@@ -1,5 +1,5 @@
 import type { AtomicOperation, MigrationSnapshot, SchemaState } from '@lmv/migration-core';
-import { operationObjects, type OperationSource, type StructureQuery } from './operation-sources';
+import { noted, operationObjects, type OperationSource, type StructureQuery } from './operation-sources';
 export type Availability = 'available' | 'snapshot-unknown' | 'object-absent';
 export function objectAvailability(schema: SchemaState | null, query: StructureQuery): Availability {
   if (schema === null) return 'snapshot-unknown';
@@ -29,7 +29,7 @@ export function migrationReading(step: MigrationSnapshot, migrationIndex: number
     const query = { table:change.table,...('column' in change ? {column:change.column} : {}) };
     objects.set(key(query),{...query,evidence:'structural'});
   }
-  const operations:OperationSource[] = step.analysis.operations.map((operation,operationIndex) => ({ migrationIndex,operationIndex,filename:step.filename,status:step.status,operation,source:operation.source ?? null }));
+  const operations:OperationSource[] = step.analysis.operations.map((operation,operationIndex) => ({ migrationIndex,operationIndex,filename:step.filename,status:step.status,operation,source:operation.source ?? null,...noted(step,operationIndex) }));
   return { status:step.status, beforeKnown:step.schemaBefore !== null, afterKnown:step.schemaAfter !== null,
     operations, changes:step.diff?.changes ?? null, diagnostics:step.diagnostics,
     objects:[...objects.values()].map(object => ({...object,before:objectAvailability(step.schemaBefore,object),after:objectAvailability(step.schemaAfter,object)})) };
