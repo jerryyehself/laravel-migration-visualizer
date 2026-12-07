@@ -38,7 +38,7 @@ describe('table lifecycle normalization', () => {
     expect(result.operations).toEqual([]);
     expect(result.diagnostics[0].code).toBe('UNSUPPORTED_SCHEMA');
   });
-  it.each(["Schema::hasTable('users');","Schema::dropAllTables();","Schema::disableForeignKeyConstraints();","if(true){Schema::drop('users');}","Schema::connection('x')->rename('users','members');"])('retains explicit exclusions: %s', body => {
+  it.each(["Schema::hasTable('users');","Schema::dropAllTables();","Schema::connection('x')->rename('users','members');"])('retains explicit exclusions: %s', body => {
     const result=analyze(body);
     expect(result.complete).toBe(false);
     expect(result.operations).toEqual([]);
@@ -146,13 +146,18 @@ describe('table lifecycle project goldens', () => {
   it('matches ordered create/rename/drop snapshots through an empty final schema', () => {
     expect(summary(names.map(fixture).reverse())).toEqual(JSON.parse(read('success.golden.json')));
   });
-  it('rolls back a rename before a referenced drop and blocks subsequent replay', () => {
+  it('skips a referenced drop, keeps the rename before it and keeps replaying (R12, hand-derived)', () => {
     const files=[fixture(names[3]),fixture('2026_04_03_000000_invalid_drop.php'),fixture(names[1]),fixture(names[0])];
-    expect(summary(files)).toEqual(JSON.parse(read('blocked.golden.json')));
     const result=analyzeProject(files);
-    expect(result.diagnostics[0]).toMatchObject({operationIndex:1,source:result.migrations[2].analysis.operations[1].source});
-    expect(result.lastValidSchema.tables.articles).toBeDefined();
-    expect(result.lastValidSchema.tables.entries).toBeUndefined();
-    expect(result.migrations[3].analysis.complete).toBe(true);
+    // invalid_drop: articles→entries applies; dropping members is skipped because entries references it.
+    // drop_members: skipped for the same reason.
+    expect(result.migrations.map(m=>m.status)).toEqual(['applied','applied','inferred','inferred']);
+    expect(result.diagnostics).toMatchObject([
+      {code:'SCHEMA_REPLAY_SKIPPED',table:'members',operationIndex:1,source:result.migrations[2].analysis.operations[1].source},
+      {code:'SCHEMA_REPLAY_SKIPPED',table:'members',operationIndex:0},
+    ]);
+    expect(Object.keys(result.finalSchema!.tables).sort()).toEqual(['entries','members']);
+    expect(result.finalSchema!.tables.entries.foreignKeys.posts_user_id_foreign.referencedTable).toBe('members');
+    expect(result.migrations.map(m=>m.uncertainTables)).toEqual([[],[],['members'],['members']]);
   });
 });

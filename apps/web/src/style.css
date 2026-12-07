@@ -224,6 +224,9 @@ summary { cursor: pointer; padding: 10px 0; color: var(--accent); }
 .erd-node text.removed { fill: var(--rem); font-weight: 700; }
 .erd-node text.changed { fill: var(--chg); font-weight: 700; }
 .erd-node .change-badge { font-size: 12px; }
+/* R12: a table whose shape is an inference gets a dotted outline, distinct from the dashed removal. */
+.erd-node.uncertain rect:first-child { stroke: var(--chg); stroke-width: 2.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.erd-node .uncertain-badge { font-size: 12px; fill: var(--chg); font-weight: 700; }
 .erd-edge.added { stroke: var(--add); stroke-width: 3; }
 .erd-edge.removed { stroke: var(--rem); stroke-width: 3; stroke-dasharray: 7 4; }
 .erd-edge.changed { stroke: var(--chg); stroke-width: 3; }
@@ -337,6 +340,8 @@ summary { cursor: pointer; padding: 10px 0; color: var(--accent); }
 .status-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .status-dot.applied { background: var(--dot-applied); }
 .status-dot.failed { background: var(--dot-failed); }
+/* R12: inferred = applied with something ignored; hollow dot in the change colour. */
+.status-dot.inferred { background: transparent; border: 2px solid var(--chg); }
 .status-dot.blocked { background: repeating-linear-gradient(135deg, var(--dot-blocked) 0 2px, transparent 2px 4px); border: 1px solid var(--dot-blocked); }
 .migration-item.step-blocked .step-label { color: var(--muted); font-weight: 500; }
 

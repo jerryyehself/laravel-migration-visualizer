@@ -174,7 +174,15 @@ describe('index diff and project goldens', () => {
   it('matches successful three-file snapshots and index lifecycle golden', () => {
     expect(projectSummary([fixture(primary),fixture(create),fixture(update)])).toEqual(JSON.parse(read('success.golden.json')));
   });
-  it('matches failure rollback and unknown downstream snapshots golden', () => {
-    expect(projectSummary([fixture(primary),fixture(invalid),fixture(create)])).toEqual(JSON.parse(read('blocked.golden.json')));
+  it('skips conflicting index operations and keeps replaying (R12, hand-derived)', () => {
+    const result = analyzeProject([fixture(primary),fixture(invalid),fixture(create)]);
+    // invalid_index: dropping the email unique applies, index('missing') is skipped.
+    // primary_accounts: dropPrimary applies, the new primary is skipped because `contact` never existed.
+    expect(result.migrations.map(m => m.status)).toEqual(['applied','inferred','inferred']);
+    expect(result.diagnostics.map(d => [d.code, d.source.file, d.operationIndex])).toEqual([
+      ['SCHEMA_REPLAY_SKIPPED', invalid, 1], ['SCHEMA_REPLAY_SKIPPED', primary, 1],
+    ]);
+    expect(Object.keys(result.finalSchema!.tables.accounts.indexes)).toEqual(['tenant_lookup']);
+    expect(Object.values(result.finalSchema!.tables.accounts.columns).some(column => column.primary)).toBe(false);
   });
 });

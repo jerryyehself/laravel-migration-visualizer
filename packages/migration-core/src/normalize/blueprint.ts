@@ -5,6 +5,7 @@ import { arity, chain, explicitName, indexColumns, text, type Argument, type Cal
 import { changeableTypes, columnMethodNames, columns, isColumnDefinition, timestampPairHelpers } from './columns.js';
 import { isColumnModifier, modify } from './modifiers.js';
 import { Rejection, reject, within } from './rejection.js';
+import { plural, snake } from './conventions.js';
 
 /** Where a Blueprint statement runs: the table, the enclosing Schema method and its source. */
 export interface BlueprintContext {
@@ -13,6 +14,13 @@ export interface BlueprintContext {
   schemaMethod: string;
   /** A fresh location object for each emitted operation. */
   source: () => SourceLocation;
+  /**
+   * R12.4: report that a name or type came from a Laravel convention or default that depends on
+   * information outside the migration. The statement's operations are then marked inferred.
+   */
+  infer?: (reason: string, message: string) => void;
+  /** foreignIdFor(Model::class) knows the model's table, which constrained() uses by default. */
+  referencedTable?: string;
 }
 
 /** Operations for this statement, plus fluent indexes Laravel applies after the closure's columns. */
@@ -45,14 +53,14 @@ const foreign: Command = (first, modifiers, { table, source }) => {
 };
 
 /** `foreignId(...)->constrained(...)`: column modifiers before constrained(), key actions after it. */
-const constrainedForeignId: Command = (first, modifiers, { table, source }) => {
+const constrainedForeignId: Command = (first, modifiers, { table, source, infer, referencedTable }) => {
   const column = columns(first)[0];
   const position = modifiers.findIndex(call => call.name === 'constrained');
   for (const call of modifiers.slice(0, position)) modify(column, call);
   const constrained = modifiers[position];
   within('constrained', () => arity(constrained.args, 0, 3));
   const reference = explicitName(constrained.args[1]) ?? 'id';
-  const target = within('constrained', () => explicitName(constrained.args[0]) ?? inferReferencedTable(column.name, reference));
+  const target = within('constrained', () => explicitName(constrained.args[0]) ?? referencedTable ?? inferReferencedTable(column.name, reference, infer));
   const key: ForeignKey = { name: explicitName(constrained.args[2]) ?? indexName(table, [column.name], 'foreign'),
     columns: [column.name], referencedTable: target, referencedColumns: [reference] };
   foreignActions(key, modifiers.slice(position + 1));
@@ -129,6 +137,12 @@ const commands = new Map<string, Command>([
     ];
   }],
   ...['numericMorphs', 'nullableNumericMorphs', 'uuidMorphs', 'nullableUuidMorphs'].map(name => [name, addMorphs] as const),
+  // R12.4: morphs()/nullableMorphs() follow Builder::$defaultMorphKeyType, 'int' unless the project changes it.
+  ...['morphs', 'nullableMorphs'].map(name => [name, ((first, modifiers, context) => {
+    context.infer?.('inference:morph-key-type', `${first.name}('${String(first.args[0])}') assumed Laravel's default integer morph key; a project can change it to uuid or ulid.`);
+    if (!context.infer) reject(`blueprint-method:${first.name}`, 'morphs() depends on the configured morph key type.');
+    return addMorphs({ ...first, name: first.name === 'morphs' ? 'numericMorphs' : 'nullableNumericMorphs' }, modifiers, context);
+  }) as Command] as const),
   ['dropConstrainedForeignId', (first, modifiers, { table, source }) => {
     arity(first.args, 1);
     if (modifiers.length) reject('combination:command-modifiers', 'dropConstrainedForeignId cannot have modifiers.');
@@ -164,7 +178,7 @@ function commandFor(first: Call, modifiers: Call[]): Command | undefined {
 // is dateTime()). Chained ColumnDefinition modifiers are Fluent attributes and stay case-sensitive.
 let canonicalNames: Map<string, string> | undefined;
 export function canonicalMethod(name: string): string {
-  canonicalNames ??= new Map([...commands.keys(), ...columnMethodNames(), 'after'].map(n => [n.toLowerCase(), n]));
+  canonicalNames ??= new Map([...commands.keys(), ...columnMethodNames(), 'after', 'foreignIdFor'].map(n => [n.toLowerCase(), n]));
   return canonicalNames.get(name.toLowerCase()) ?? name;
 }
 
@@ -186,6 +200,7 @@ function columnDefinition(first: Call, modifiers: Call[], changing: boolean, { t
   if (timestampPairHelpers.has(first.name) && modifiers.length) reject('combination:command-modifiers', 'Timestamp pair helpers do not support chained modifiers.');
   const operations: AtomicOperation[] = [], deferred: AtomicOperation[] = [];
   for (const column of definitions) {
+    if (changing && column.autoIncrement) reject('combination:change-unsupported-definition', 'change supports only single ordinary column definitions, without helpers or auto-increment.');
     const indexes = modifiers.filter(modifier => indexTypes.has(modifier.name));
     if (indexes.length > 1) reject('combination:multiple-fluent-indexes', 'Multiple fluent index modifiers on one column are unsupported.');
     for (const modifier of modifiers.filter(modifier => !indexTypes.has(modifier.name))) modify(column, modifier);
@@ -205,7 +220,7 @@ function columnDefinition(first: Call, modifiers: Call[], changing: boolean, { t
   return { operations, deferred };
 }
 
-const isBlueprintMethod = (name: string) => commands.has(name) || isColumnDefinition(name);
+const isBlueprintMethod = (name: string) => commands.has(name) || isColumnDefinition(name) || name === 'foreignIdFor';
 const chainKeywords = new Set(['change', 'constrained', 'references', 'on']);
 const isChainedCall = (name: string) => indexTypes.has(name) || chainKeywords.has(name) || isColumnModifier(name) || isForeignKeyModifier(name);
 
@@ -241,7 +256,18 @@ export function blueprintExpression(expression: Node, receiver: string, context:
 export function blueprintStatement(calls: Call[], context: BlueprintContext): BlueprintStatement {
   if (!calls.length) reject('blueprint:empty-statement', 'Expected a Blueprint call.');
   const [raw, ...allModifiers] = calls;
-  const first = { ...raw, name: canonicalMethod(raw.name) };
+  let first = { ...raw, name: canonicalMethod(raw.name) };
+  if (first.name === 'foreignIdFor') {
+    // R12.4: Blueprint::foreignIdFor($model, $column = null). The key type and table come from the
+    // model class, outside the migration: assume Laravel's defaults and report an inference.
+    const [model, column] = within('foreignIdFor', () => { arity(raw.args, 1, 2); return [text(raw.args[0]), explicitName(raw.args[1])]; });
+    const base = snake(model.split('\\').pop()!);
+    const name = column ?? `${base}_id`, referencedTable = plural(base);
+    if (!context.infer) reject('blueprint-method:foreignIdFor', 'foreignIdFor() depends on the model class.');
+    context.infer('inference:model-key', `foreignIdFor(${model}) assumed an integer key: column ${name}, table ${referencedTable}.`);
+    first = { name: 'foreignId', args: [name] };
+    context = { ...context, referencedTable };
+  }
   // Generic argument and combination reasons are attributed to the statement's Blueprint method.
   return within(first.name, () => {
     const changing = isChange(first, allModifiers, context.schemaMethod);

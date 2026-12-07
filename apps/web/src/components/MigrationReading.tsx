@@ -11,11 +11,13 @@ export function MigrationReading({ step, index, diagnostics, onSource, onObject,
     <h3>單次變更摘要</h3>
     <p>{statuses[reading.status]} · Before {reading.beforeKnown ? '已知' : '未知'} · After {reading.afterKnown ? '已知' : '未知'}</p>
     <h4>診斷 · {reading.diagnostics.length}</h4>{diagnostics}
+    {(step.analysis.ignored?.length ?? 0) > 0 && <><h4>略過的資料操作 · {step.analysis.ignored!.length}</h4>
+      <p className="muted">DB::table 只讀寫資料列、不影響結構，因此略過且不列為診斷：{step.analysis.ignored!.map(item => `第 ${item.source.line} 行`).join('、')}。</p></>}
     <ChangeSummary step={step} analysis={analysis} onSource={onSource} onObject={onObject} onSources={onSources}/>
     <h4>已識別 PHP 操作 · {reading.operations.length}</h4>
-    <p className="muted">操作是語法證據；無法分析或阻擋時沒有套用。rename 的明確操作與下方結構移除／新增分開閱讀。</p>
+    <p className="muted">操作是語法證據；無法分析或阻擋時沒有套用，條件不成立或與結構衝突的操作會個別標示。rename 的明確操作與下方結構移除／新增分開閱讀。</p>
     <ol>{reading.operations.map(hit => <li key={hit.operationIndex}>
-      <code>{operationLabel(hit.operation)}</code>{' '}
+      <code>{operationLabel(hit.operation)}</code>{hit.note && <span className="operation-note"> · {hit.note}</span>}{' '}
       <button type="button" className="secondary" disabled={hit.source === null} onClick={event=>onSource(hit,event.currentTarget)}>查看操作 PHP · {hit.source && hit.source.line > 0 ? `第 ${hit.source.line} 行` : '位置未知'}</button>
     </li>)}</ol>
     <h4>涉及物件與各側明細</h4>

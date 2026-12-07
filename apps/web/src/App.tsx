@@ -29,7 +29,7 @@ export function App() {
       <details className="menu help"><summary>說明</summary>
         <div className="menu-panel">
           <p>僅讀取 up()，不執行 PHP，也不連接資料庫。技術管線：PHP → AtomicOperation → SchemaState → SchemaDiff。</p>
-          <p>可分析支援的 Schema／Blueprint 靜態呼叫；動態變數、條件控制、任意 PHP 與 SQL 不會執行。出現不支援操作時，請查看診斷，不能把成功前綴當成最終結果。</p>
+          <p>目的是呈現資料表如何演變。看不懂的外層（條件、迴圈、任意 PHP 與 SQL）會忽略，裡面能辨識的 Schema 語法照樣套用並標成「推定」；推定的表在 ERD 以點狀外框顯示，原因與行號見診斷，是否可信由你判斷。</p>
           <p>檔名規則同 Laravel：符合 *_*.php 即可，依檔名排序；匯入順序不影響分析順序。資料夾匯入包含子資料夾中的 .php 並保留相對路徑，非 PHP 檔案會略過並列出。</p>
           <p>輸入、修改與分析結果只保留在目前頁面；重新整理會清除。JSON 下載不包含修改後的 PHP 原始檔。</p>
           <p className="muted">版本 {version}</p>

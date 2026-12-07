@@ -33,11 +33,11 @@ describe('Laravel 12 pinned compatibility baseline',()=>{
     expect(result.diagnostics[0].code).toBe('UNSUPPORTED_BLUEPRINT');
     expect(result.operations.some(o=>o.kind==='addColumn')).toBe(false);
   });
-  it('keeps parameterized useCurrentOnUpdate unsupported and final state unknown',()=>{
+  it('keeps parameterized useCurrentOnUpdate unsupported and marks the table as inferred',()=>{
     const source=php("$t->timestamp('at')->useCurrentOnUpdate(false);");
     const result=analyzeProject([{filename:'2026_01_01_000000_events.php',source}]);
-    expect(result.complete).toBe(false); expect(result.finalSchema).toBeNull();
-    expect(result.migrations[0].schemaAfter).toBeNull();
+    expect(result.complete).toBe(false); expect(result.migrations[0].status).toBe('inferred');
+    expect(result.finalSchema!.tables.events.columns).toEqual({}); expect(result.uncertainTables).toEqual(['events']);
   });
   it('preserves new metadata through immutable replay, clone and structural diff',()=>{
     const result=analyzeProject([{filename:'2026_01_01_000000_events.php',source:php("$t->timestamp('at')->useCurrent();")}]);

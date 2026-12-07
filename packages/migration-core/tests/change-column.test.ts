@@ -53,16 +53,14 @@ describe('column replacement via change', () => {
     expect(result.complete).toBe(false);
     expect(result.operations.filter(o => o.kind !== 'createTable')).toEqual([]);
   });
-  it.each(['missing', 'table'])('fails atomically for an unknown %s and blocks later snapshots', target => {
+  it.each(['missing', 'table'])('skips a change of an unknown %s and keeps replaying (R12)', target => {
     const second = target === 'missing' ? file(2, "$t->text('partial'); $t->string('missing')->change();") : { ...file(2, ''), source: php("$t->string('name')->change();", 'table', 'missing') };
     const result = analyzeProject([file(1, "$t->string('name');", 'create'), second, file(3, "$t->text('later');")]);
-    expect(result.migrations.map(m => m.status)).toEqual(['applied','failed','blocked']);
-    expect(result.diagnostics.some(d => d.phase === 'replay')).toBe(true);
-    expect(Object.keys(result.lastValidSchema.tables.users.columns)).toEqual(['name']);
-    expect(result.finalSchema).toBeNull();
-    expect(result.migrations[1].schemaBefore).toEqual(result.lastValidSchema);
-    expect(result.migrations[1].schemaAfter).toBeNull();
-    expect(result.migrations[2].schemaBefore).toBeNull();
+    expect(result.migrations.map(m => m.status)).toEqual(['applied','inferred','applied']);
+    expect(result.diagnostics.map(d => [d.phase, d.code])).toEqual([['replay', 'SCHEMA_REPLAY_SKIPPED']]);
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(target === 'missing' ? ['name','partial','later'] : ['name','later']);
+    // A table that does not exist is not listed as uncertain.
+    expect(result.uncertainTables).toEqual(target === 'missing' ? ['users'] : []);
   });
   it('retains primary metadata from the authoritative index', () => {
     const result = analyzeProject([file(1, "$t->integer('key'); $t->primary('key');", 'create'), file(2, "$t->bigInteger('key')->change();")]);
@@ -121,7 +119,7 @@ describe('column replacement via change', () => {
     expect(result.complete).toBe(true);
     expect(Object.keys(result.finalSchema!.tables.users.indexes)).toEqual(['renamed_index']);
   });
-  it('matches independently authored cross-file success and failure goldens', () => {
+  it('matches the independently authored cross-file success golden; a conflicting file replays partially', () => {
     const root = new URL('./fixtures/change-column/', import.meta.url);
     const read = (name:string) => readFileSync(new URL(name,root),'utf8');
     const load = (name:string) => ({filename:name,source:read(name)});
@@ -129,6 +127,11 @@ describe('column replacement via change', () => {
     const project=(names:string[])=>analyzeProject(names.map(load).reverse());
     const projectView=(r:ReturnType<typeof analyzeProject>)=>({complete:r.complete,appliedCount:r.appliedCount,finalSchema:r.finalSchema,lastValidSchema:r.lastValidSchema,steps:r.migrations.map(m=>({status:m.status,before:m.schemaBefore,after:m.schemaAfter,diff:m.diff})),diagnosticCodes:r.diagnostics.map(d=>d.code)});
     expect(projectView(project([first,second,third]))).toEqual(JSON.parse(read('success.golden.json')));
-    expect(projectView(project([first,bad,third]))).toEqual(JSON.parse(read('blocked.golden.json')));
+    // Hand-derived (R12): `partial` is added, the change of `missing` is skipped, reset_users still replaces `at`.
+    const partial = project([first,bad,third]);
+    expect(partial.migrations.map(m=>m.status)).toEqual(['applied','inferred','applied']);
+    expect(Object.keys(partial.finalSchema!.tables.users.columns)).toEqual(['name','at','partial']);
+    expect(partial.finalSchema!.tables.users.columns.name).toEqual(partial.migrations[0].schemaAfter!.tables.users.columns.name);
+    expect(partial.finalSchema!.tables.users.columns.at).toEqual(project([first,second,third]).finalSchema!.tables.users.columns.at);
   });
 });

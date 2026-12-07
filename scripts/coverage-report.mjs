@@ -1,4 +1,4 @@
-// R9.4 coverage measurement over pinned public Laravel projects.
+// R9.4 / R12 coverage measurement over pinned public Laravel projects.
 //   npm run build -w @lmv/migration-core
 //   node scripts/coverage-report.mjs docs/research/r9-samples.json <sample-root> > docs/research/r9-coverage.json
 // IO stays in this CLI; core receives only filenames and PHP strings, exactly as in the web app.
@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { analyzeMigration, analyzeProject, orderMigrations } from '@lmv/migration-core';
+import { analyzeMigration, analyzeProject, orderMigrations, parseSchemaDump } from '@lmv/migration-core';
 
 const [manifestPath, root] = process.argv.slice(2);
 if (!manifestPath || !root) throw new Error('Usage: node scripts/coverage-report.mjs <manifest.json> <sample-root>');
@@ -32,23 +32,40 @@ const results = manifest.samples.map(sample => {
     return { filename: path, source: content.toString('utf8') };
   });
 
-  // 1. The real project replay: everything after the first failure is unknown.
+  // 1. The real project replay (R12): unrecognized syntax is marked inferred and never blocks later files.
   const project = analyzeProject(files);
-  const counts = Object.fromEntries(['applied', 'failed', 'blocked'].map(s => [s, project.migrations.filter(m => m.status === s).length]));
+  const counts = Object.fromEntries(['applied', 'inferred', 'failed', 'blocked'].map(s => [s, project.migrations.filter(m => m.status === s).length]));
   // Filename problems stop the whole replay before any file is analyzed.
   const ordering = orderMigrations(files).diagnostics.map(d => ({ code: d.code, file: d.source.file.split('/').at(-1), message: d.message }));
-  const failed = project.migrations.find(m => m.status === 'failed');
-  const firstBlocker = failed ? {
-    filename: failed.filename,
-    position: project.migrations.indexOf(failed) + 1,
-    phase: failed.analysis.complete ? 'replay' : 'analysis',
-    reasons: [...new Set(failed.diagnostics.filter(d => d.phase === 'analysis').map(d => d.reason))],
-    replay: failed.diagnostics.filter(d => d.phase === 'replay').map(d => ({ code: d.code, message: d.message, line: d.source.line })),
-    lines: failed.diagnostics.map(d => d.source.line),
+  const replaySkipped = project.migrations.flatMap(m => m.diagnostics).filter(d => d.code === 'SCHEMA_REPLAY_SKIPPED').length;
+  const firstUncertain = project.migrations.find(m => m.status === 'inferred' || m.status === 'failed');
+  const firstNotApplied = firstUncertain ? {
+    filename: firstUncertain.filename,
+    position: project.migrations.indexOf(firstUncertain) + 1,
+    status: firstUncertain.status,
+    reasons: [...new Set(firstUncertain.diagnostics.filter(d => d.phase === 'analysis').map(d => d.reason))],
+    replay: firstUncertain.diagnostics.filter(d => d.phase === 'replay').map(d => ({ code: d.code, table: d.table ?? null, line: d.source.line })),
   } : null;
-  if (firstBlocker) for (const reason of firstBlocker.reasons) {
+  if (firstNotApplied) for (const reason of firstNotApplied.reasons) {
     bump(byFamily, family(reason)).firstBlockerProjects.push(sample.id);
     bump(byReason, reason).firstBlockerProjects.push(sample.id);
+  }
+
+  // 1b. R12.5: with the project's own schema:dump, as Laravel would run it on an empty database.
+  let withDump = null;
+  for (const { path, sha256 } of sample.schemaDumps) {
+    const content = readFileSync(join(dir, path));
+    assert.equal(createHash('sha256').update(content).digest('hex'), sha256, `Source changed: ${sample.id}/${path}`);
+    const dump = parseSchemaDump(content.toString('utf8'), path);
+    const codes = [...new Set(dump.diagnostics.map(d => d.code))];
+    if (codes.includes('SCHEMA_DUMP_DIALECT') || codes.includes('SCHEMA_DUMP_EMPTY')) { withDump = { dump: path, used: false, codes }; continue; }
+    const included = new Set(dump.migrations);
+    const pending = files.filter(file => !included.has(file.filename.split('/').at(-1).replace(/\.php$/, '')));
+    const replay = analyzeProject(pending, { initialSchema: dump.schema, uncertainTables: dump.uncertainTables });
+    withDump = { dump: path, used: true, codes, dumpTables: Object.keys(dump.schema.tables).length, skipped: files.length - pending.length,
+      ...Object.fromEntries(['applied', 'inferred', 'failed', 'blocked'].map(s => [s, replay.migrations.filter(m => m.status === s).length])),
+      finalTables: replay.finalSchema ? Object.keys(replay.finalSchema.tables).length : null, uncertainTables: replay.uncertainTables };
+    break;
   }
 
   // 2. Each file on its own: what would block it even if earlier files succeeded.
@@ -73,7 +90,8 @@ const results = manifest.samples.map(sample => {
   return {
     id: sample.id, repo: sample.repo, commit: sample.commit, laravel: sample.laravel.locked,
     migrations: files.length, schemaDumps: sample.schemaDumps.map(d => d.path),
-    project: { complete: project.complete, ...counts, ordering, finalSchemaKnown: project.finalSchema !== null, lastValidTables: Object.keys(project.lastValidSchema.tables).length, firstBlocker },
+    withDump,
+    project: { status: project.status ?? (project.complete ? 'complete' : 'inferred'), ...counts, ordering, replaySkipped, finalSchemaKnown: project.finalSchema !== null, finalTables: project.finalSchema ? Object.keys(project.finalSchema.tables).length : null, uncertainTables: project.uncertainTables ?? [], firstNotApplied },
     isolated: { complete: completeInIsolation, incomplete: files.length - completeInIsolation, files: perFile },
   };
 });
@@ -108,10 +126,10 @@ while (true) {
 console.log(JSON.stringify({
   coreVersion,
   method: {
-    input: 'Unmodified database/migrations/*.php at pinned commits; empty initial schema; schema dumps are listed but not parsed.',
-    project: 'analyzeProject replay in filename order; after the first failed file every later file is blocked (unknown). Invalid or duplicate filenames (ordering) block the whole project.',
+    input: 'Unmodified database/migrations/*.php at pinned commits; empty initial schema. withDump (R12.5) replays again on top of the project\'s schema:dump (MySQL R12.5, PostgreSQL R13.1), skipping migrations it lists.',
+    project: 'analyzeProject replay in filename order (R12): identifiable Schema syntax is applied and the file is marked inferred; outer statements that cannot be recognized are reported, never block later files. Replay conflicts skip only that operation (SCHEMA_REPLAY_SKIPPED) and mark the table uncertain. Only invalid or duplicate filenames (ordering) block the whole project.',
     isolated: 'analyzeMigration on each file alone, syntax only, to reveal blockers hidden behind the first failure.',
-    ranking: 'files = files with at least one diagnostic of the reason; soleBlockerFiles = files whose every diagnostic has this reason, so supporting it alone would make them analyzable.',
+    ranking: 'firstBlockerProjects = projects whose first non-applied file has this reason; files = files with at least one diagnostic of the reason; soleBlockerFiles = files whose every diagnostic has this reason, so supporting it alone would make them analyzable.',
   },
   samples: results,
   totals: { migrations: total, completeInIsolation: base, percent: Math.round(1000 * base / total) / 10 },

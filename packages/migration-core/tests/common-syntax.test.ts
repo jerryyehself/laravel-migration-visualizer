@@ -43,7 +43,8 @@ describe('R11.1 column position modifiers', () => {
   it('reports unsupported statements inside the callback at their own line', () => {
     const result = analyze("$table->after('body', function (Blueprint $inner) {\n $inner->morphs('owner');\n });");
     expect(result.complete).toBe(false);
-    expect(result.diagnostics).toEqual([expect.objectContaining({ reason: 'blueprint-method:morphs', source: expect.objectContaining({ line: 7 }) })]);
+    // R12.4: morphs() is an inference from Laravel's default key type, reported at its own line.
+    expect(result.diagnostics).toEqual([expect.objectContaining({ code: 'INFERRED_CONVENTION', reason: 'inference:morph-key-type', source: expect.objectContaining({ line: 7 }) })]);
   });
 
   it.each([
@@ -65,8 +66,13 @@ describe('R11.1 column types', () => {
     ]);
   });
 
-  it('rejects the pre-Laravel-11 float(total, places) form instead of guessing', () => {
-    expect(analyze("$table->float('amount', 8, 2);").diagnostics.map(d => d.reason)).toEqual(['argument:count:float']);
+  it('reads three or four arguments as the pre-Laravel-11 float(total, places, unsigned) form (R12.4)', () => {
+    expect(columns("$table->float('amount', 8, 2); $table->float('rate', 5, 3, true);")).toEqual([
+      { name: 'amount', type: 'float', nullable: false, precision: 8, scale: 2 },
+      { name: 'rate', type: 'float', nullable: false, precision: 5, scale: 3, unsigned: true },
+    ]);
+    expect(analyze("$table->float('amount', 2, 8);").diagnostics.map(d => d.reason)).toEqual(['argument:value:float']);
+    expect(analyze("$table->float('amount', 8, 2, 1);").diagnostics.map(d => d.reason)).toEqual(['argument:value:float']);
   });
 
   it('adds ipAddress with its default column name and year columns', () => {
@@ -85,8 +91,10 @@ describe('R11.1 column types', () => {
     expect(result.operations[2]).toMatchObject({ foreignKey: { name: 'users_user_id_foreign', columns: ['user_id'], referencedTable: 'users', referencedColumns: ['id'], onDelete: 'cascade' } });
   });
 
-  it('keeps the conservative table inference for foreignUuid', () => {
-    expect(analyze("$table->foreignUuid('owner_id')->constrained();").diagnostics.map(d => d.reason)).toEqual(['inference:referenced-table:constrained']);
+  it('infers an unlisted foreignUuid table from Laravel\'s convention and marks it (R12.4)', () => {
+    const result = analyze("$table->foreignUuid('owner_id')->constrained();");
+    expect(result.diagnostics.map(d => [d.code, d.reason, d.level])).toEqual([['INFERRED_CONVENTION', 'inference:referenced-table:constrained', 'inferred']]);
+    expect(result.operations).toMatchObject([{ kind: 'addColumn', inferred: true }, { kind: 'addForeignKey', foreignKey: { referencedTable: 'owners' }, inferred: true }]);
   });
 });
 

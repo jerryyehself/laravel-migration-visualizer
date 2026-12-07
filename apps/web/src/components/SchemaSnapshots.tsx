@@ -18,7 +18,7 @@ export function SchemaSnapshots({ result, onSource, onSelectionChange, selectedI
       {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}{choice.schema === null ? '（未知）' : ''}</option>)}
     </select></>}
     {active.schema === null ? <section aria-label={`${active.label} ERD`}>
-      <h2>{active.label} ERD</h2><p className="unavailable" role="status">{active.unavailable}不繪製推測的 ERD。</p>
-    </section> : active.comparison ? <SchemaComparison step={active.comparison} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} /> : <SchemaGraph initialSelection={focusTarget?.query ?? selection} schema={active.schema} title={`${active.label} ERD`} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} />}
+      <h2>{active.label} ERD</h2><p className="unavailable" role="status">{active.unavailable}</p>
+    </section> : active.comparison ? <SchemaComparison step={active.comparison} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} /> : <SchemaGraph initialSelection={focusTarget?.query ?? selection} schema={active.schema} uncertain={active.uncertain} title={`${active.label} ERD`} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} />}
   </section>;
 }

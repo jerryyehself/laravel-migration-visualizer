@@ -9,7 +9,7 @@ import { graphDiffMarks, memberKey, markLabels } from '../graph-diff';
 import { schemaGraph, NODE_WIDTH, clampZoom, edgePath, type Point } from '../schema-graph';
 import { routeKey, routePath } from '../graph-layout';
 
-export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
+export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; uncertain?: readonly string[]; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
   const graph = useMemo(() => schemaGraph(schema), [schema]);
   const marks = useMemo(() => graphDiffMarks(diff ?? { changes: [] }, side), [diff, side]);
   const marker = useId().replace(/:/g, '');
@@ -131,12 +131,13 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
             const route = (layout ? layout.routes : graph.routes)?.get(routeKey(edge.from, edge.to));
             const moved = positions.has(edge.from) || positions.has(edge.to);
             const d = route && !moved ? routePath(route) : edgePath(from, to, edge.from === edge.to);
-            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{mark ? markLabels[mark] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</title></path>;
+            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{`${mark ? markLabels[mark] + ' · ' : ''}${edge.from} → ${edge.to} · ${edge.label}`}</title></path>;
           })}
           {graph.nodes.map(node => {
             const at = position(node);
             const mark = marks.tables.get(node.name);
-            return <g key={node.name} ref={element => { if (element) nodeRefs.current.set(node.name, element); else nodeRefs.current.delete(node.name); }} data-focused={focused === node.name} transform={`translate(${at.x} ${at.y})`} className={`erd-node ${mark ?? ''}`} role="button" tabIndex={0} aria-label={`選取或移動資料表 ${node.name}`} aria-pressed={focused === node.name}
+            const inferred = uncertain.includes(node.name);
+            return <g key={node.name} ref={element => { if (element) nodeRefs.current.set(node.name, element); else nodeRefs.current.delete(node.name); }} data-focused={focused === node.name} transform={`translate(${at.x} ${at.y})`} className={`erd-node ${mark ?? ''}${inferred ? ' uncertain' : ''}`} role="button" tabIndex={0} aria-label={`選取或移動資料表 ${node.name}`} aria-pressed={focused === node.name}
               onPointerDown={event => start(event, node.name, at)} onKeyDown={event => {
                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); focusTable(node.name); return; }
                 const directions: Record<string, Point> = { ArrowLeft: { x: -20, y: 0 }, ArrowRight: { x: 20, y: 0 }, ArrowUp: { x: 0, y: -20 }, ArrowDown: { x: 0, y: 20 } };
@@ -145,13 +146,14 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
               }}>
               <rect className="node-body" width={NODE_WIDTH} height={node.height} rx="8" />
               <rect className="node-head" width={NODE_WIDTH} height="40" rx="8" />
-              <text x="12" y="26" fontWeight="700">{node.name.length > (mark ? 21 : 32) ? node.name.slice(0, mark ? 18 : 29) + '…' : node.name}<title>{node.name}{mark ? ` · ${mark === 'changed' ? '含變更' : markLabels[mark]}` : ''}</title></text>
+              <text x="12" y="26" fontWeight="700">{node.name.length > (mark ? 21 : 32) ? node.name.slice(0, mark ? 18 : 29) + '…' : node.name}<title>{`${node.name}${mark ? ` · ${mark === 'changed' ? '含變更' : markLabels[mark]}` : ''}${inferred ? ' · 推定：結構可能不完整，請看該表的 migration 診斷' : ''}`}</title></text>
               {mark && <text x="210" y="26" className="change-badge">{mark === 'changed' ? '～ 含變更' : mark === 'added' ? '＋ 新增' : '− 移除'}</text>}
+              {inferred && !mark && <text x="236" y="26" className="uncertain-badge">推定</text>}
               {node.columns.map((column, index) => {
                 const columnMark = marks.columns.get(memberKey(node.name, column.name)) ?? (mark === 'added' || mark === 'removed' ? mark : undefined);
                 return <text className={columnMark ?? ''} key={column.name} x="12" y={62 + index * 25}>
                 {`${columnMark === 'added' ? '＋ ' : columnMark === 'removed' ? '− ' : columnMark === 'changed' ? '～ ' : ''}${column.primary ? 'PK ' : ''}${column.foreign ? 'FK ' : ''}${column.name}${column.nullable ? '?' : ''}: ${column.type}`.slice(0, 38)}
-                <title>{columnMark ? markLabels[columnMark] + ' · ' : ''}{column.name}: {column.type}; nullable={String(column.nullable)}; PK={String(column.primary)}; FK={String(column.foreign)}</title>
+                <title>{`${columnMark ? markLabels[columnMark] + ' · ' : ''}${column.name}: ${column.type}; nullable=${String(column.nullable)}; PK=${String(column.primary)}; FK=${String(column.foreign)}`}</title>
               </text>; })}
               {node.columns.length === 0 && <text x="12" y="62">沒有欄位</text>}
             </g>;

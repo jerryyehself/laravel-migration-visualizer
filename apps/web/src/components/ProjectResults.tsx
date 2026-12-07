@@ -29,13 +29,13 @@ const stepLabel = (filename: string) => {
 };
 
 const phaseLabels: Record<ProjectDiagnostic['phase'], string> = {
-  ordering: '檔名排序', analysis: 'PHP 分析', replay: 'Schema 套用', dependency: '前序無法分析',
+  ordering: '檔名排序', analysis: 'PHP 分析', replay: 'Schema 套用', dependency: '檔名無法排序',
 };
 
 export function Diagnostics({ items, onLocate, canLocate }: { items: readonly ProjectDiagnostic[]; onLocate?: (item: ProjectDiagnostic) => void; canLocate?: (item: ProjectDiagnostic) => boolean }) {
   if (items.length === 0) return <p className="muted">沒有診斷。</p>;
   return <ul className="diagnostics">{items.map((item, index) => <li className="diagnostic" key={index}>
-    <strong>{phaseLabels[item.phase]} · {item.code}</strong>
+    <strong>{item.level === 'inferred' ? '推定' : '無法分析'} · {phaseLabels[item.phase]} · {item.code}{item.table === undefined ? '' : ` · ${item.table}`}</strong>
     <span>{item.source.file}:{item.source.line}（column {item.source.column}）</span>
     <span>{item.message}</span>
     {onLocate && <button type="button" className="secondary" disabled={!canLocate?.(item)} onClick={() => onLocate(item)}>定位原始碼 · {item.source.file}:{item.source.line}</button>}
@@ -181,9 +181,9 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
   }
   return <section className="project-results">
     <div role="status" className={`summary-card ${result.complete ? 'success' : 'warning'}`}>
-      <h2>{result.complete ? '專案分析完成' : '專案分析未完成'}</h2>
-      <p>{result.appliedCount} / {result.migrations.length} 份已套用 · {result.diagnostics.length} 筆診斷</p>
-      <p>{result.complete ? '以下為支援範圍內的靜態分析結果，不代表實際資料庫執行結果。' : '最終 schema 未知。最後可信 schema 只包含成功前綴，不能當成專案最終狀態。'}</p>
+      <h2>{result.complete ? '全部已套用' : result.finalSchema === null ? '檔名無法排序' : '含推定部分'}</h2>
+      <p>{result.appliedCount} 份已套用{result.inferredCount ? ` · ${result.inferredCount} 份推定` : ''}{result.failedCount ? ` · ${result.failedCount} 份無法分析` : ''} · 共 {result.migrations.length} 份</p>
+      {!result.complete && result.finalSchema !== null && <p>推定與無法分析的部分已標出（ERD 虛線外框為推定的表），是否可信請自行判斷。</p>}
     </div>
 
     {sourceReturnNotice && <p ref={returnNotice} tabIndex={-1} role="status" className="unavailable">{sourceReturnNotice}</p>}
@@ -225,7 +225,7 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
             </div>
             <div><label htmlFor="result-status">Migration 狀態</label>
               <select id="result-status" value={status} onChange={event => setStatus(event.target.value as ResultStatusFilter)}>
-                <option value="all">全部狀態</option><option value="applied">已套用</option>
+                <option value="all">全部狀態</option><option value="applied">已套用</option><option value="inferred">推定</option>
                 <option value="failed">無法分析</option><option value="blocked">已阻擋</option>
               </select>
             </div>
@@ -252,7 +252,9 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
       {/* R10.3: the change summary leads the details region, beside the ERD (R8 put it above the ERD). */}
       {step && <MigrationReading onSources={showSources} analysis={result} step={step} index={activeIndex!} diagnostics={<Diagnostics items={step.diagnostics} onLocate={locate} canLocate={canLocate} />} onSource={openSource} onObject={(side,query)=>{ clearSource(); setSourceQuery(undefined); setLocated(null); setSelectedObject(query); setObjectRequest(current=>current+1); setLocation({kind:'migration',index:activeIndex!,side}); setFocusTarget({query,request:++focusRequest.current}); }} />}
       {step && <div className="step-detail">
-        {step.status !== 'applied' && <p className="unavailable">此檔的 operations 僅供檢視，沒有套用；不顯示推測的 schema 或 diff。</p>}
+        {step.status === 'inferred' && <p className="unavailable">這份有被忽略或略過的部分，原因與行號見診斷；其餘已照樣套用。</p>}
+        {step.status === 'failed' && <p className="unavailable">這份無法分析，結構沿用前一份。</p>}
+        {step.status === 'blocked' && <p className="unavailable">檔名無法排序，沒有套用。</p>}
       </div>}
       <WorkspaceDetails onSources={showSources} sourceQuery={sourceQuery} sourceRequest={sourceRequest} currentIndex={activeIndex === null ? (location.kind==='initial'?-1:result.migrations.length-1) : activeIndex-(location.kind==='migration' && location.side==='before'?1:0)} choice={reading.choice} selection={selectedObject} request={objectRequest} analysis={result} step={step} onSource={openSource} onRelated={queryRelated}>
         <RelatedChanges result={result} query={relatedQuery} onQuery={queryRelated} onStep={relatedStep} onSource={openSource}/>
@@ -268,11 +270,11 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
     </details>
       {step && <section aria-label="目前步驟進階資料"><h3>第 {activeIndex!+1} 份 · {step.filename} · 套用前／後完整資料</h3>
         <details><summary>完整快照、diff 與 operations</summary><div className="results">
-          <SchemaView title={`第 ${activeIndex!+1} 份 · ${step.filename} · Schema Before（套用前）`} schema={step.schemaBefore} unavailable="前序狀態未知，沒有可信的分析前快照。" />
-          <SchemaView title={`第 ${activeIndex!+1} 份 · ${step.filename} · Schema After（套用後）`} schema={step.schemaAfter} unavailable="未成功套用，沒有可信的分析後快照。" />
+          <SchemaView title={`第 ${activeIndex!+1} 份 · ${step.filename} · Schema Before（套用前）`} schema={step.schemaBefore} unavailable="檔名無法排序，沒有套用前快照。" />
+          <SchemaView title={`第 ${activeIndex!+1} 份 · ${step.filename} · Schema After（套用後）`} schema={step.schemaAfter} unavailable="無法分析，結構沿用套用前。" />
         </div>
         <article><h3>SchemaDiff</h3>
-          {step.diff === null ? <p className="unavailable">無法比較未知的快照。</p> : <>
+          {step.diff === null ? <p className="unavailable">此檔沒有可比較的前後快照。</p> : <>
             <p>{step.diff.changes.length} 個結構變化；表／欄位 rename 顯示為移除與新增。</p>
             {step.diff.changes.length === 0 ? <p className="muted">沒有結構變化。</p> : <ul className="change-list">
               {step.diff.changes.map((change, index) => <li key={index}><code>{change.kind}</code> · {change.table}{'column' in change ? `.${change.column}` : 'index' in change ? ` / ${change.index}` : 'foreignKey' in change ? ` / ${change.foreignKey}` : ''}</li>)}
@@ -282,10 +284,10 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
         </article>
         <details><summary>AtomicOperation JSON</summary><pre>{JSON.stringify(step.analysis.operations, null, 2)}</pre></details></details>
       </section>}
-      {!step && <SchemaView title={`${reading.choice.label} · 目前閱讀時點表格`} schema={reading.choice.schema} unavailable="此閱讀時點快照未知；不以成功前綴替代。"/>}
+      {!step && <SchemaView title={`${reading.choice.label} · 目前閱讀時點表格`} schema={reading.choice.schema} unavailable="此閱讀時點沒有快照。"/>}
       <details><summary>分析工具：JSON 匯出</summary><ProjectExports result={result}/></details>
-      <details><summary>{result.complete?'專案最終 Schema · 全部成功套用後':'最後可信 Schema · 僅成功前綴，非最終'}</summary>
-        <SchemaView title={result.complete ? '專案最終 Schema' : '最後可信 Schema（僅成功前綴）'} schema={result.complete ? result.finalSchema : result.lastValidSchema} unavailable="最終 schema 未知。"/>
+      <details><summary>{result.complete ? '專案最終 Schema' : '專案最終 Schema · 含推定部分'}</summary>
+        <SchemaView title={result.complete ? '專案最終 Schema' : '專案最終 Schema（含推定部分）'} schema={result.finalSchema} unavailable="檔名無法排序，沒有最終 schema。"/>
       </details>
       <details><summary>完整 ProjectAnalysis JSON</summary><pre>{JSON.stringify(result,null,2)}</pre></details>
     </details>

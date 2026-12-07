@@ -8,9 +8,8 @@ const success=analyzeProject([pair,file('2026_10_09_000001_create_users.php')]);
 assert.equal(success.complete,true);
 assert.deepEqual(success.finalSchema,JSON.parse(readFileSync(new URL('success.golden.json',root),'utf8')));
 const failure=analyzeProject([file('2026_10_09_000000_create_collision.php'),pair,file('2026_10_09_000003_after.php')]);
-assert.deepEqual(failure.migrations.map(step=>step.status),['applied','failed','blocked']);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
+assert.deepEqual(failure.migrations.map(step=>step.status),['applied','inferred','applied']);
 assert.equal(failure.migrations[1].diagnostics[0].phase,'replay');
-assert.equal(failure.finalSchema,null);
-assert.equal(Object.hasOwn(failure.lastValidSchema.tables.users.columns,'created_at'),false);
-assert.equal(failure.migrations[1].schemaAfter,null);assert.equal(failure.migrations[2].schemaBefore,null);
+assert.deepEqual(Object.keys(failure.finalSchema.tables.users.columns),['updated_at','created_at','later']);
 console.log(JSON.stringify({complete:success.complete,columns:success.finalSchema.tables.users.columns,failureStatuses:failure.migrations.map(step=>step.status)},null,2));

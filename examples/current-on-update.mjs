@@ -24,15 +24,11 @@ for (const column of Object.values(success.finalSchema.tables.events.columns)) {
 }
 assert.deepEqual(success.finalSchema.tables.events.indexes, success.migrations[0].schemaAfter.tables.events.indexes);
 const blocked = analyzeProject([third, '2026_08_02_000000_bad_events.php', first].map(load));
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
 assert.equal(blocked.complete, false);
-assert.equal(blocked.finalSchema, null);
-assert.equal(blocked.appliedCount, 1);
-assert.deepEqual(blocked.migrations.map(m => m.status), ['applied', 'failed', 'blocked']);
+assert.deepEqual(blocked.migrations.map(m => m.status), ['applied', 'inferred', 'inferred']);
 assert.equal(blocked.migrations[1].analysis.operations[0].column.useCurrentOnUpdate, true);
-assert.equal(Object.hasOwn(blocked.lastValidSchema.tables.events.columns, 'partial'), false);
-assert.equal(blocked.migrations[1].schemaAfter, null);
-assert.equal(blocked.migrations[2].schemaBefore, null);
-assert.equal(blocked.migrations[2].diff, null);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables.events.columns), ['at', 'partial']);
 console.log(JSON.stringify({ complete: success.complete, appliedCount: success.appliedCount, updatedColumns: updated,
   resetColumns: success.finalSchema.tables.events.columns, blockedStatuses: blocked.migrations.map(m => m.status),
   scope: 'Static current-time intent metadata, not PHP or database execution.' }, null, 2));

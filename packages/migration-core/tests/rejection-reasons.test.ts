@@ -18,9 +18,9 @@ const reasons = (source: string) => analyzeMigration(source, 'r.php').diagnostic
 
 describe('structured rejection reasons', () => {
   it.each([
-    ['DB::table(\'users\')->insert([\'name\' => \'a\']);', 'statement:db'],
+    ['DB::update(\'update users set a = 1\');', 'statement:db'],
     ['\\Illuminate\\Support\\Facades\\DB::statement(\'x\');', 'statement:db'],
-    ['if (Schema::hasTable(\'users\')) { Schema::drop(\'users\'); }', 'statement:control-flow'],
+    ['if (app()->isLocal()) { Schema::drop(\'users\'); }', 'statement:control-flow'],
     ['Schema::connection(\'other\')->create(\'a\', function (Blueprint $t) { $t->id(); });', 'statement:schema-chain'],
     ['Artisan::call(\'db:seed\');', 'statement:static-call'],
     ['$this->seed();', 'statement:method-call'],
@@ -32,7 +32,9 @@ describe('structured rejection reasons', () => {
   });
 
   it('resolves an aliased DB facade', () => {
-    expect(reasons(migration('Database::table(\'a\')->delete();', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual(['statement:db']);
+    expect(reasons(migration('Database::statement(\'x\');', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual(['statement:db']);
+    // R12.3: an aliased DB::table data operation is skipped, not counted as a blocker.
+    expect(reasons(migration('Database::table(\'a\')->delete();', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual([]);
   });
 
   it.each([
@@ -45,7 +47,7 @@ describe('structured rejection reasons', () => {
   });
 
   it.each([
-    ['$table->morphs(\'taggable\');', 'blueprint-method:morphs'],
+    ['$table->morphs(\'taggable\');', 'inference:morph-key-type'],
     ['$table->vector();', 'blueprint-method:vector'],
     ['$table->string(\'email\')->collation(\'utf8mb4_bin\');', 'modifier:collation'],
     ['$table->foreignId(\'user_id\')->constrained()->nullable();', 'foreign-modifier:nullable'],
@@ -56,7 +58,7 @@ describe('structured rejection reasons', () => {
     ['$table->string(\'a\', 1, 2);', 'argument:count:string'],
     ['$table->decimal(\'p\', 2, 5);', 'argument:value:decimal'],
     ['$table->foreign(\'u\')->references(\'id\')->on(\'users\')->onDelete(\'explode\');', 'argument:value:onDelete'],
-    ['$table->morphs(\'m\')->default($value);', 'blueprint-method:morphs'],
+    ['$table->morphs(\'m\')->default($value);', 'argument:expression:default'],
     ['$table->string(\'a\')->charset($charset);', 'modifier:charset'],
     ['$table->string(\'a\')->default(DB::raw(\'NOW()\'));', 'argument:expression:default'],
     ['$table->dropColumn(\'a\')->nullable();', 'combination:command-modifiers:dropColumn'],
@@ -90,11 +92,11 @@ describe('structured rejection reasons', () => {
     // Laravel.io's Blueprint::after() callback is supported since R11.1; malformed forms keep the reason.
     expect(reasons(inTable('$table->after(\'body\', function (Blueprint $table) { $table->string(\'hero\'); });'))).toEqual([]);
     expect(reasons(inTable('$table->after(\'body\');'))).toEqual(['blueprint-method:after']);
-    // BookStack: a data write in up().
-    expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual(['statement:db']);
+    // BookStack: a data write in up(); skipped without a diagnostic since R12.3.
+    expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual([]);
   });
 
-  it('copies reasons into project diagnostics, but not into replay or dependency diagnostics', () => {
+  it('copies reasons into project diagnostics, but not into replay diagnostics', () => {
     const project = analyzeProject([
       { filename: '2026_01_01_000000_create.php', source: inTable('$table->id();', 'create') },
       { filename: '2026_01_02_000000_after.php', source: inTable('$table->string(\'x\')->charset(\'utf8\');') },
@@ -102,11 +104,10 @@ describe('structured rejection reasons', () => {
     ]);
     expect(project.diagnostics.map(d => [d.phase, d.code, d.reason])).toEqual([
       ['analysis', 'UNSUPPORTED_BLUEPRINT', 'modifier:charset'],
-      ['dependency', 'SCHEMA_BLOCKED', undefined],
     ]);
     const replay = analyzeProject([{ filename: '2026_01_01_000000_missing.php', source: inTable('$table->string(\'x\');') }]);
     expect(replay.diagnostics).toHaveLength(1);
-    expect(replay.diagnostics[0]).toMatchObject({ phase: 'replay', code: 'SCHEMA_REPLAY_ERROR' });
+    expect(replay.diagnostics[0]).toMatchObject({ phase: 'replay', code: 'SCHEMA_REPLAY_SKIPPED' });
     expect(replay.diagnostics[0]).not.toHaveProperty('reason');
   });
 

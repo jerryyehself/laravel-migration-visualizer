@@ -10,17 +10,21 @@ describe('v1 authored commerce acceptance',()=>{
     expect(r.finalSchema).toEqual(JSON.parse(readFileSync(new URL('./fixtures/commerce/final.golden.json',import.meta.url),'utf8')));
     for(let i=1;i<r.migrations.length;i++)expect(r.migrations[i].schemaBefore).toEqual(r.migrations[i-1].schemaAfter);
   });
-  it('retains all earlier state when migration ten fails after removing a morph pair',()=>{
+  // Hand-derived (R12): an extra conflicting or unknown statement in migration ten is only skipped,
+  // so the final structure still equals the authored golden and only migration ten is inferred.
+  const golden=()=>JSON.parse(readFileSync(new URL('./fixtures/commerce/final.golden.json',import.meta.url),'utf8'));
+  it('skips a missing drop in migration ten and still reaches the authored schema',()=>{
     const input=files();input[9].source=input[9].source.replace("$t->dropMorphs('attachable');","$t->dropMorphs('attachable'); $t->dropColumn('missing');");
-    const r=analyzeProject(input);expect(r.appliedCount).toBe(9);expect(r.finalSchema).toBeNull();expect(r.migrations.slice(9).map(m=>m.status)).toEqual(['failed','blocked','blocked']);
-    expect(r.lastValidSchema).toEqual(r.migrations[8].schemaAfter);expect(r.migrations[9].schemaBefore).toEqual(r.lastValidSchema);expect(r.migrations[9].schemaAfter).toBeNull();expect(r.migrations[9].diff).toBeNull();
-    expect(r.lastValidSchema.tables.attachments.columns.attachable_id).toBeDefined();expect(r.lastValidSchema.tables.attachments.columns.owner_id.type).toBe('uuid');
-    expect(r.diagnostics.map(d=>d.code)).toEqual(['SCHEMA_REPLAY_ERROR','SCHEMA_BLOCKED','SCHEMA_BLOCKED']);expect(r.diagnostics[0]).toMatchObject({operationIndex:3});
-    for(const m of r.migrations.slice(10)){expect(m.schemaBefore).toBeNull();expect(m.schemaAfter).toBeNull();expect(m.diff).toBeNull();expect(m.analysis.complete).toBe(true);}
+    const r=analyzeProject(input);expect(r).toMatchObject({appliedCount:11,inferredCount:1,uncertainTables:['attachments']});
+    expect(r.migrations.slice(9).map(m=>m.status)).toEqual(['inferred','applied','applied']);
+    expect(r.diagnostics).toMatchObject([{code:'SCHEMA_REPLAY_SKIPPED',operationIndex:3,table:'attachments'}]);
+    expect(r.finalSchema).toEqual(golden());
   });
-  it('does not replay an incomplete file or contaminate input files',()=>{
+  it('ignores an unknown statement without contaminating input files',()=>{
     const input=files();input[9].source=input[9].source.replace("$t->dropMorphs('attachable');","$t->dropMorphs('attachable'); $t->unknownApi();");const original=structuredClone(input);
-    const r=analyzeProject(input);expect(r.appliedCount).toBe(9);expect(r.lastValidSchema.tables.attachments.columns.attachable_id).toBeDefined();expect(input).toEqual(original);expect(r.diagnostics[0].phase).toBe('analysis');
+    const r=analyzeProject(input);expect(r.migrations[9].status).toBe('inferred');expect(input).toEqual(original);
+    expect(r.diagnostics).toMatchObject([{phase:'analysis',level:'inferred',table:'attachments'}]);
+    expect(r.finalSchema).toEqual(golden());
   });
   it('keeps final schema, snapshots and foreign-key diff payloads independent',()=>{
     const r=analyzeProject(files());r.migrations[3].schemaAfter!.tables.order_items.foreignKeys.order_items_order_id_foreign.columns[0]='mutated';

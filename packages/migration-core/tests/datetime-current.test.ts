@@ -17,17 +17,15 @@ describe('dateTime current default intent', () => {
     expect(result.complete).toBe(true);
     expect(result.finalSchema!.tables.events.columns.at).toEqual({ name: 'at', type, precision: 0, nullable: false });
   });
-  it.each(['dateTime', 'dateTimeTz'])('rejects ambiguous %s modifiers and retains the trusted prefix', type => {
+  it.each(['dateTime', 'dateTimeTz'])('ignores ambiguous %s modifiers as an inference and keeps replaying', type => {
     for (const chain of ['default(null)->useCurrent()', "useCurrent()->default('now')", 'useCurrent(false)', 'useCurrentOnUpdate(false)']) {
       const result = analyzeProject([file(1, "$t->string('name');"), file(2, `$t->${type}('at')->${chain};`, 'table'), file(3, "$t->string('later');", 'table')]);
-      expect(result.migrations.map(m => m.status)).toEqual(['applied', 'failed', 'blocked']);
-      expect(result.diagnostics.some(d => d.code === 'UNSUPPORTED_BLUEPRINT')).toBe(true);
-      expect(result.finalSchema).toBeNull();
-      expect(Object.keys(result.lastValidSchema.tables.events.columns)).toEqual(['name']);
-      expect(result.migrations[1].schemaBefore).toEqual(result.lastValidSchema);
-      expect(result.migrations[1].schemaAfter).toBeNull();
-      expect(result.migrations[2].schemaBefore).toBeNull();
-      expect(result.migrations[2].diff).toBeNull();
+      expect(result.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'applied']);
+      expect(result.diagnostics).toMatchObject([{ code: 'UNSUPPORTED_BLUEPRINT', level: 'inferred', table: 'events' }]);
+      // The whole ambiguous column statement is ignored, never guessed.
+      expect(result.migrations[1].diff).toEqual({ changes: [] });
+      expect(Object.keys(result.finalSchema!.tables.events.columns)).toEqual(['name', 'later']);
+      expect(result.uncertainTables).toEqual(['events']);
     }
   });
   it.each(['time', 'timeTz', 'date', 'string'])('continues rejecting useCurrent for %s', type => {

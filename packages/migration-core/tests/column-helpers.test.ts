@@ -107,11 +107,14 @@ function summary(files: MigrationFile[]) {
 }
 describe('column helpers project goldens',()=>{
   it('matches ordered helper creation/removal/rename with full schemas',()=>expect(summary(names.map(fixture).reverse())).toEqual(JSON.parse(read('success.golden.json'))));
-  it('rolls back a partial helper removal and blocks subsequent snapshots',()=>{
+  it('skips the missing helper column and keeps replaying (R12, hand-derived)',()=>{
     const files=[fixture(names[2]),fixture('2026_05_02_000000_invalid_drop.php'),fixture(names[0])];
-    expect(summary(files)).toEqual(JSON.parse(read('blocked.golden.json')));
-    const result=analyzeProject(files);expect(result.migrations[2].analysis.complete).toBe(true);
+    const result=analyzeProject(files);
+    // invalid_drop: remember_token is dropped, dropSoftDeletesTz('missing') is skipped; rename_status still applies.
+    expect(result.migrations.map(m=>m.status)).toEqual(['applied','inferred','applied']);
+    expect(result.diagnostics.map(d=>[d.code,d.operationIndex])).toEqual([['SCHEMA_REPLAY_SKIPPED',1]]);
+    expect(Object.keys(result.finalSchema!.tables.profiles.columns)).toEqual(['archived_at','created_at','updated_at','state']);
     result.migrations[0].schemaAfter!.tables.profiles.columns.status.allowedValues!.push('mutated');
-    expect(result.lastValidSchema.tables.profiles.columns.status.allowedValues).toEqual(['','active','paused']);
+    expect(result.finalSchema!.tables.profiles.columns.state.allowedValues).toEqual(['','active','paused']);
   });
 });

@@ -45,11 +45,12 @@ with sync_playwright() as p:
  record('table rename literals remain separate and dropped-table columns are searchable')
  example(5,2);lookup('users','id');expect(panel()).to_contain_text('關係上下文');expect(panel()).to_contain_text('posts');expect(panel()).to_contain_text('users');expect(panel()).to_contain_text('引用表被修改')
  record('foreign-key reference evidence is explicitly relationship context')
- example(3,1);lookup('users');expect(panel()).to_contain_text('最終：快照未知');expect(panel()).to_contain_text('無法分析：未套用');expect(panel()).to_contain_text('前序阻擋：未套用')
- failed=rows().filter(has=page.locator('h4',has_text='第 2 份'));expect(failed.get_by_role('button',name='查看此步比較',exact=True)).to_be_disabled();failed.get_by_role('button',name='查看套用前',exact=True).click();expect(page.locator('.workspace-controls')).to_contain_text('套用前')
- blocked=rows().filter(has=page.locator('h4',has_text='第 3 份'));blocked.get_by_role('button',name='查看此步診斷／語法',exact=True).click();expect(page.locator('.migration-reading')).to_contain_text('前序阻擋');expect(panel()).to_contain_text('查詢：users')
- record('failed before and blocked diagnostics navigation keeps unknown boundary')
- lookup('unknown','nickname');expect(panel()).to_contain_text('沒有相關證據不等於沒有變化');assert rows().count()==0
+ # R12: both later steps are inferred; their comparisons exist and the panel warns evidence may be incomplete.
+ example(3,1);lookup('users');expect(panel()).to_contain_text('最終：存在');expect(panel()).to_contain_text('推定：已套用可識別的部分');expect(panel()).to_contain_text('相關證據可能不完整')
+ inferred=rows().filter(has=page.locator('h4',has_text='第 2 份'));inferred.get_by_role('button',name='查看此步比較',exact=True).click();expect(page.locator('.workspace-controls')).to_contain_text('前後比較')
+ later=rows().filter(has=page.locator('h4',has_text='第 3 份'));later.get_by_role('button',name='查看此步診斷／語法',exact=True).click();expect(page.locator('.migration-reading')).to_contain_text('推定');expect(panel()).to_contain_text('查詢：users')
+ record('inferred steps keep comparison and diagnostics navigation, with an incomplete-evidence warning')
+ lookup('unknown','nickname');expect(panel()).to_contain_text('相關證據可能不完整');assert rows().count()==0
  record('no evidence in incomplete project never claims no future changes')
  page.set_viewport_size({'width':390,'height':844});example(1,1);lookup('users','nickname');button=rows().nth(1).get_by_role('button',name='查看此步比較',exact=True);button.focus();button.press('Enter');expect(panel()).to_contain_text('查詢：users.nickname');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  Path('artifacts').mkdir(exist_ok=True);panel().evaluate('(e)=>e.scrollIntoView({block:"start"})');page.screenshot(path='artifacts/r8-3-narrow.png')

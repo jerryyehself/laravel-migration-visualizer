@@ -25,23 +25,23 @@ describe('project JSON export contract',()=>{
     expect(JSON.parse(download.contents)).toEqual(result.finalSchema);
     expect(Object.keys(JSON.parse(download.contents))).toEqual(['tables']);
   });
-  it('preserves failed/blocked unknown snapshots and the successful prefix',()=>{
+  it('exports inferred snapshots, their diagnostics and the uncertain tables (R12)',()=>{
+    // invalid adds remember_token and skips the missing drop; update then skips the existing remember_token.
     const result=analyzeProject([second,invalid,first]);
     const parsed=JSON.parse(prepareProjectExport(result,'analysis').contents);
     expect(parsed).toEqual(result);expect(parsed.complete).toBe(false);
-    expect(parsed.finalSchema).toBeNull();expect(parsed.appliedCount).toBe(1);
-    expect(parsed.migrations[1].schemaBefore).toEqual(parsed.lastValidSchema);
-    expect(parsed.migrations[1].schemaAfter).toBeNull();expect(parsed.migrations[1].diff).toBeNull();
-    expect(parsed.migrations[2].schemaBefore).toBeNull();expect(parsed.migrations[2].schemaAfter).toBeNull();
-    expect(parsed.lastValidSchema.tables.__proto__.columns.remember_token).toBeUndefined();
-    expect(()=>prepareProjectExport(result,'finalSchema')).toThrow('沒有可信的最終 Schema');
+    expect(parsed.migrations.map((m:{status:string})=>m.status)).toEqual(['applied','inferred','inferred']);
+    expect(parsed.uncertainTables).toEqual(['__proto__']);
+    expect(parsed.diagnostics.map((d:{code:string})=>d.code)).toEqual(['SCHEMA_REPLAY_SKIPPED','SCHEMA_REPLAY_SKIPPED']);
+    const final=JSON.parse(prepareProjectExport(result,'finalSchema').contents);
+    expect(Object.keys(final.tables.__proto__.columns)).toEqual(['狀態','remember_token']);
   });
   it('retains ordering diagnostics and prevents final-schema export before any replay',()=>{
     const result=analyzeProject([first,{...first,source:'<?php'}]);
     const parsed=JSON.parse(prepareProjectExport(result,'analysis').contents);
     expect(parsed).toEqual(result);expect(parsed.diagnostics[0].phase).toBe('ordering');
     expect(parsed.appliedCount).toBe(0);expect(parsed.finalSchema).toBeNull();
-    expect(()=>prepareProjectExport(result,'finalSchema')).toThrow('分析未完成');
+    expect(()=>prepareProjectExport(result,'finalSchema')).toThrow('檔名無法排序');
   });
   it('distinguishes a valid empty final schema from unknown schema',()=>{
     const result=analyzeProject([]);
@@ -49,6 +49,6 @@ describe('project JSON export contract',()=>{
   });
   it('rejects a missing final schema even if a caller claims completion',()=>{
     const result={...analyzeProject([]),finalSchema:null};
-    expect(()=>prepareProjectExport(result,'finalSchema')).toThrow('沒有可信的最終 Schema');
+    expect(()=>prepareProjectExport(result,'finalSchema')).toThrow('沒有最終 Schema');
   });
 });

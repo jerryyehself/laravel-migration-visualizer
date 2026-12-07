@@ -5,7 +5,7 @@ import { analyzeProject } from '../../../packages/migration-core/src/index.js';
 import { WorkspaceDetails } from '../src/components/WorkspaceDetails';
 import { workspaceReading } from '../src/workspace-reading';
 const file=(n:number,body:string)=>({filename:`2026_10_10_00000${n}_view.php`,source:`<?php return new class extends Migration {function up(){${body}}};`});
-const analysis=analyzeProject([file(1,"Schema::create('old',function($t){$t->string('name');});"),file(2,"Schema::rename('old','new');"),file(3,"Schema::drop('missing');")]);
+const analysis=analyzeProject([file(1,"Schema::create('old',function($t){$t->string('name');});"),file(2,"Schema::rename('old','new');"),{...file(3,''),source:'<?php return new class {'}]);
 const render=(index:number,side:'before'|'after'|'diff',table?:string)=>{
  const r=workspaceReading(analysis,{kind:'migration',index,side});
  return renderToStaticMarkup(createElement(WorkspaceDetails,{choice:r.choice,selection:table===undefined?undefined:{table},request:0,analysis,step:r.step,onSource:()=>{}}));

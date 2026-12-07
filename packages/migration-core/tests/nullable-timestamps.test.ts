@@ -32,22 +32,22 @@ describe('nullableTimestamps static alias', () => {
     expect(result.migrations[0].schemaAfter?.tables.users.columns).not.toHaveProperty('created_at');
     expect(result.migrations[1].schemaBefore).toEqual(result.migrations[0].schemaAfter);
   });
-  it('rolls back the first added column when the second already exists and blocks the suffix', () => {
+  it('adds the first column, skips the existing second one and keeps replaying (R12)', () => {
     const initial=emptySchema();const original=structuredClone(initial);
     const result=analyzeProject([fixture('2026_10_09_000000_create_collision.php'),fixture('2026_10_09_000002_add_timestamps.php'),fixture('2026_10_09_000003_after.php')],{initialSchema:initial});
-    expect(result.migrations.map(step=>step.status)).toEqual(['applied','failed','blocked']);
-    expect(result.migrations[1].diagnostics[0].phase).toBe('replay');
-    expect(result.lastValidSchema.tables.users.columns).not.toHaveProperty('created_at');
-    expect(result.migrations[1].schemaBefore).toEqual(result.lastValidSchema);
-    expect(result.migrations[1].schemaAfter).toBeNull();expect(result.migrations[1].diff).toBeNull();
-    expect(result.migrations[2].schemaBefore).toBeNull();expect(result.migrations[2].schemaAfter).toBeNull();expect(result.migrations[2].diff).toBeNull();
-    expect(result.finalSchema).toBeNull();expect(initial).toEqual(original);
+    expect(result.migrations.map(step=>step.status)).toEqual(['applied','inferred','applied']);
+    expect(result.migrations[1].diagnostics).toMatchObject([{phase:'replay',code:'SCHEMA_REPLAY_SKIPPED',operationIndex:1}]);
+    expect(result.finalSchema!.tables.users.columns.updated_at).toMatchObject({type:'boolean'});
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['updated_at','created_at','later']);
+    expect(initial).toEqual(original);
   });
-  it('retains data-write rejection even when the timestamp alias is supported', () => {
+  it('keeps the table structure and lists a skipped data write without marking it an inference', () => {
     const php=`<?php return new class extends Migration { function up() { Schema::create('users',function($t){$t->nullableTimestamps();}); DB::table('users')->insert(['name'=>'admin']); } };`;
     const result=analyzeProject([{filename:'2026_10_09_000001_write.php',source:php}]);
     expect(result.migrations[0].analysis.operations.filter(op=>op.kind==='addColumn')).toHaveLength(2);
-    expect(result.migrations[0].diagnostics.map(d=>d.code)).toEqual(['UNSUPPORTED_STATEMENT']);
-    expect(result.finalSchema).toBeNull();expect(result.lastValidSchema).toEqual(emptySchema());
+    expect(result.migrations[0].diagnostics).toEqual([]);
+    expect(result.migrations[0].analysis.ignored).toEqual([{reason:'statement:db-table',source:{file:'2026_10_09_000001_write.php',line:1,column:expect.any(Number)}}]);
+    expect(result.migrations[0].status).toBe('applied');
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['created_at','updated_at']);
   });
 });

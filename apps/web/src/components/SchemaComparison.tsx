@@ -4,6 +4,7 @@ import type { Dispatch,SetStateAction } from 'react';
 import { comparisonLayout, initialGraphView, type GraphLayout,type GraphView } from '../comparison-layout';
 import type { MigrationSnapshot, ProjectAnalysis } from '@lmv/migration-core';
 import { SchemaGraph } from './SchemaGraph';
+import { uncertainBefore } from '../schema-snapshots';
 export function SchemaComparison({ step, analysis, onSource, onSelectionChange, selection, onSelectObject, hideDetails, layout:controlledLayout, view:controlledView, onViewChange, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; layout?:GraphLayout; view?:GraphView; onViewChange?:Dispatch<SetStateAction<GraphView>>; hideControls?:boolean; step: MigrationSnapshot; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
   if (step.schemaBefore === null || step.schemaAfter === null || step.diff === null) return <p className="unavailable">快照或 diff 未知，無法比較。</p>;
   return <KnownComparison step={step} before={step.schemaBefore} after={step.schemaAfter} diff={step.diff} analysis={analysis} onSource={onSource} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} onSelectionChange={onSelectionChange} layout={controlledLayout} view={controlledView} onViewChange={onViewChange} hideControls={hideControls} />;
@@ -17,8 +18,8 @@ function KnownComparison({ step, before, after, diff, analysis, onSource, onSele
     <h2>{step.filename} · 結構比較</h2>
     <p role="status">{diff.changes.length} 個結構變化{diff.changes.length === 0 ? '；沒有結構變化。' : '。'}</p>
     <div className="comparison-pair">
-    <SchemaGraph schema={before} title="套用前 ERD · 移除與變更" diff={diff} side="before" layout={layout} view={view} onViewChange={setView} analysis={analysis} onSource={onSource} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} onSelectionChange={onSelectionChange} hideControls={hideControls} />
-    <SchemaGraph schema={after} title="套用後 ERD · 新增與變更" diff={diff} side="after" layout={layout} view={view} onViewChange={setView} analysis={analysis} onSource={onSource} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} onSelectionChange={onSelectionChange} hideControls={hideControls} />
+    <SchemaGraph schema={before} uncertain={analysis ? uncertainBefore(analysis, analysis.migrations.indexOf(step)) : []} title="套用前 ERD · 移除與變更" diff={diff} side="before" layout={layout} view={view} onViewChange={setView} analysis={analysis} onSource={onSource} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} onSelectionChange={onSelectionChange} hideControls={hideControls} />
+    <SchemaGraph schema={after} uncertain={step.uncertainTables ?? []} title="套用後 ERD · 新增與變更" diff={diff} side="after" layout={layout} view={view} onViewChange={setView} analysis={analysis} onSource={onSource} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} onSelectionChange={onSelectionChange} hideControls={hideControls} />
     </div>
     {!hideDetails && <details><summary>ERD 變更明細（包含索引與完整前後屬性）</summary>
       <ul>{diff.changes.map((change, index) => <li key={index}><strong>{change.kind} · {change.table}{'column' in change ? `.${change.column}` : 'index' in change ? ` / ${change.index}` : 'foreignKey' in change ? ` / ${change.foreignKey}` : ''}</strong><pre>{JSON.stringify(change, null, 2)}</pre></li>)}</ul>

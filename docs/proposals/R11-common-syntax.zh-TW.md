@@ -20,7 +20,7 @@ R9 量到 8 個公開專案、1,013 份 migrations 中，只有 5 份得到可�
 | R11.3 Schema 防護條件 | `if (!Schema::hasTable(...))`、`hasColumn`、`hasIndex` 依**已知的前一步結構**求值，只展開成立的分支 | 約 132 處語句 | analyzeProject 需在分析時提供前一步結構；前一步未知時維持現狀（未知） |
 | R11.4 資料操作略過 | `DB::table(...)->insert／update／delete／each…` 等不改結構的資料操作，明確標示「已略過」而不是判定無法分析 | 約 134 處語句 | 新增「略過」紀錄欄位，core 版本升級；原始 SQL（`DB::statement`）不在此列 |
 
-R11.3、R11.4 動到可信度契約，規則草案與阻斷粒度一起寫在 [R12](R12-partial-knowledge.zh-TW.md)，待使用者決定後實作。
+R11.3、R11.4 動到可信度契約，已併入 [R12](R12-partial-knowledge.zh-TW.md) 修訂 2（R12.2 防護條件、R12.3 資料操作），本提案不再另做。
 
 ## 排除
 

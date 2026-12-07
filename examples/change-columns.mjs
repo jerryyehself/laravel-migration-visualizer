@@ -13,9 +13,9 @@ assert.equal(Object.hasOwn(success.finalSchema.tables.users.columns.at,'useCurre
 assert.equal(success.finalSchema.tables.users.indexes.users_name_unique.type,'unique');
 assert.deepEqual(success.migrations[1].analysis.operations.map(o=>o.kind),['changeColumn','changeColumn']);
 assert.deepEqual(success.migrations[1].diff.changes.map(c=>c.kind),['columnChanged','columnChanged']);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
 const blocked=analyzeProject([third,'2026_07_02_000000_missing.php',first].map(load));
-assert.equal(blocked.finalSchema,null);
-assert.equal(blocked.appliedCount,1);
-assert.equal(Object.hasOwn(blocked.lastValidSchema.tables.users.columns,'partial'),false);
-assert.equal(blocked.migrations[2].schemaBefore,null);
+assert.deepEqual(blocked.migrations.map(m=>m.status),['applied','inferred','applied']);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables.users.columns),['name','at','partial']);
+assert.deepEqual(blocked.finalSchema.tables.users.columns.at,success.finalSchema.tables.users.columns.at);
 console.log(JSON.stringify({complete:success.complete,appliedCount:success.appliedCount,columns:success.finalSchema.tables.users.columns,blockedStatuses:blocked.migrations.map(m=>m.status)},null,2));

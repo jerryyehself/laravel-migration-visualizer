@@ -33,18 +33,20 @@ describe('project acceptance across web IO and core', () => {
     expect(step.schemaAfter!.tables.products.columns.price).toMatchObject({ precision: 10, nullable: true, default: 0 });
     expect(JSON.parse(prepareProjectExport(result, 'analysis').contents).migrations[6].schemaAfter.tables.products.columns.price.default).toBe(0);
   });
-  it('edit failure keeps final unknown; restore recovers original corpus without changing it', async () => {
+  it('an unknown helper after editing is ignored and marked; restore recovers the original corpus', async () => {
     const files = await imported();
     const original = JSON.stringify(files);
     let drafts = createDrafts(files);
     const index = files.findIndex(file => file.filename.includes('000010'));
     drafts = updateDraft(drafts, index, { source: files[index].source.replace('$t->dropMorphs', '$t->unsupportedHelper') });
-    const failed = analyzeProject(drafts.map(draft => draft.current));
-    expect(failed.appliedCount).toBe(9);
-    expect(schemaSnapshotChoices(failed)[0].schema).toBeNull();
-    expect(schemaSnapshotChoices(failed).find(choice => choice.id === 'diff-9')!.schema).toBeNull();
-    expect(() => prepareProjectExport(failed, 'finalSchema')).toThrow();
-    expect(JSON.parse(prepareProjectExport(failed, 'analysis').contents).finalSchema).toBeNull();
+    // R12: the unknown helper is ignored, so the morph pair stays; migrations 11 and 12 still apply.
+    const edited = analyzeProject(drafts.map(draft => draft.current));
+    expect(edited).toMatchObject({ appliedCount: 11, inferredCount: 1, uncertainTables: ['attachments'] });
+    expect(edited.migrations[9].diagnostics).toMatchObject([{ level: 'inferred', table: 'attachments' }]);
+    const final = schemaSnapshotChoices(edited)[0];
+    expect(final.uncertain).toEqual(['attachments']);
+    expect(Object.keys(final.schema!.tables.attachments.columns)).toEqual(expect.arrayContaining(['attachable_type', 'attachable_id']));
+    expect(JSON.parse(prepareProjectExport(edited, 'finalSchema').contents)).toEqual(edited.finalSchema);
     drafts = restoreDraft(drafts, index);
     expect(analyzeProject(drafts.map(draft => draft.current)).complete).toBe(true);
     expect(JSON.stringify(files)).toBe(original);

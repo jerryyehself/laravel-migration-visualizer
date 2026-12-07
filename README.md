@@ -6,7 +6,7 @@
 
 這是一個 **React + TypeScript + Vite 的靜態分析工作台**：使用 glayzzle/php-parser 讀取 PHP AST，分析 `up()`，不執行 PHP、不連接資料庫。檔案在瀏覽器本地讀取，不會上傳至伺服器。
 
-**第一版已交付：產品／web `1.0.0`，migration-core `0.14.0`。** [線上工作台](https://jerryyehself.github.io/laravel-migration-visualizer/) · [版本與交付包](https://github.com/jerryyehself/laravel-migration-visualizer/releases/tag/v1.0.0) · [使用手冊](docs/user-guide.zh-TW.md) · [相容性矩陣](docs/compatibility.zh-TW.md)
+**第二版：產品／web `2.0.0`，migration-core `1.0.0`（[第二版說明](docs/release-v2.zh-TW.md)）。** [線上工作台](https://jerryyehself.github.io/laravel-migration-visualizer/) · [版本與交付包](https://github.com/jerryyehself/laravel-migration-visualizer/releases) · [使用手冊](docs/user-guide.zh-TW.md) · [相容性矩陣](docs/compatibility.zh-TW.md)
 
 ## 畫面預覽
 
@@ -59,17 +59,20 @@ npm run preview -- --host 127.0.0.1 --port 5202 --strictPort
 
 檔名規則與 Laravel Migrator 相同：符合 `*_*.php` 即可（R11.2 起不再要求日期格式）。Core 依 basename 字串排序，保留來源路徑；不驗證日曆日期。不符合 `*_*.php` 或重複名稱會阻止專案 replay，匯入順序不影響分析順序。
 
-## 成功、失敗與未知狀態
+## 已套用、推定與無法分析（R12，core 0.18.0）
 
-`complete` 表示支援範圍內的靜態分析成功，不保證真實資料庫能執行。
+本工具的目的是呈現資料表如何演變，完全正確是次要：無法確定的部分會標示出來，由你判斷。
 
-| 狀態 | 意義 |
-|---|---|
-| `applied` | 整份 migration 已成功套用到分析模型，有可信 before／after／diff。 |
-| `failed` | 沒有套用部分操作；首個失敗檔保留可信 before，after／diff 為 `null`。 |
-| `blocked` | 前序失敗，仍分析 PHP，但不猜測後續快照。 |
+| 狀態 | 畫面 | 意義 |
+|---|---|---|
+| `applied` | 已套用 | 整份 migration 都看得懂，已套用到分析模型。 |
+| `inferred` | 推定 | 有看不懂的寫法（外層控制流程、`DB::` 資料操作、未支援方法等）；可識別的 Schema 語法照樣套用，診斷標出看不懂的位置。 |
+| `failed` | 無法分析 | PHP 無法解析或找不到 Migration 類別；結構沿用前一份，after／diff 為 `null`。 |
+| `blocked` | 已阻擋 | 只在檔名無法排序（不符 `*_*.php` 或重名）時出現。 |
 
-失敗專案的 `finalSchema` 為 `null`；`lastValidSchema` **只代表成功前綴**。未知快照不會被畫成空白或完整 ERD，最終 Schema 匯出也會停用。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
+推定或無法分析都**不會阻擋**後續 migration。重播時若某個操作與目前結構衝突（例如刪除不存在的欄位），只略過該操作並回報 `SCHEMA_REPLAY_SKIPPED`，同時把該表列入 `uncertainTables`；ERD 以點狀邊框與「推定」標記這些表。除檔名問題外 `finalSchema` 一律有值。
+
+`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。`DB::table(...)` 資料操作（R12.3，core 0.20.0）不影響結構，略過並列在單次變更摘要，不算推定。R12.4（core 0.21.0）補齊整數旗標、舊版 `float(total, places)`；`morphs()`、`foreignIdFor()` 與 `constrained()` 慣例表名依 Laravel 預設推出並標推定，詳見相容性矩陣。匯入資料夾時若有 `database/schema/*-schema.sql`（MySQL／MariaDB 與 PostgreSQL 的 `schema:dump`，R12.5、R13.1），會先以它作為初始結構，再只重播 dump 未包含的 migration，與 Laravel 相同。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
 
 ## 支援範圍
 
@@ -134,8 +137,8 @@ const result = analyzeProject([
 for (const step of result.migrations) {
   console.log(step.filename, step.status, step.schemaBefore, step.schemaAfter, step.diff);
 }
-if (result.complete) console.log(result.finalSchema);
-else console.log(result.diagnostics, result.lastValidSchema);
+console.log(result.status, result.finalSchema, result.uncertainTables);
+for (const d of result.diagnostics) console.log(d.level, d.code, d.table, d.source.file, d.source.line);
 ```
 
 `updatePhp`／`createPhp` 為呼叫端讀取的 PHP 字串。Core 也提供 `analyzeMigration`、`applyOperations`、`emptySchema`、`orderMigrations` 與 `diffSchemas`；建置後的套件範例見 `examples/`。
@@ -148,7 +151,7 @@ npm run demo:project
 npm run demo:acceptance
 ```
 
-`verify` 串接 tests、typecheck、build 與十一個 built-package demos，失敗即停止。v1.0.0 交付基準為 **612 tests（520 core + 92 web）**；本地、CI 與解壓 source 重建均通過。Golden 由預期規格獨立定義，不盲目錄製分析器輸出。
+`verify` 串接 tests、typecheck、build 與 built-package demos，失敗即停止。v2.0.0 交付基準為 **849 tests**（v1.0.0 為 612）；本地、CI 與解壓 source 重建均通過。Golden 由預期規格獨立定義，不盲目錄製分析器輸出。
 
 `demo:acceptance` 包含十二檔自撰專案及 250／1000 檔 core correctness；它不是任意真實 Laravel 專案相容或大型瀏覽器效能保證。
 
@@ -160,12 +163,13 @@ npm run release:bundle
 
 ## 已知限制
 
-- 靜態 Laravel API 子集合；不執行動態 PHP、條件／迴圈、macros、任意 SQL 或資料庫 DDL，不保證完整 Laravel／DB 方言相容。
+- 靜態分析：不執行 PHP、不連資料庫。非典型外層（控制流程、變數、自訂方法）只取出可識別的 Schema 語法並標推定，交給人判斷；不保證與資料庫實際結果完全相同。
+- schema dump 支援 MySQL／MariaDB 與 PostgreSQL 純文字格式；SQLite 尚未支援。migration 內的手寫 SQL 不解析。
 - 完整快照隨 schema 成長消耗記憶體；目前同步分析，沒有 Web Worker 或大型 UI 效能保證。
 - 沒有草稿持久化。重新整理或切換工作台會失去輸入／結果，編輯不回寫原始 PHP。
-- timeline、`down()`、AI、SQL parser、runtime migration execution、semantic refactoring detection 不在第一版。
-- JSON 匯出功能保留；**依使用者目前要求，暫緩下載互動與落盤驗收**。歷史下載自動化逾時不視為已驗證，這次 README 更新不測下載。
-- 產品／web `1.0.0` 與 core `0.14.0` 分開版本化；套件仍 private，沒有 npm 發布；線上版由 GitHub Pages 提供。
+- timeline、`down()`、AI、runtime migration execution、semantic refactoring detection 不在範圍內。
+- JSON 匯出功能保留；**依使用者目前要求，暫緩下載互動與落盤驗收**。
+- 產品／web `2.0.0` 與 core `1.0.0` 分開版本化；core 1.x 對外契約見 [core-api](docs/core-api.zh-TW.md)。套件仍 private，沒有 npm 發布；線上版由 GitHub Pages 提供。
 
 ## GitHub Pages
 
@@ -180,6 +184,8 @@ npm run release:bundle
 | [相容性矩陣](docs/compatibility.zh-TW.md) | 支援／拒絕範圍與證據 |
 | [React 與分層教學](docs/tutorial.zh-TW.md) | component、props、state 與 core/UI 設計 |
 | [M2 專案分析](docs/milestone-2.zh-TW.md) | 排序、batch、快照與失敗契約 |
+| [第二版交付說明](docs/release-v2.zh-TW.md) | 2.0 的差異、量測與限制 |
+| [core 1.x 契約](docs/core-api.zh-TW.md) | 對外匯出、欄位、診斷代碼與版本規則 |
 | [第一版交付說明](docs/release-v1.zh-TW.md) | 版本、驗證與產包規則 |
 | [GitHub 交付紀錄](docs/github-milestones.md) | 各 milestone 的實際 issues、PR、commit 與 CI |
 | [決策索引](docs/DECISIONS.zh-TW.md) | 決策、本地／雲端接手與範圍延續 |
@@ -192,7 +198,7 @@ npm run release:bundle
 
 `nullableTimestamps()` 與單一靜態非負整數 precision 已支援，展開兩個 nullable timestamp 欄位。明確 null、動態參數、修飾鏈與 change 拒絕；不含 nullableTimestampsTz。core 0.15.0，JSON 形狀不變；來源與樣本限制見 [M37 教學](docs/milestone-37.zh-TW.md)。
 
-表／欄位明細可列出名稱直接涉及的 migration 操作，在目前工作區預覽唯讀 PHP 來源並返回原選取；不推測 rename 身分或把 failed／blocked 語法操作當成生效。實作與交付狀態見 [R4 說明](docs/r4-operation-sources.zh-TW.md)。
+表／欄位明細可列出名稱直接涉及的 migration 操作，在目前工作區預覽唯讀 PHP 來源並返回原選取；不推測 rename 身分或把無法分析／已阻擋的語法操作當成生效。實作與交付狀態見 [R4 說明](docs/r4-operation-sources.zh-TW.md)。
 
 單次 migration 的狀態、來源、結構 diff 及 Before／After 明細跳轉，見 [R5 教學](docs/r5-migration-reading.zh-TW.md)。未知和已知無變更分開；rename 操作不合併結構移除／新增。
 
@@ -200,6 +206,6 @@ npm run release:bundle
 
 同一閱讀工作區整合 migration 清單、ERD 與固定表明細。換步驟保留選定表名，缺表與未知分開；篩選不改時點，來源預覽不切換步驟。設計與驗收見 [M42／R7 教學](docs/milestone-42.zh-TW.md)。
 
-每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。
+每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，R12 推定模型下的重新量測見 [R12 量測](docs/research/r12-coverage.zh-TW.md)（設計說明見 [M46／R12 教學](docs/milestone-46.zh-TW.md)），設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。
 
 工作台提供「以檔案為主／畫布優先」兩種版面、以資料表篩選 migration、dagre 排版的 ERD 與深色主題；設計說明見 [M45／R10 教學](docs/milestone-45.zh-TW.md)。

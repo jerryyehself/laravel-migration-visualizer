@@ -1,6 +1,6 @@
 import type { ProjectAnalysis, SchemaChange, ForeignKey } from '@lmv/migration-core';
 import { objectAvailability } from './migration-reading';
-import { operationObjects, type StructureQuery, type OperationSource } from './operation-sources';
+import { noted, operationObjects, type StructureQuery, type OperationSource } from './operation-sources';
 export type Evidence='structure'|'index'|'relation'|'table-context'|'syntax';
 export type RelatedChange={change:SchemaChange;evidence:Evidence};
 function foreignMatches(fk:ForeignKey,q:StructureQuery):boolean{return fk.referencedTable===q.table&&(q.column===undefined||fk.referencedColumns.includes(q.column));}
@@ -28,7 +28,7 @@ export function relatedChanges(result:ProjectAnalysis,query:StructureQuery){
    const tableContext=query.column!==undefined&&['createTable','dropTable','renameTable','dropIndex','renameIndex','dropForeignKey'].includes(operation.kind)&&operationObjects(operation).some(q=>q.table===query.table)&&((changes?.length??0)>0||step.diff===null||(['createTable','dropTable','renameTable'].includes(operation.kind)&&(before==='available'||after==='available'||syntaxMatch)));
    if(!exact&&!tableContext)return [];
    const evidence:Evidence=tableContext?'table-context':operation.kind==='addForeignKey'?'relation':operation.kind==='addIndex'?'index':'syntax';
-   return [{migrationIndex:index,operationIndex,filename:step.filename,status:step.status,operation,source:operation.source??null,evidence}];
+   return [{migrationIndex:index,operationIndex,filename:step.filename,status:step.status,operation,source:operation.source??null,...noted(step,operationIndex),evidence}];
   });
   if((changes?.length??0)===0&&operations.length===0)return [];
   return [{index,filename:step.filename,status:step.status,before,after,changes,operations,comparable:step.schemaBefore!==null&&step.schemaAfter!==null&&step.diff!==null,beforeKnown:step.schemaBefore!==null,diagnostics:step.diagnostics}];

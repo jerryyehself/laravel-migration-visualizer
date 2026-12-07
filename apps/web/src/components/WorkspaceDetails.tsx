@@ -32,7 +32,7 @@ export function WorkspaceDetails({choice, selection, request, analysis, step, on
     <section className="structure-details" tabIndex={-1} aria-label="目前閱讀側別結構明細">
     {sides.map(side => <section key={side.label} aria-label={`${side.label}資料表明細`}>
       <h3>{side.label}</h3>
-      {side.schema === null ? <p className="unavailable">此側快照未知，無法確認{selection ? `資料表 ${selection.table}` : '表結構'}；不補畫成功前綴。</p> :
+      {side.schema === null ? <p className="unavailable">此側快照未知，無法確認{selection ? `資料表 ${selection.table}` : '表結構'}。</p> :
         <TableDetails schema={side.schema} selected={selection?.table} selectedColumn={selection?.column} selectionRequest={request} openOnSelection={selection !== undefined} />}
     </section>)}
     {selection && step && <section aria-label="目前表的本次結構變更">

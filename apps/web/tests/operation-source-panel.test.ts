@@ -23,9 +23,9 @@ describe('operation source presentation',()=>{
     const html=renderToStaticMarkup(createElement(OperationSourcePanel,{hit:{...hit,source:{file:filename,line:999,column:0}},files,onBack:()=>{}}));
     expect(html).toContain('來源行未知');expect(html).not.toContain('來源第 999 行');
   });
-  it('distinguishes syntactic failed sources and disables absent locations',()=>{
-    const failed=structuredClone(result);failed.migrations[0].status='failed';Object.assign(failed.migrations[0].analysis.operations[1],{source:undefined});
-    const html=renderToStaticMarkup(createElement(OperationSources,{result:failed,query:{table:'t',column:'a'},onSource:()=>{}}));
-    expect(html).toContain('無法分析：未套用');expect(html).toContain('disabled=""');
+  it('labels inferred sources and disables absent locations',()=>{
+    const inferred=structuredClone(result);inferred.migrations[0].status='inferred';Object.assign(inferred.migrations[0].analysis.operations[1],{source:undefined});
+    const html=renderToStaticMarkup(createElement(OperationSources,{result:inferred,query:{table:'t',column:'a'},onSource:()=>{}}));
+    expect(html).toContain('推定：已套用可識別的部分');expect(html).toContain('disabled=""');
   });
 });
