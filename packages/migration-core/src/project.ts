@@ -32,10 +32,14 @@ function carryUncertainty(before: ReadonlySet<string>, operations: readonly Atom
  * migrations, skipped operations and the tables they touched. Only invalid or ambiguous filenames
  * block replay, because the order itself is then unknown.
  */
-export function analyzeProject(files: readonly MigrationFile[], options: { initialSchema?: SchemaState } = {}): ProjectAnalysis {
+export function analyzeProject(files: readonly MigrationFile[], options: {
+  initialSchema?: SchemaState;
+  /** R12.5: tables of initialSchema whose shape is already uncertain, e.g. from a partly understood schema dump. */
+  uncertainTables?: readonly string[];
+} = {}): ProjectAnalysis {
   const initialSchema = structuredClone(options.initialSchema ?? emptySchema());
   let current = structuredClone(initialSchema);
-  let uncertain = new Set<string>();
+  let uncertain = new Set((options.uncertainTables ?? []).filter(table => Object.prototype.hasOwnProperty.call(initialSchema.tables, table)));
   const ordered = orderMigrations(files);
   const diagnostics: ProjectDiagnostic[] = [...ordered.diagnostics];
   const migrations: MigrationSnapshot[] = [];

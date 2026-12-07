@@ -1,7 +1,7 @@
 {
   "coreVersion": "0.21.0",
   "method": {
-    "input": "Unmodified database/migrations/*.php at pinned commits; empty initial schema; schema dumps are listed but not parsed.",
+    "input": "Unmodified database/migrations/*.php at pinned commits; empty initial schema. withDump (R12.5) replays again on top of the project's MySQL schema:dump, skipping migrations it lists.",
     "project": "analyzeProject replay in filename order (R12): identifiable Schema syntax is applied and the file is marked inferred; outer statements that cannot be recognized are reported, never block later files. Replay conflicts skip only that operation (SCHEMA_REPLAY_SKIPPED) and mark the table uncertain. Only invalid or duplicate filenames (ordering) block the whole project.",
     "isolated": "analyzeMigration on each file alone, syntax only, to reveal blockers hidden behind the first failure.",
     "ranking": "firstBlockerProjects = projects whose first non-applied file has this reason; files = files with at least one diagnostic of the reason; soleBlockerFiles = files whose every diagnostic has this reason, so supporting it alone would make them analyzable."
@@ -16,6 +16,19 @@
       "schemaDumps": [
         "database/schema/mysql-schema.sql"
       ],
+      "withDump": {
+        "dump": "database/schema/mysql-schema.sql",
+        "used": true,
+        "codes": [],
+        "dumpTables": 17,
+        "skipped": 0,
+        "applied": 9,
+        "inferred": 0,
+        "failed": 0,
+        "blocked": 0,
+        "finalTables": 21,
+        "uncertainTables": []
+      },
       "project": {
         "status": "inferred",
         "applied": 3,
@@ -124,6 +137,7 @@
       "laravel": "v12.69.3",
       "migrations": 103,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 63,
@@ -867,6 +881,7 @@
       "laravel": "v5.5.40",
       "migrations": 84,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 52,
@@ -1484,6 +1499,7 @@
       "laravel": "v13.44.1",
       "migrations": 37,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 17,
@@ -1810,6 +1826,7 @@
       "laravel": "v13.44.1",
       "migrations": 61,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 3,
@@ -2379,6 +2396,13 @@
       "schemaDumps": [
         "database/schema/pgsql_test-schema.sql"
       ],
+      "withDump": {
+        "dump": "database/schema/pgsql_test-schema.sql",
+        "used": false,
+        "codes": [
+          "SCHEMA_DUMP_DIALECT"
+        ]
+      },
       "project": {
         "status": "inferred",
         "applied": 47,
@@ -2872,6 +2896,7 @@
       "laravel": "v13.40.0",
       "migrations": 134,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 83,
@@ -3849,6 +3874,7 @@
       "laravel": "v12.73.0",
       "migrations": 517,
       "schemaDumps": [],
+      "withDump": null,
       "project": {
         "status": "inferred",
         "applied": 387,

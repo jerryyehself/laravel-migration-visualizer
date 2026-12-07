@@ -1,4 +1,5 @@
 import type { MigrationFile } from '@lmv/migration-core';
+import { isSchemaDumpPath } from './schema-dump-input';
 
 // Browser IO boundary. Filename validity and ordering still belong to core.
 export interface ImportFile {
@@ -23,12 +24,22 @@ export async function readMigrationFiles(files: readonly ImportFile[]): Promise<
   }));
 }
 
-export interface FolderImport { files: MigrationFile[]; ignoredFiles: string[] }
+/** R12.5: read one schema dump as UTF-8 text. */
+export async function readSchemaDump(file: ImportFile): Promise<MigrationFile> {
+  const filename = file.webkitRelativePath || file.name;
+  try { return { filename, source: new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) }; }
+  catch { throw new Error(`無法讀取 ${filename}，請確認檔案可讀取且使用 UTF-8 編碼。`); }
+}
+
+export interface FolderImport { files: MigrationFile[]; ignoredFiles: string[]; schemaDump: MigrationFile | null }
 
 export async function readMigrationFolder(entries: readonly ImportFile[]): Promise<FolderImport> {
   const php = entries.filter(file => file.name.endsWith('.php'));
   if (php.length === 0) throw new Error('選取的資料夾沒有 .php migration；目前清單保持不變。');
-  const ignoredFiles = entries.filter(file => !file.name.endsWith('.php')).map(file => file.webkitRelativePath || file.name);
+  // R12.5: database/schema/*-schema.sql is the schema dump; the first one in path order is used.
+  const dumps = entries.filter(file => isSchemaDumpPath(file.webkitRelativePath || file.name))
+    .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+  const ignoredFiles = entries.filter(file => !file.name.endsWith('.php') && file !== dumps[0]).map(file => file.webkitRelativePath || file.name);
   // The browser supplies descendants; core still decides ordering and duplicate basenames.
-  return { files: await readMigrationFiles(php), ignoredFiles };
+  return { files: await readMigrationFiles(php), ignoredFiles, schemaDump: dumps[0] ? await readSchemaDump(dumps[0]) : null };
 }

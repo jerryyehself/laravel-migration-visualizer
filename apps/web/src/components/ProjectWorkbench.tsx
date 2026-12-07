@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { diagnosticExcerpt, diagnosticTarget, sourceLineSelection } from '../diagnostic-location';
 import { analyzeProject, type MigrationFile, type ProjectAnalysis, type ProjectDiagnostic } from '@lmv/migration-core';
-import { readMigrationFiles, readMigrationFolder } from '../import-files';
+import { readMigrationFiles, readMigrationFolder, readSchemaDump } from '../import-files';
+import { prepareAnalysis, type DumpSummary } from '../schema-dump-input';
 import { ProjectResults } from './ProjectResults';
 import { createDrafts, isDraftModified, updateDraft, restoreDraft, removeDraft } from '../migration-drafts';
 import { sampleDirectory, sampleFile } from '../sample-sources';
@@ -82,6 +83,10 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [folderImport, setFolderImport] = useState<{ importedCount: number; ignoredFiles: string[] } | null>(null);
+  // R12.5: database/schema/*-schema.sql, used as the initial schema when present.
+  const [schemaDump, setSchemaDump] = useState<MigrationFile | null>(null);
+  const [useDump, setUseDump] = useState(true);
+  const [dumpSummary, setDumpSummary] = useState<DumpSummary | null>(null);
   const [folderSupported] = useState(() => typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input'));
   const resultsPanel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -112,8 +117,8 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
     setEditNotice(line === null ? '已開啟對應輸入檔；此診斷沒有可定位的 PHP 行。' : `已選取第 ${line} 行；修改後請重新分析專案。`);
   }
 
-  function replaceFiles(next: MigrationFile[], origin = '示範') {
-    setInputOrigin(origin);
+  function replaceFiles(next: MigrationFile[], origin = '示範', dump: MigrationFile | null = null) {
+    setInputOrigin(origin); setSchemaDump(dump); setDumpSummary(null);
     setDrafts(createDrafts(next)); setSelectedInput(0); setResult(null); setError(null); setFolderImport(null); setEditRequest(null); setEditNotice(null);
   }
   function updateFile(patch: Partial<MigrationFile>) {
@@ -134,8 +139,13 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
     try {
       if (folder) {
         const imported = await readMigrationFolder(chosen);
-        replaceFiles(imported.files, '匯入'); setFolderImport({ importedCount: imported.files.length, ignoredFiles: imported.ignoredFiles });
-      } else replaceFiles(await readMigrationFiles(chosen), '匯入');
+        replaceFiles(imported.files, '匯入', imported.schemaDump); setFolderImport({ importedCount: imported.files.length, ignoredFiles: imported.ignoredFiles });
+      } else {
+        const sql = chosen.filter(file => file.name.toLowerCase().endsWith('.sql'));
+        if (sql.length > 1) throw new Error('一次只能匯入一份 schema dump（.sql）。');
+        const php = chosen.filter(file => !file.name.toLowerCase().endsWith('.sql'));
+        replaceFiles(await readMigrationFiles(php), '匯入', sql[0] ? await readSchemaDump(sql[0]) : null);
+      }
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : '匯入失敗。'); }
     finally { setReading(false); }
@@ -143,7 +153,11 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
   function analyze() {
     setAnalysisGeneration(value=>value+1);
     setError(null); setResult(null); setSelectedResult(0); setEditRequest(null); setEditNotice(null);
-    try { setResult(analyzeProject(files)); setManageOpen(false); }
+    try {
+      const prepared = prepareAnalysis(files, schemaDump, useDump);
+      setDumpSummary(prepared.dump);
+      setResult(analyzeProject(prepared.files, prepared.options)); setManageOpen(false);
+    }
     catch (cause) { setError(`分析發生非預期錯誤：${cause instanceof Error ? cause.message : String(cause)}`); }
   }
 
@@ -151,7 +165,7 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
   const [dragging, setDragging] = useState(false);
   function drop(event: DragEvent<HTMLFieldSetElement>) {
     event.preventDefault(); setDragging(false);
-    const chosen = Array.from(event.dataTransfer.files).filter(file => file.name.toLowerCase().endsWith('.php'));
+    const chosen = Array.from(event.dataTransfer.files).filter(file => /\.(php|sql)$/i.test(file.name));
     if (chosen.length > 0) void importFiles(chosen);
     else setError('拖放的檔案中沒有 .php。');
   }
@@ -160,8 +174,8 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
       onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
       <legend>Migration 專案輸入</legend>
       <div className="toolbar input-actions">
-        <div><label htmlFor="migration-files" className="button-like" title="取代目前清單">匯入 PHP 檔案</label>
-          <input id="migration-files" className="visually-hidden" type="file" multiple accept=".php" onChange={event => {
+        <div><label htmlFor="migration-files" className="button-like" title="取代目前清單；可附上一份 schema dump（.sql）">匯入 PHP 檔案</label>
+          <input id="migration-files" className="visually-hidden" type="file" multiple accept=".php,.sql" onChange={event => {
             const chosen = Array.from(event.target.files ?? []);
             event.target.value = '';
             if (chosen.length > 0) void importFiles(chosen);
@@ -186,12 +200,23 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
           </select>
         </details>
       </div>
-      <p className="muted drop-hint">也可以把 .php 檔拖放到這裡。</p>
+      <p className="muted drop-hint">也可以把 .php 檔（與一份 schema dump .sql）拖放到這裡。</p>
       {folderImport && <div role="status">
         <p>已匯入 {folderImport.importedCount} 份 PHP，略過 {folderImport.ignoredFiles.length} 份非 PHP 檔案。</p>
         {folderImport.ignoredFiles.length > 0 && <details><summary>查看略過的檔案</summary>
           <ul>{folderImport.ignoredFiles.map((name,index) => <li key={index}>{name}</li>)}</ul>
         </details>}
+      </div>}
+      {schemaDump && <label className="schema-dump-toggle"><input type="checkbox" checked={useDump} onChange={event => { setUseDump(event.target.checked); setResult(null); setDumpSummary(null); }}/>
+        {' '}以 schema dump 作為初始結構：{schemaDump.filename}</label>}
+      {dumpSummary && <div role="status" className="schema-dump-status">
+        {dumpSummary.used
+          ? <p>已載入 schema dump {dumpSummary.filename}：{dumpSummary.tables} 張表；{dumpSummary.skippedFiles.length} 份 migration 已包含在 dump 中而略過（與 Laravel 相同）{dumpSummary.uncertainTables.length > 0 ? `；${dumpSummary.uncertainTables.length} 張表有無法解析的定義，標為推定` : ''}。</p>
+          : <p>未使用 schema dump {dumpSummary.filename}：{dumpSummary.diagnostics[0]?.code === 'SCHEMA_DUMP_DIALECT' ? '目前只支援 MySQL／MariaDB 的 dump' : 'dump 中沒有資料表'}。</p>}
+        {dumpSummary.diagnostics.length > 0 && <details><summary>dump 診斷 · {dumpSummary.diagnostics.length}</summary>
+          <ul>{dumpSummary.diagnostics.map((item, index) => <li key={index}>第 {item.source.line} 行 · {item.code}{item.table ? ` · ${item.table}` : ''} · {item.message}</li>)}</ul></details>}
+        {dumpSummary.skippedFiles.length > 0 && <details><summary>已包含在 dump 中的 migration · {dumpSummary.skippedFiles.length}</summary>
+          <ul>{dumpSummary.skippedFiles.map(name => <li key={name}>{name}</li>)}</ul></details>}
       </div>}
       <p role="status">{inputOrigin}輸入 · {files.length} 份 · {modifiedCount ? `${modifiedCount} 份已修改` : '未修改'}；{result ? '可閱讀分析結果' : '尚無有效結果，請分析專案'}。</p>
       <button type="button" disabled={files.length === 0} onClick={analyze}>分析專案</button>

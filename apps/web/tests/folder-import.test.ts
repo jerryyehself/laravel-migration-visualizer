@@ -7,7 +7,7 @@ describe('folder import boundary',()=>{
   it('retains nested relative paths and selection order, reporting ignored paths without reading them',async()=>{
     const ignored={...input('migrations/README.txt'),arrayBuffer:async()=>{throw Error('Should not read non-PHP');}};
     expect(await readMigrationFolder([input('migrations/nested/2026_07_02_000000_update.php','<?php // 中文'),ignored,input('migrations/2026_07_01_000000_create.php')])).toEqual({
-      files:[{filename:'migrations/nested/2026_07_02_000000_update.php',source:'<?php // 中文'},{filename:'migrations/2026_07_01_000000_create.php',source:'<?php'}],ignoredFiles:['migrations/README.txt'],
+      files:[{filename:'migrations/nested/2026_07_02_000000_update.php',source:'<?php // 中文'},{filename:'migrations/2026_07_01_000000_create.php',source:'<?php'}],ignoredFiles:['migrations/README.txt'],schemaDump:null,
     });
   });
   it('leaves duplicate basenames for core diagnostics, even across different subfolders',async()=>{

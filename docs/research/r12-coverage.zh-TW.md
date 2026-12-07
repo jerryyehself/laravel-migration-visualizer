@@ -1,6 +1,6 @@
 # R12.1：推定模型下的真實專案量測
 
-2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為最新（R12.4，core 0.21.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
+2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為最新（R12.5，core 0.22.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
 
 ## 一句話結論
 
@@ -38,3 +38,7 @@ R9 的 freescout、koel 為 0／0／全阻斷，是當時檔名格式要求造�
 ## R12.4 後（core 0.21.0）
 
 官方語法補齊後：已套用 653→655、推定 357、不確定表 129。單檔語法層完全看懂 697→701（69.2%）。剩下的推定原因前幾名是 `statement:control-flow`（155 檔）、`statement:assignment`（67）、`argument:expression`（37）、`blueprint:indirect-call`（35），都是非標準寫法，依原則維持推定；新增的 `inference:*`（morph 型別、慣例表名、Model 主鍵）是刻意標示、需由人確認的推定。
+
+## R12.5 後（core 0.22.0）
+
+8 個樣本中有 2 個附 schema dump。Laravel.io 的 MySQL dump 解析出 17 張表、78 筆已執行紀錄；以它作為初始結構後，9 份 migration 全部已套用（無 dump 時 3 已套用／6 推定），最終 21 張表、沒有不確定的表。solidtime 只有測試用的 PostgreSQL dump，以 `SCHEMA_DUMP_DIALECT` 標示未使用。JSON 中每個樣本的 `withDump` 為這項結果；`project` 仍是不使用 dump 的重播，方便前後比較。

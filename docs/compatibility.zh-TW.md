@@ -73,6 +73,21 @@ up() 中以 `DB::table(...)` 起頭的語句（含 `$x = DB::table(...)…` 指�
 
 推定的語句產生診斷 `INFERRED_CONVENTION`（level `inferred`，table），其操作標 `inferred`。複數規則只涵蓋常見規則與少數不規則／不可數字，因此一律標推定由人確認。
 
+## Schema dump（R12.5，core 0.22.0）
+
+`parseSchemaDump(sql, file)` 只解析 MySQL／MariaDB 的 `php artisan schema:dump` 會產生的內容；migration 內的手寫 SQL 永遠不解析。
+
+| 內容 | 處理 |
+|---|---|
+| ``CREATE TABLE `t` (…)`` | 欄位對應回 Blueprint 型別：int→integer、bigint→bigInteger、tinyint(1)→boolean、varchar(n)→string、char(n)→char、decimal／float(p,s)、enum、datetime／timestamp／time(p)、text 家族、json、date、year 等；`unsigned`、`NOT NULL`、`AUTO_INCREMENT`、`DEFAULT`（含 `CURRENT_TIMESTAMP`）、`ON UPDATE CURRENT_TIMESTAMP`、`COMMENT`。`CHARACTER SET`／`COLLATE`／表選項忽略 |
+| `PRIMARY KEY`／`UNIQUE KEY`／`KEY`／`CONSTRAINT … FOREIGN KEY` | 主鍵命名同 Blueprint 慣例（`表_欄_primary`）；MySQL 為外鍵自動建立的同名 KEY 略過（Laravel 的 `foreign()` 不會建立它） |
+| `` INSERT INTO `migrations` `` | 已包含在 dump 中的 migration 名單（單列與多列 INSERT 都支援） |
+| `migrations` 表本身 | 不放入結構 |
+| 不認得的欄位型別、`FULLTEXT`／`SPATIAL` 索引、其他表元素 | `SCHEMA_DUMP_UNSUPPORTED`，該表列入 `uncertainTables` |
+| PostgreSQL／SQLite 等其他方言 | `SCHEMA_DUMP_DIALECT` 只報一次，整份不使用 |
+
+使用方式與 Laravel 相同：以 dump 作為 `analyzeProject` 的 `initialSchema`（不確定的表透過新的 `uncertainTables` 選項帶入），只重播 dump 名單以外的 migration。web 匯入資料夾時自動找 `database/schema/*.sql`（或 `*-schema.sql`），也可以和 PHP 檔一起選取或拖放；輸入區可取消勾選以比較。
+
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 
 ## 拒絕原因代碼（core 0.16.0 起）

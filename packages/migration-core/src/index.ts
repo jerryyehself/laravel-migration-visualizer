@@ -6,3 +6,4 @@ export { orderMigrations, migrationName } from './ordering.js';
 export { diffSchemas } from './diff.js';
 export { analyzeProject } from './project.js';
 export { SchemaReplayError } from './schema.js';
+export { parseSchemaDump, type SchemaDump, type SchemaDumpDiagnostic } from './schema-dump.js';
