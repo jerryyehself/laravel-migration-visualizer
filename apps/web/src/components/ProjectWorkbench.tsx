@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { diagnosticExcerpt, diagnosticTarget, sourceLineSelection } from '../diagnostic-location';
 import { analyzeProject, type MigrationFile, type ProjectAnalysis, type ProjectDiagnostic } from '@lmv/migration-core';
 import { readMigrationFiles, readMigrationFolder } from '../import-files';
 import { ProjectResults } from './ProjectResults';
 import { createDrafts, isDraftModified, updateDraft, restoreDraft, removeDraft } from '../migration-drafts';
 import { sampleDirectory, sampleFile } from '../sample-sources';
+import type { WorkspaceLayout } from '../workspace-layout';
 
 // Every list is deliberately unordered: only core decides execution order.
 function sampleFiles(failing = false): MigrationFile[] {
@@ -58,17 +59,17 @@ const examples = [
     {id:"0",label:"載入 Laravel 12 官方範例",files:laravelFiles},
     {id:"1",label:"載入成功範例",files:()=>(sampleFiles())},
     {id:"2",label:"載入訂單系統範例（12 檔）",files:()=>sampleDirectory('commerce')},
-    {id:"3",label:"載入失敗範例",files:()=>(sampleFiles(true))},
+    {id:"3",label:"載入無法分析範例",files:()=>(sampleFiles(true))},
     {id:"4",label:"載入索引範例",files:indexFiles},
     {id:"5",label:"載入外鍵範例",files:()=>(foreignFiles())},
-    {id:"6",label:"載入外鍵失敗範例",files:()=>(foreignFiles(true))},
+    {id:"6",label:"載入外鍵無法分析範例",files:()=>(foreignFiles(true))},
     {id:"7",label:"載入資料表生命週期範例",files:()=>(lifecycleFiles())},
-    {id:"8",label:"載入刪表失敗範例",files:()=>(lifecycleFiles(true))},
+    {id:"8",label:"載入刪表無法分析範例",files:()=>(lifecycleFiles(true))},
     {id:"9",label:"載入欄位 helper 範例",files:()=>(helperFiles())},
-    {id:"10",label:"載入 helper 失敗範例",files:()=>(helperFiles(true))},
+    {id:"10",label:"載入 helper 無法分析範例",files:()=>(helperFiles(true))},
 ];
 
-export function ProjectWorkbench() {
+export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayout }) {
   const [manageOpen, setManageOpen] = useState(false);
   const [inputOrigin, setInputOrigin] = useState('示範');
   const [drafts, setDrafts] = useState(() => createDrafts(sampleFiles()));
@@ -146,19 +147,27 @@ export function ProjectWorkbench() {
     catch (cause) { setError(`分析發生非預期錯誤：${cause instanceof Error ? cause.message : String(cause)}`); }
   }
 
+  // Dropped .php files are imported exactly like files chosen with the button (folders are not read).
+  const [dragging, setDragging] = useState(false);
+  function drop(event: DragEvent<HTMLFieldSetElement>) {
+    event.preventDefault(); setDragging(false);
+    const chosen = Array.from(event.dataTransfer.files).filter(file => file.name.toLowerCase().endsWith('.php'));
+    if (chosen.length > 0) void importFiles(chosen);
+    else setError('拖放的檔案中沒有 .php。');
+  }
   return <>
-    <p>選取多份 UTF-8 PHP migration，由 core 依檔名排序並從空白 schema 逐份分析。檔案在此瀏覽器中讀取，不會上傳至伺服器。</p>
-    <fieldset disabled={reading} className="input-panel">
+    <fieldset disabled={reading} className={`input-panel${dragging ? ' dragging' : ''}`}
+      onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
       <legend>Migration 專案輸入</legend>
-      <div className="toolbar">
-        <div><label htmlFor="migration-files">匯入 PHP 檔案（取代目前清單）</label>
-          <input id="migration-files" type="file" multiple accept=".php" onChange={event => {
+      <div className="toolbar input-actions">
+        <div><label htmlFor="migration-files" className="button-like" title="取代目前清單">匯入 PHP 檔案</label>
+          <input id="migration-files" className="visually-hidden" type="file" multiple accept=".php" onChange={event => {
             const chosen = Array.from(event.target.files ?? []);
             event.target.value = '';
             if (chosen.length > 0) void importFiles(chosen);
           }} /></div>
-        <div><label htmlFor="migration-folder">匯入 migrations 資料夾（取代目前清單）</label>
-          <input id="migration-folder" type="file" multiple {...{ webkitdirectory: '' }} disabled={!folderSupported} onChange={event => {
+        <div><label htmlFor="migration-folder" className={`button-like secondary${folderSupported ? '' : ' disabled'}`} title="取代目前清單；包含子資料夾中的 .php">匯入資料夾</label>
+          <input id="migration-folder" className="visually-hidden" type="file" multiple {...{ webkitdirectory: '' }} disabled={!folderSupported} onChange={event => {
             const chosen = Array.from(event.target.files ?? []);
             event.target.value = '';
             if (chosen.length > 0) void importFiles(chosen, true);
@@ -173,18 +182,17 @@ export function ProjectWorkbench() {
             event.target.value='';
           }}>
             <option value="" disabled>選擇範例…</option>
-            {examples.map(item=><option key={item.id} value={item.id}>{item.label}{item.label.includes('失敗') ? '（失敗示範）' : '（示範）'}</option>)}
+            {examples.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </details>
       </div>
-      <p className="muted">資料夾匯入包含子資料夾中的 .php，保留相對路徑；非 PHP 檔案會略過並列出。請選 migrations 資料夾。</p>
+      <p className="muted drop-hint">也可以把 .php 檔拖放到這裡。</p>
       {folderImport && <div role="status">
         <p>已匯入 {folderImport.importedCount} 份 PHP，略過 {folderImport.ignoredFiles.length} 份非 PHP 檔案。</p>
         {folderImport.ignoredFiles.length > 0 && <details><summary>查看略過的檔案</summary>
           <ul>{folderImport.ignoredFiles.map((name,index) => <li key={index}>{name}</li>)}</ul>
         </details>}
       </div>}
-      <p className="muted">檔名格式：YYYY_MM_DD_HHMMSS_description.php。匯入順序不影響分析順序；重複名稱由 core 診斷。</p>
       <p role="status">{inputOrigin}輸入 · {files.length} 份 · {modifiedCount ? `${modifiedCount} 份已修改` : '未修改'}；{result ? '可閱讀分析結果' : '尚無有效結果，請分析專案'}。</p>
       <button type="button" disabled={files.length === 0} onClick={analyze}>分析專案</button>
       <details open={manageOpen} onToggle={event=>setManageOpen(event.currentTarget.open)} className="input-management">
@@ -214,7 +222,6 @@ export function ProjectWorkbench() {
     </fieldset>
     {reading && <p role="status">讀取檔案中…</p>}
     {error && <p role="alert" className="diagnostic">{error} 原始檔案不會被修改。</p>}
-    {!result && !reading && <p className="muted">目前尚無分析結果。修改檔名或內容後，請重新分析專案。</p>}
-    {result && <section ref={resultsPanel} tabIndex={-1} aria-label="專案閱讀結果"><ProjectResults key={analysisGeneration} result={result} files={files} selected={selectedResult} onSelect={setSelectedResult} onEdit={editDiagnostic} /></section>}
+    {result && <section ref={resultsPanel} tabIndex={-1} aria-label="專案閱讀結果"><ProjectResults key={analysisGeneration} workspaceLayout={layout} result={result} files={files} selected={selectedResult} onSelect={setSelectedResult} onEdit={editDiagnostic} /></section>}
   </>;
 }

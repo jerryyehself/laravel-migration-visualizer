@@ -1,5 +1,6 @@
 import type { SchemaState } from '@lmv/migration-core';
-export interface Point { x: number; y: number }
+import { layeredLayout, type Point } from './graph-layout';
+export type { Point } from './graph-layout';
 export interface GraphNode extends Point {
   name: string; height: number;
   columns: { name: string; type: string; nullable: boolean; primary: boolean; foreign: boolean }[];
@@ -13,15 +14,11 @@ export function schemaGraph(schema: SchemaState) {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
   let unresolved = 0;
-  let rowY = 30;
   const tables = Object.entries(schema.tables).sort(([a], [b]) => compare(a, b));
-  for (let i = 0; i < tables.length; i += 2) {
-    const row = tables.slice(i, i + 2).map(([name, table], offset) => {
-      const foreign = new Set(Object.values(table.foreignKeys).flatMap(key => key.columns));
-      const columns = Object.values(table.columns).map(column => ({ name: column.name, type: column.type, nullable: column.nullable, primary: column.primary === true, foreign: foreign.has(column.name) }));
-      return { name, columns, x: 30 + offset * 510, y: rowY, height: 56 + Math.max(1, columns.length) * 25 };
-    });
-    nodes.push(...row); rowY += Math.max(...row.map(node => node.height)) + 100;
+  for (const [name, table] of tables) {
+    const foreign = new Set(Object.values(table.foreignKeys).flatMap(key => key.columns));
+    const columns = Object.values(table.columns).map(column => ({ name: column.name, type: column.type, nullable: column.nullable, primary: column.primary === true, foreign: foreign.has(column.name) }));
+    nodes.push({ name, columns, x: 0, y: 0, height: 56 + Math.max(1, columns.length) * 25 });
   }
   const names = new Set(nodes.map(node => node.name));
   for (const [name, table] of tables) {
@@ -31,7 +28,10 @@ export function schemaGraph(schema: SchemaState) {
         label: `${keyName}: (${key.columns.join(', ')}) → (${key.referencedColumns.join(', ')})` });
     }
   }
-  return { nodes, edges, unresolved, width: tables.length > 1 ? 1020 : 550, height: Math.max(180, rowY) };
+  // Layered positions (dagre) for this snapshot alone; shared reading layouts use geometryLayout instead.
+  const placed = layeredLayout(nodes, edges, NODE_WIDTH);
+  for (const node of nodes) Object.assign(node, placed.positions.get(node.name));
+  return { nodes, edges, unresolved, routes: placed.routes, width: placed.width, height: placed.height };
 }
 export function clampZoom(value: number) { return Math.max(0.15, Math.min(2.5, value)); }
 export function graphFit(width: number, height: number) { return clampZoom(Math.min(1, 1160 / width, 520 / height)); }

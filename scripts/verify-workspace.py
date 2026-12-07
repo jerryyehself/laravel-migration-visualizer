@@ -103,10 +103,10 @@ with sync_playwright() as p:
  control('套用前').click()
  expect(details()).to_contain_text('查看 users 的欄位')
  checks.append('rename preserves old literal query and absent side is explicit')
- load('載入失敗範例');select(0)
+ load('載入無法分析範例');select(0)
  page.get_by_role('button',name='選取或移動資料表 users',exact=True).click()
  select(1)
- expect(header()).to_contain_text('失敗')
+ expect(header()).to_contain_text('無法分析')
  expect(details()).to_contain_text('此側快照未知')
  control('套用前').click();expect(details()).to_contain_text('查看 users 的欄位')
  control('下一份 migration').click()
@@ -161,7 +161,7 @@ with sync_playwright() as p:
   expect(header()).to_contain_text('專案最終 Schema')
   assert page.locator('.schema-graph').count()==0
   select(failed)
-  expect(header()).to_contain_text('失敗')
+  expect(header()).to_contain_text('無法分析')
   expect(details()).to_contain_text('此側快照未知')
   control('套用前').click()
   if applied:

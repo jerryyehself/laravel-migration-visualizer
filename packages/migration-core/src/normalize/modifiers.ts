@@ -25,6 +25,10 @@ const modifiers = new Map<string, Modifier>([
     arity(args, 1); if (Array.isArray(args[0])) reject('argument:value', 'default expects a scalar.'); column.default = args[0];
   }],
   ['comment', (column, args) => { arity(args, 1); column.comment = text(args[0]); }],
+  // Column position (MySQL only). The model does not represent column order, so these are accepted
+  // without changing the column; the referenced column is not checked. See docs/compatibility.zh-TW.md.
+  ['after', (_column, args) => { arity(args, 1); text(args[0]); }],
+  ['first', (_column, args) => { arity(args, 0); }],
 ]);
 
 export const isColumnModifier = (name: string) => modifiers.has(name);

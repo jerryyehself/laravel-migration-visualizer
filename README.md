@@ -57,7 +57,7 @@ npm run preview -- --host 127.0.0.1 --port 5202 --strictPort
 3. 從閱讀工作區選 migration，用前一份／下一份與套用前／後／比較閱讀；單擊圖中表或用鍵盤選取固定明細；也可搜尋目前快照的欄位，點結果直接展開並定位明細。
 4. 若有診斷，按「定位原始碼」再跳到輸入區修改副本。修改會清除舊結果，需重新分析；不會改動磁碟上的 migration。
 
-檔名須符合 `YYYY_MM_DD_HHMMSS_description.php`。Core 依 basename 字串排序，保留來源路徑；不驗證日曆日期。格式錯誤或重複名稱會阻止專案 replay，匯入順序不影響分析順序。
+檔名規則與 Laravel Migrator 相同：符合 `*_*.php` 即可（R11.2 起不再要求日期格式）。Core 依 basename 字串排序，保留來源路徑；不驗證日曆日期。不符合 `*_*.php` 或重複名稱會阻止專案 replay，匯入順序不影響分析順序。
 
 ## 成功、失敗與未知狀態
 
@@ -201,3 +201,5 @@ npm run release:bundle
 同一閱讀工作區整合 migration 清單、ERD 與固定表明細。換步驟保留選定表名，缺表與未知分開；篩選不改時點，來源預覽不切換步驟。設計與驗收見 [M42／R7 教學](docs/milestone-42.zh-TW.md)。
 
 每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。
+
+工作台提供「以檔案為主／畫布優先」兩種版面、以資料表篩選 migration、dagre 排版的 ERD 與深色主題；設計說明見 [M45／R10 教學](docs/milestone-45.zh-TW.md)。

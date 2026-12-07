@@ -1,0 +1,13 @@
+{
+  "captured": "2026-12-07",
+  "viewport": "1440x900",
+  "source": "Vite dev server + Playwright Chromium, samples/commerce",
+  "files": {
+    "canvas-compare.png": "6e20d4ad33837db846c1749c7f0c3b1a68fb947d49d75e77b13c1a9e01592e12",
+    "compare-dark.png": "e0adba763f646aa313092e666c41fffc53c17154c645e480b25361e2cb033d97",
+    "files-dark.png": "a1d9ae5e5e416b74e3a52fa65018f6678e6f60553531281feaeb1dcd40cc3500",
+    "files-light.png": "c71b6dbd06018a228837c2ef3ba416ffc433f0c7f328e5ba105ea8f340b4702c",
+    "landing.png": "c676760fa64aa246d72f04052249db58552bc81329e8497b08a3dd393643fb34",
+    "table-filter.png": "123a0b0b453c5b7fa084caa3d2460df959d394d7c0c5245bc5e4a18c3738b409"
+  }
+}

@@ -29,7 +29,7 @@ describe('R8.5 discoverable details and advanced boundaries',()=>{
  it('preserves failed and blocked analysis status even when sources are later than the current time',()=>{
   const r=analyzeProject([files[0],{filename:files[1].filename,source:"<?php return new class extends Migration{function up(){Schema::table('users',function($t){$t->dropColumn('missing');});}};"},{filename:'2026_10_11_000003_c.php',source:files[1].source}]);
   const html=renderToStaticMarkup(createElement(OperationSources,{result:r,query:{table:'users'},currentIndex:0,onSource:()=>{}}));
-  expect(html).toContain('失敗：未套用');expect(html).toContain('前序阻擋：未套用');expect(html.match(/目前時點之後的來源/g)).toHaveLength(2);
+  expect(html).toContain('無法分析：未套用');expect(html).toContain('前序阻擋：未套用');expect(html.match(/目前時點之後的來源/g)).toHaveLength(2);
  });
  it('keeps advanced closed, both exports and full DTO available, with explicit final table time',()=>{
   const html=renderToStaticMarkup(createElement(ProjectResults,{result,files,selected:0,onSelect:()=>{},onEdit:()=>{}}));

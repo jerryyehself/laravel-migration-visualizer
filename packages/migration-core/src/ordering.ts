@@ -23,9 +23,10 @@ export function orderMigrations(files: readonly MigrationFile[]): OrderedMigrati
     const basename = file.filename.replace(/\\/g, '/').split('/').at(-1)!;
     const name = migrationName(file.filename);
     const report = (code: string, message: string) => diagnostics.push({ phase: 'ordering', severity: 'error', code, message, source: { file: file.filename, line: 1, column: 0 } });
-    // A naming contract, not calendar validation: Laravel also ships year 0001 files.
-    if (!/^\d{4}_\d{2}_\d{2}_\d{6}_[A-Za-z0-9_]+\.php$/.test(basename)) {
-      report('INVALID_MIGRATION_FILENAME', 'Expected YYYY_MM_DD_HHMMSS_description.php.');
+    // Laravel's Migrator loads glob('*_*.php') and sorts by basename; it never checks a date format.
+    // Like a shell glob, '*' does not match a leading dot, so hidden files are not migrations.
+    if (!/^[^.].*_.*\.php$|^_.*\.php$/.test(basename)) {
+      report('INVALID_MIGRATION_FILENAME', 'Expected a *_*.php migration filename, as Laravel loads.');
     }
     if (counts.get(name)! > 1) report('DUPLICATE_MIGRATION_NAME', `Duplicate migration name: ${name}`);
   }

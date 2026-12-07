@@ -1,5 +1,5 @@
 import type { SourceNavigation, StructureQuery } from '../operation-sources';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, Dispatch, SetStateAction } from 'react';
 import type { SchemaState, SchemaDiff, ProjectAnalysis } from '@lmv/migration-core';
 import { TableDetails } from './TableDetails';
@@ -7,12 +7,27 @@ import { matchingTables, matchingColumns, focusGraphTable } from '../graph-focus
 import { initialGraphView, type GraphLayout, type GraphView } from '../comparison-layout';
 import { graphDiffMarks, memberKey, markLabels } from '../graph-diff';
 import { schemaGraph, NODE_WIDTH, clampZoom, edgePath, type Point } from '../schema-graph';
+import { routeKey, routePath } from '../graph-layout';
 
 export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
   const graph = useMemo(() => schemaGraph(schema), [schema]);
   const marks = useMemo(() => graphDiffMarks(diff ?? { changes: [] }, side), [diff, side]);
   const marker = useId().replace(/:/g, '');
   const svg = useRef<SVGSVGElement>(null);
+  // Keep 1200 viewBox units across the canvas width and follow its aspect ratio, so the drawing
+  // fills a tall or narrow canvas instead of being letterboxed inside a fixed 1200×560 box.
+  const [viewHeight, setViewHeight] = useState(560);
+  const drawable = graph.nodes.length > 0;
+  useEffect(() => {
+    const element = svg.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setViewHeight(Math.round(1200 * height / width));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [drawable]);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
   const [query, setQuery] = useState('');
   const searchId = useId();
@@ -73,8 +88,6 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
   function reset() { onSelectionChange?.(); drag.current = null; setSelectedColumn(undefined); onSelectObject?.(selection ? {table:selection.table} : undefined); setView({...initialGraphView(bounds),...(selection ? {focused:selection.table} : {})}); }
   return <section className="schema-graph" aria-label={title}>
     <h2>{title}</h2>
-    <p>{graph.nodes.length} 張資料表 · {graph.edges.length} 個外鍵關係。箭頭從本表指向引用表；不推測關聯基數。</p>
-    <p className="muted">單擊資料表或按 Enter／Space 可選取明細；拖移資料表可調整位置，拖移空白可平移。聚焦後可用方向鍵移動；PK 為主鍵，FK 為外鍵欄位，? 表示 nullable。</p>
     {!hideControls && <>
     <div className="toolbar">
       <button type="button" className="secondary" aria-label="縮小 ERD" disabled={zoom <= 0.15} onClick={() => setZoom(current => clampZoom(current / 1.2))}>−</button>
@@ -105,7 +118,7 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
     </>}
     {graph.unresolved > 0 && <p className="unavailable">{graph.unresolved} 個外鍵缺少引用表，未繪製連線。</p>}
     {graph.nodes.length === 0 ? <p>已知的空白 schema：沒有資料表可繪製。</p> : <>
-      <svg ref={svg} viewBox="0 0 1200 560" className="erd-canvas" role="group" aria-label="ERD 畫布"
+      <svg ref={svg} viewBox={`0 0 1200 ${viewHeight}`} className="erd-canvas" role="group" aria-label="ERD 畫布"
         onPointerDown={event => start(event, null, pan)} onPointerMove={move}
         onLostPointerCapture={() => { drag.current = null; }} onPointerUp={finish} onPointerCancel={() => { drag.current = null; }}>
         <defs><marker id={marker} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="context-stroke" /></marker></defs>
@@ -114,7 +127,11 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
             const from = position(graph.nodes.find(node => node.name === edge.from)!);
             const to = position(graph.nodes.find(node => node.name === edge.to)!);
             const mark = marks.edges.get(edge.id) ?? (marks.tables.get(edge.from) === 'added' || marks.tables.get(edge.from) === 'removed' ? marks.tables.get(edge.from) : undefined);
-            return <path key={edge.id} d={edgePath(from, to, edge.from === edge.to)} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{mark ? markLabels[mark] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</title></path>;
+            // Follow the layered route unless the reader moved either table; then fall back to a curve.
+            const route = (layout ? layout.routes : graph.routes)?.get(routeKey(edge.from, edge.to));
+            const moved = positions.has(edge.from) || positions.has(edge.to);
+            const d = route && !moved ? routePath(route) : edgePath(from, to, edge.from === edge.to);
+            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{mark ? markLabels[mark] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</title></path>;
           })}
           {graph.nodes.map(node => {
             const at = position(node);
@@ -126,8 +143,8 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
                 const delta = directions[event.key]; if (!delta) return;
                 event.preventDefault(); setPositions(current => new Map(current).set(node.name, { x: at.x + delta.x, y: at.y + delta.y }));
               }}>
-              <rect width={NODE_WIDTH} height={node.height} rx="8" fill="white" stroke="#176d62" />
-              <rect width={NODE_WIDTH} height="40" rx="8" fill="#e4f3ef" />
+              <rect className="node-body" width={NODE_WIDTH} height={node.height} rx="8" />
+              <rect className="node-head" width={NODE_WIDTH} height="40" rx="8" />
               <text x="12" y="26" fontWeight="700">{node.name.length > (mark ? 21 : 32) ? node.name.slice(0, mark ? 18 : 29) + '…' : node.name}<title>{node.name}{mark ? ` · ${mark === 'changed' ? '含變更' : markLabels[mark]}` : ''}</title></text>
               {mark && <text x="210" y="26" className="change-badge">{mark === 'changed' ? '～ 含變更' : mark === 'added' ? '＋ 新增' : '− 移除'}</text>}
               {node.columns.map((column, index) => {
