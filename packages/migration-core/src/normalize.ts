@@ -1,7 +1,7 @@
 import { parseMigration } from './parser.js';
-import type { AnalysisResult, SourceLocation } from './types.js';
-import type { Node } from './normalize/arguments.js';
-import { schemaStatement } from './normalize/schema-calls.js';
+import type { AnalysisResult, DiagnosticLevel, SourceLocation } from './types.js';
+import { nested, type Node } from './normalize/arguments.js';
+import { schemaStatement, type SchemaEnvironment } from './normalize/schema-calls.js';
 import { reasonOf } from './normalize/rejection.js';
 
 // The normalizer lowers Laravel's Schema/Blueprint DSL to AtomicOperation[]:
@@ -37,17 +37,27 @@ function statementReason(statement: Node, resolves: (name: string | undefined, t
 }
 const clean = (name: string) => name.replace(/^\\/, '');
 
-/** Analyze only a migration's up() method. Unsupported statements yield diagnostics. */
+/**
+ * Analyze only a migration's up() method.
+ *
+ * R12: the project shows how tables evolve; being fully correct is secondary. Code the analyzer
+ * does not understand is ignored, Schema syntax that can be identified inside it is still applied
+ * and marked `inferred`, and a diagnostic says what was ignored so a person can judge.
+ */
 export function analyzeMigration(source: string, file = 'migration.php'): AnalysisResult {
-  const result: AnalysisResult = { operations: [], diagnostics: [], complete: true };
+  const result: AnalysisResult = { operations: [], diagnostics: [], complete: true, status: 'complete' };
   const location = (node?: Node): SourceLocation => ({ file, line: node?.loc?.start.line ?? 1, column: node?.loc?.start.column ?? 0 });
-  const report = (code: string, reason: string, message: string, node?: Node) => {
-    result.complete = false; result.diagnostics.push({ code, reason, message, source: location(node) });
+  const report = (code: string, reason: string, message: string, node?: Node, extra: { table?: string; level?: DiagnosticLevel } = {}) => {
+    const level = extra.level ?? 'inferred';
+    result.complete = false;
+    if (level === 'fatal') result.status = 'failed';
+    else if (result.status === 'complete') result.status = 'inferred';
+    result.diagnostics.push({ code, reason, message, source: location(node), level, ...(extra.table === undefined ? {} : { table: extra.table }) });
   };
-  const environment = { push: (...operations: AnalysisResult['operations']) => { result.operations.push(...operations); }, report, location };
+  const fatal = (code: string, reason: string, message: string) => report(code, reason, message, undefined, { level: 'fatal' });
   let ast: Node;
   try { ast = parseMigration(source, file) as Node; }
-  catch (error) { report('PARSE_ERROR', 'parse:error', error instanceof Error ? error.message : String(error)); return result; }
+  catch (error) { fatal('PARSE_ERROR', 'parse:error', error instanceof Error ? error.message : String(error)); return result; }
   let found = 0;
   function scope(nodes: Node[]) {
     const aliases = new Map<string, string>([['Schema', facade], ['Migration', migration], ['DB', database]]);
@@ -58,6 +68,20 @@ export function analyzeMigration(source: string, file = 'migration.php'): Analys
       }
     }
     const resolves = (name: string | undefined, target: string) => !!name && (clean(name) === target || aliases.get(name) === target);
+    const schemaCall = (statement: Node) => {
+      const call = statement.expression, lookup = call?.what;
+      return statement.kind === 'expressionstatement' && call?.kind === 'call' && lookup?.kind === 'staticlookup' &&
+        lookup.offset?.kind === 'identifier' && resolves(lookup.what?.name, facade) ? { call, method: lookup.offset.name as string } : undefined;
+    };
+    const apply = (statement: Node, found: { call: Node; method: string }, inferred: boolean) => {
+      const environment: SchemaEnvironment = {
+        push: (...operations) => { result.operations.push(...(inferred ? operations.map(operation => ({ ...operation, inferred: true as const })) : operations)); },
+        report: (code, reason, message, node, table) => report(code, reason, message, node, { table }),
+        location,
+      };
+      try { schemaStatement(found.method, found.call, statement, environment); }
+      catch (error) { report('UNSUPPORTED_SCHEMA', reasonOf(error), (error as Error).message, statement); }
+    };
     for (const node of nodes) {
       if (node.kind === 'namespace') { scope(node.children); continue; }
       const cls = node.kind === 'class' ? node : node.kind === 'return' && node.expr?.kind === 'new' ? node.expr.what : undefined;
@@ -66,17 +90,17 @@ export function analyzeMigration(source: string, file = 'migration.php'): Analys
       if (!up?.body) continue;
       found++;
       for (const statement of up.body.children) {
-        const call = statement.expression;
-        const lookup = call?.what;
-        if (statement.kind !== 'expressionstatement' || call?.kind !== 'call' || lookup?.kind !== 'staticlookup' || lookup.offset?.kind !== 'identifier' || !resolves(lookup.what?.name, facade)) {
-          report('UNSUPPORTED_STATEMENT', statementReason(statement, resolves), 'Only direct Schema calls in up() are supported; control flow and helper calls are not evaluated.', statement); continue;
-        }
-        try { schemaStatement(lookup.offset.name, call, statement, environment); }
-        catch (error) { report('UNSUPPORTED_SCHEMA', reasonOf(error), (error as Error).message, statement); }
+        const direct = schemaCall(statement);
+        if (direct) { apply(statement, direct, false); continue; }
+        const inside = [...nested(statement, node => !!schemaCall(node))];
+        report('UNSUPPORTED_STATEMENT', statementReason(statement, resolves), inside.length
+          ? `Ignored code around ${inside.length} Schema call(s); they were applied as an inference.`
+          : 'Ignored: only Schema calls are analyzed; control flow and helper calls are not evaluated.', statement);
+        for (const node of inside) apply(node, schemaCall(node)!, true);
       }
     }
   }
   scope(ast.children);
-  if (found !== 1) report('MIGRATION_COUNT', 'migration:count', `Expected one migration with up(); found ${found}.`);
+  if (found !== 1) fatal('MIGRATION_COUNT', 'migration:count', `Expected one migration with up(); found ${found}.`);
   return result;
 }

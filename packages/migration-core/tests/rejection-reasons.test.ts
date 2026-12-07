@@ -94,7 +94,7 @@ describe('structured rejection reasons', () => {
     expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual(['statement:db']);
   });
 
-  it('copies reasons into project diagnostics, but not into replay or dependency diagnostics', () => {
+  it('copies reasons into project diagnostics, but not into replay diagnostics', () => {
     const project = analyzeProject([
       { filename: '2026_01_01_000000_create.php', source: inTable('$table->id();', 'create') },
       { filename: '2026_01_02_000000_after.php', source: inTable('$table->string(\'x\')->charset(\'utf8\');') },
@@ -102,11 +102,10 @@ describe('structured rejection reasons', () => {
     ]);
     expect(project.diagnostics.map(d => [d.phase, d.code, d.reason])).toEqual([
       ['analysis', 'UNSUPPORTED_BLUEPRINT', 'modifier:charset'],
-      ['dependency', 'SCHEMA_BLOCKED', undefined],
     ]);
     const replay = analyzeProject([{ filename: '2026_01_01_000000_missing.php', source: inTable('$table->string(\'x\');') }]);
     expect(replay.diagnostics).toHaveLength(1);
-    expect(replay.diagnostics[0]).toMatchObject({ phase: 'replay', code: 'SCHEMA_REPLAY_ERROR' });
+    expect(replay.diagnostics[0]).toMatchObject({ phase: 'replay', code: 'SCHEMA_REPLAY_SKIPPED' });
     expect(replay.diagnostics[0]).not.toHaveProperty('reason');
   });
 

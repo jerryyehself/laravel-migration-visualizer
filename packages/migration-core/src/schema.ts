@@ -13,18 +13,38 @@ const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.ca
 function set<T>(record: Record<string, T>, key: string, value: T) {
   Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true });
 }
-/** Immutable, all-or-nothing replay. Indexes are authoritative; column.primary is derived. */
-export function applyOperations(initial: SchemaState, operations: readonly AtomicOperation[]): SchemaState {
+/**
+ * Immutable replay. Indexes are authoritative; column.primary is derived.
+ *
+ * Without `onSkip` replay is all-or-nothing and the first conflict throws. With `onSkip` (R12)
+ * a conflicting operation is left out, its table restored, and replay continues.
+ */
+export function applyOperations(initial: SchemaState, operations: readonly AtomicOperation[], options: { onSkip?: (error: SchemaReplayError) => void } = {}): SchemaState {
   const state = structuredClone(initial);
   for (const [operationIndex, op] of operations.entries()) {
+    if (!options.onSkip) { applyOne(state, op, operationIndex); continue; }
+    // A failing operation has only touched its own table, so restoring that table undoes it.
+    const backup = owns(state.tables, op.table) ? structuredClone(state.tables[op.table]) : undefined;
+    try { applyOne(state, op, operationIndex); }
+    catch (error) {
+      if (!(error instanceof SchemaReplayError)) throw error;
+      if (backup) set(state.tables, op.table, backup);
+      options.onSkip(error);
+    }
+  }
+  return state;
+}
+
+function applyOne(state: SchemaState, op: AtomicOperation, operationIndex: number) {
+  {
     const fail = (message: string): never => { throw new SchemaReplayError(message, operationIndex, op); };
     if (op.kind === 'createTable') {
       if (owns(state.tables, op.table)) fail(`Table already exists: ${op.table}`);
       set(state.tables, op.table, { name: op.table, columns: {}, indexes: {}, foreignKeys: {} });
-      continue;
+      return;
     }
     if (!owns(state.tables, op.table)) {
-      if (op.kind === 'dropTable' && op.ifExists) continue;
+      if (op.kind === 'dropTable' && op.ifExists) return;
       fail(`Unknown table: ${op.table}`);
     }
     if (op.kind === 'renameTable') {
@@ -36,13 +56,13 @@ export function applyOperations(initial: SchemaState, operations: readonly Atomi
       for (const current of Object.values(state.tables)) for (const key of Object.values(current.foreignKeys)) {
         if (key.referencedTable === op.table) key.referencedTable = op.to;
       }
-      continue;
+      return;
     }
     if (op.kind === 'dropTable') {
       if (Object.entries(state.tables).some(([name, table]) => name !== op.table &&
         Object.values(table.foreignKeys).some(key => key.referencedTable === op.table))) fail(`Drop incoming foreign keys before dropping table: ${op.table}`);
       delete state.tables[op.table];
-      continue;
+      return;
     }
     const { columns, indexes, foreignKeys } = state.tables[op.table];
     const syncPrimary = () => {
@@ -125,5 +145,4 @@ export function applyOperations(initial: SchemaState, operations: readonly Atomi
       syncPrimary();
     }
   }
-  return state;
 }

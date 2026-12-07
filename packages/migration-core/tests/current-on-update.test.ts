@@ -133,16 +133,20 @@ describe('current timestamp on update intent', () => {
     }
   });
 
-  it('matches independently authored cross-file success and failure goldens', () => {
+  it('matches the independently authored cross-file success golden; a conflicting file replays partially', () => {
     const root = new URL('./fixtures/current-on-update/', import.meta.url);
     const read = (name: string) => readFileSync(new URL(name, root), 'utf8');
     const first = '2026_08_01_000000_create_events.php', second = '2026_08_02_000000_update_events.php', third = '2026_08_03_000000_reset_events.php', bad = '2026_08_02_000000_bad_events.php';
     const project = (names: string[]) => analyzeProject(names.reverse().map(filename => ({ filename, source: read(filename) })));
     const view = (r: ReturnType<typeof analyzeProject>) => ({ complete: r.complete, appliedCount: r.appliedCount, finalSchema: r.finalSchema, lastValidSchema: r.lastValidSchema, steps: r.migrations.map(m => ({ status: m.status, before: m.schemaBefore, after: m.schemaAfter, diff: m.diff })), diagnosticCodes: r.diagnostics.map(d => d.code) });
     expect(view(project([first, second, third]))).toEqual(JSON.parse(read('success.golden.json')));
-    const blocked = project([first, bad, third]);
-    expect(view(blocked)).toEqual(JSON.parse(read('blocked.golden.json')));
-    expect(blocked.migrations[1].analysis.operations).toMatchObject([{ kind: 'addColumn', column: { name: 'partial', useCurrentOnUpdate: true } }]);
-    expect(blocked.lastValidSchema.tables.events.columns).not.toHaveProperty('partial');
+    // Hand-derived (R12): bad_events adds `partial` and ignores the contradictory change of `at`;
+    // reset_events changes `at` again and skips `zoned`, which never existed.
+    const partial = project([first, bad, third]);
+    expect(partial.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'inferred']);
+    expect(partial.diagnostics.map(d => [d.code, d.table])).toEqual([['UNSUPPORTED_BLUEPRINT', 'events'], ['SCHEMA_REPLAY_SKIPPED', 'events']]);
+    expect(partial.migrations[1].analysis.operations).toMatchObject([{ kind: 'addColumn', column: { name: 'partial', useCurrentOnUpdate: true } }]);
+    expect(Object.keys(partial.finalSchema!.tables.events.columns)).toEqual(['at', 'partial']);
+    expect(partial.finalSchema!.tables.events.columns.at).toEqual(partial.migrations[0].schemaAfter!.tables.events.columns.at);
   });
 });

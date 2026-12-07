@@ -52,9 +52,20 @@ describe('project golden tests', () => {
     const result = analyzeProject([fixture(reviseName), fixture(createName), fixture(updateName)]);
     expect(JSON.parse(JSON.stringify(result))).toEqual(JSON.parse(read('success.golden.json')));
   });
-  it('preserves successful prefix and blocks replay after unsupported migration', () => {
+  it('keeps replaying after an inferred migration and marks what is uncertain (R12, hand-derived)', () => {
     const result = analyzeProject([fixture(reviseName), fixture(unsupportedName), fixture(createName)]);
-    expect(JSON.parse(JSON.stringify(result))).toEqual(JSON.parse(read('blocked.golden.json')));
+    // unsupported: bio applies, fullText is ignored. revise: both drops are skipped, the add applies.
+    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'inferred']);
+    expect(result).toMatchObject({ complete: false, appliedCount: 1, inferredCount: 2, failedCount: 0, uncertainTables: ['users'] });
+    expect(result.diagnostics.map(d => [d.phase, d.code, d.level, d.table, d.operationIndex])).toEqual([
+      ['analysis', 'UNSUPPORTED_BLUEPRINT', 'inferred', 'users', undefined],
+      ['replay', 'SCHEMA_REPLAY_SKIPPED', 'inferred', 'users', 0],
+      ['replay', 'SCHEMA_REPLAY_SKIPPED', 'inferred', 'users', 1],
+    ]);
+    expect(result.migrations[1].diff!.changes).toMatchObject([{ kind: 'columnAdded', column: 'bio' }]);
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['id', 'name', 'bio', 'display_name']);
+    expect(result.finalSchema!.tables.users.columns.display_name).toMatchObject({ length: 200, nullable: true });
+    expect(result.lastValidSchema).toEqual(result.finalSchema);
   });
 });
 describe('batch analysis boundaries', () => {
@@ -109,33 +120,46 @@ describe('batch analysis boundaries', () => {
     expect(result.migrations.every(m => m.diagnostics.filter(d => d.phase === 'ordering').length === 1)).toBe(true);
     expect(result.appliedCount).toBe(0);
   });
-  it('a replay error after success keeps only the successful prefix', () => {
+  it('a replay conflict skips only that operation and later files still replay', () => {
     const bad = {filename: updateName, source: wrap("Schema::table('users', function($t) { $t->text('bio'); $t->id(); });")};
     const result = analyzeProject([fixture(createName), bad, fixture(reviseName)]);
-    expect(result.appliedCount).toBe(1);
-    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'failed', 'blocked']);
-    expect(result.lastValidSchema).toEqual(result.migrations[0].schemaAfter);
-    expect(result.lastValidSchema.tables.users.columns.bio).toBeUndefined();
-    expect(result.finalSchema).toBeNull();
+    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'inferred']);
+    expect(result.migrations[1].schemaAfter!.tables.users.columns.bio).toBeDefined();
+    expect(result.migrations[1].diagnostics).toMatchObject([{ code: 'SCHEMA_REPLAY_SKIPPED', operationIndex: 1, message: expect.stringContaining('Column already exists: id') }]);
+    expect(result.finalSchema).toEqual(result.lastValidSchema);
   });
-  it('replay failure rolls back the entire file and reports exact operation source', () => {
+  it('restores the table when a skipped operation fails and reports its exact source', () => {
     const bad = file('b', "Schema::table('users', function($t) { $t->text('bio'); $t->dropColumn('missing'); });");
     const initial = state();
     const result = analyzeProject([bad, file('c')], { initialSchema: initial });
-    expect(result.migrations.map(m => m.status)).toEqual(['failed', 'blocked']);
+    expect(result.migrations.map(m => m.status)).toEqual(['inferred', 'applied']);
     expect(result.migrations[0].schemaBefore).toEqual(initial);
-    expect(result.migrations[0].schemaAfter).toBeNull();
-    expect(result.lastValidSchema).toEqual(initial);
-    expect(result.diagnostics[0]).toMatchObject({ phase: 'replay', code: 'SCHEMA_REPLAY_ERROR', operationIndex: 1, source: result.migrations[0].analysis.operations[1].source });
+    expect(Object.keys(result.migrations[0].schemaAfter!.tables.users.columns)).toEqual(['name', 'bio']);
+    expect(result.diagnostics[0]).toMatchObject({ phase: 'replay', severity: 'warning', code: 'SCHEMA_REPLAY_SKIPPED', operationIndex: 1, source: result.migrations[0].analysis.operations[1].source });
   });
-  it('collects later syntax errors but never guesses their snapshots', () => {
+  it('a file that cannot be analyzed carries the schema over unchanged and does not stop replay', () => {
     const bad = { ...file('a'), source: '<?php return new class {' };
     const next = { ...file('b'), source: '<?php function {' };
-    const result = analyzeProject([next, bad]);
-    expect(result.diagnostics.filter(d => d.code === 'PARSE_ERROR')).toHaveLength(2);
-    expect(result.migrations[0].status).toBe('failed');
-    expect(result.migrations[1].status).toBe('blocked');
-    expect(result.migrations[1].schemaBefore).toBeNull();
+    const after = file('c', "Schema::create('later', function($t) { $t->id(); });");
+    const result = analyzeProject([next, bad, after]);
+    expect(result.diagnostics.filter(d => d.code === 'PARSE_ERROR').map(d => [d.level, d.severity])).toEqual([['fatal', 'error'], ['fatal', 'error']]);
+    expect(result.migrations.map(m => m.status)).toEqual(['failed', 'failed', 'applied']);
+    expect(result.migrations[1]).toMatchObject({ schemaBefore: emptySchema(), schemaAfter: null, diff: null });
+    expect(result).toMatchObject({ complete: false, appliedCount: 1, failedCount: 2, uncertainTables: [] });
+    expect(Object.keys(result.finalSchema!.tables)).toEqual(['later']);
+  });
+  it('carries uncertain tables through renames and clears them on drop or a certain re-create', () => {
+    const files = [
+      { filename: '2026_02_01_000000_a.php', source: wrap("Schema::create('a', function($t) { $t->id(); if ($x) { $t->string('maybe'); } }); Schema::create('b', function($t) { $t->id(); });") },
+      { filename: '2026_02_02_000000_b.php', source: wrap("Schema::rename('a', 'renamed');") },
+      { filename: '2026_02_03_000000_c.php', source: wrap("Schema::drop('renamed'); Schema::create('renamed', function($t) { $t->id(); });") },
+      { filename: '2026_02_04_000000_d.php', source: wrap("if ($y) { Schema::table('b', function($t) { $t->string('x'); }); }") },
+    ];
+    const result = analyzeProject(files);
+    expect(result.migrations.map(m => [m.status, m.uncertainTables])).toEqual([
+      ['inferred', ['a']], ['applied', ['renamed']], ['applied', []], ['inferred', ['b']],
+    ]);
+    expect(result.uncertainTables).toEqual(['b']);
   });
   it('valid no-op file has equal snapshots and empty diff', () => {
     const result = analyzeProject([file('noop')]);

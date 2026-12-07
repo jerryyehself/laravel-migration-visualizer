@@ -50,7 +50,8 @@
           }
         ],
         "diagnostics": [],
-        "complete": true
+        "complete": true,
+        "status": "complete"
       },
       "schemaBefore": {
         "tables": {}
@@ -125,7 +126,8 @@
           }
         ]
       },
-      "diagnostics": []
+      "diagnostics": [],
+      "uncertainTables": []
     },
     {
       "filename": "2026_01_02_000000_update_users.php",
@@ -161,7 +163,8 @@
           }
         ],
         "diagnostics": [],
-        "complete": true
+        "complete": true,
+        "status": "complete"
       },
       "schemaBefore": {
         "tables": {
@@ -272,7 +275,8 @@
           }
         ]
       },
-      "diagnostics": []
+      "diagnostics": [],
+      "uncertainTables": []
     },
     {
       "filename": "2026_01_03_000000_revise_users.php",
@@ -317,7 +321,8 @@
           }
         ],
         "diagnostics": [],
-        "complete": true
+        "complete": true,
+        "status": "complete"
       },
       "schemaBefore": {
         "tables": {
@@ -423,7 +428,8 @@
           }
         ]
       },
-      "diagnostics": []
+      "diagnostics": [],
+      "uncertainTables": []
     }
   ],
   "diagnostics": [],
@@ -496,5 +502,8 @@
       }
     }
   },
-  "appliedCount": 3
+  "appliedCount": 3,
+  "inferredCount": 0,
+  "failedCount": 0,
+  "uncertainTables": []
 }

@@ -1,12 +1,12 @@
 import type { AtomicOperation, SourceLocation } from '../types.js';
-import { arity, literal, text, type Node } from './arguments.js';
+import { arity, literal, nested, text, type Node } from './arguments.js';
 import { blueprintExpression, canonicalMethod } from './blueprint.js';
 import { reasonOf, reject, within } from './rejection.js';
 
 /** What a Schema facade handler may do: emit operations and report per-statement diagnostics. */
 export interface SchemaEnvironment {
   push: (...operations: AtomicOperation[]) => void;
-  report: (code: string, reason: string, message: string, node?: Node) => void;
+  report: (code: string, reason: string, message: string, node?: Node, table?: string) => void;
   location: (node?: Node) => SourceLocation;
 }
 
@@ -34,21 +34,39 @@ const blueprint: SchemaCall = (call, statement, { push, report, location }, meth
   const receiver = closure.arguments[0].name.name;
   const deferred: AtomicOperation[] = [];
   if (method === 'create') push({ kind: 'createTable', table, source: location(statement) });
-  const statements = (children: Node[], receiver: string) => {
+  const mark = (operations: AtomicOperation[], inferred: boolean) => inferred ? operations.map(operation => ({ ...operation, inferred: true as const })) : operations;
+  const statements = (children: Node[], receiver: string, inferred: boolean) => {
     for (const body of children) {
       try {
-        if (body.kind !== 'expressionstatement') reject('blueprint:control-flow', 'Blueprint control flow is unsupported.');
+        if (body.kind !== 'expressionstatement') {
+          // R12: ignore the wrapper, keep the Blueprint statements inside it as an inference.
+          report('UNSUPPORTED_BLUEPRINT', 'blueprint:control-flow', 'Ignored Blueprint control flow; statements inside it were applied as an inference.', body, table);
+          statements(blueprintStatements(body, receiver), receiver, true);
+          continue;
+        }
         const block = afterBlock(body.expression, receiver);
-        if (block) { statements(block.children, block.receiver); continue; }
+        if (block) { statements(block.children, block.receiver, inferred); continue; }
         const result = blueprintExpression(body.expression, receiver, { table, schemaMethod: method, source: () => location(body) });
-        push(...result.operations);
-        deferred.push(...result.deferred);
-      } catch (error) { report('UNSUPPORTED_BLUEPRINT', reasonOf(error), (error as Error).message, body); }
+        push(...mark(result.operations, inferred));
+        deferred.push(...mark(result.deferred, inferred));
+      } catch (error) { report('UNSUPPORTED_BLUEPRINT', reasonOf(error), (error as Error).message, body, table); }
     }
   };
-  statements(closure.body.children, receiver);
+  statements(closure.body.children, receiver, false);
   push(...deferred);
 };
+
+/** Expression statements on the Blueprint receiver nested anywhere inside an ignored wrapper. */
+function blueprintStatements(node: Node, receiver: string): Node[] {
+  return [...nested(node, child => child.kind === 'expressionstatement' && usesReceiver(child.expression, receiver))];
+}
+
+/** Whether a fluent chain starts at `$receiver`. */
+function usesReceiver(expression: Node | undefined, receiver: string): boolean {
+  let root = expression;
+  while (root && ['call', 'propertylookup', 'nullsafepropertylookup'].includes(root.kind)) root = root.what;
+  return root?.kind === 'variable' && root.name === receiver;
+}
 
 /**
  * Blueprint::after($column, Closure $callback) only positions the columns the callback adds.

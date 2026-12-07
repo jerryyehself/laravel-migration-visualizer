@@ -39,39 +39,37 @@ describe('static dropColumn arrays', () => {
     result.migrations[1].schemaAfter!.tables.users.columns.keep.type = 'snapshot';
     expect(result.finalSchema!.tables.users.columns.keep.type).toBe('string');
   });
-  it('rolls back earlier drops and blocks later snapshots when a later name is missing', () => {
+  it('skips only the missing name, marks the migration inferred and keeps replaying (R12)', () => {
     const result = analyzeProject([create, file(2, "$t->dropColumn(['a','missing']);"), file(3, "$t->string('later');")]);
-    expect(result.migrations.map(m => m.status)).toEqual(['applied','failed','blocked']);
-    expect(result.finalSchema).toBeNull();
-    expect(Object.keys(result.lastValidSchema.tables.users.columns)).toEqual(['a','b','keep']);
-    expect(result.migrations[1].schemaBefore).toEqual(result.lastValidSchema);
-    expect(result.migrations[1].schemaAfter).toBeNull();
-    expect(result.migrations[1].diff).toBeNull();
-    expect(result.migrations[2].schemaBefore).toBeNull();
-    expect(result.migrations[2].schemaAfter).toBeNull();
-    expect(result.migrations[2].diff).toBeNull();
-    expect(result.diagnostics.map(d => d.code)).toEqual(['SCHEMA_REPLAY_ERROR','SCHEMA_BLOCKED']);
-    expect(result.diagnostics[0]).toMatchObject({ operationIndex: 1, source: { file: file(2,'').filename } });
+    expect(result.migrations.map(m => m.status)).toEqual(['applied','inferred','applied']);
+    expect(Object.keys(result.migrations[1].schemaAfter!.tables.users.columns)).toEqual(['b','keep']);
+    expect(result.migrations[1].diff!.changes).toMatchObject([{ kind: 'columnRemoved', column: 'a' }]);
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['b','keep','later']);
+    expect(result.migrations.map(m => m.uncertainTables)).toEqual([[], ['users'], ['users']]);
+    expect(result.diagnostics).toMatchObject([{ code: 'SCHEMA_REPLAY_SKIPPED', level: 'inferred', table: 'users', operationIndex: 1, source: { file: file(2,'').filename } }]);
   });
-  it.each(['index','unique','primary'])('retains the whole migration when a later column belongs to %s', type => {
+  it.each(['index','unique','primary'])('skips a column that belongs to %s and drops the others', type => {
     const initial = analyzeProject([file(1, `$t->string('a'); $t->string('b'); $t->${type}('b','guard');`, 'create')]).finalSchema!;
     const original = structuredClone(initial);
     const result = analyzeProject([file(2, "$t->dropColumn(['a','b']);")], { initialSchema: initial });
-    expect(result.complete).toBe(false);
-    expect(result.lastValidSchema).toEqual(original);
+    expect(result.migrations[0].status).toBe('inferred');
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['b']);
+    expect(result.finalSchema!.tables.users.indexes.guard).toEqual(original.tables.users.indexes.guard);
     expect(initial).toEqual(original);
-    expect(result.diagnostics[0]).toMatchObject({ code: 'SCHEMA_REPLAY_ERROR', operationIndex: 1 });
+    expect(result.diagnostics[0]).toMatchObject({ code: 'SCHEMA_REPLAY_SKIPPED', operationIndex: 1 });
   });
-  it.each(['outgoing','incoming'])('retains all columns protected by an %s foreign key', direction => {
+  it.each(['outgoing','incoming'])('skips every column protected by an %s foreign key', direction => {
     const parent = file(1, "$t->integer('a'); $t->integer('b');", 'create');
     const relation = direction === 'outgoing'
       ? file(2, "$t->foreign('b')->references('a')->on('users');")
       : file(2, "$t->integer('user'); $t->foreign('user')->references('b')->on('users');", 'create','posts');
     const initial = analyzeProject([parent, relation]).finalSchema!;
     const result = analyzeProject([file(3, "$t->dropColumn(['a','b']);")], { initialSchema: initial });
-    expect(result.complete).toBe(false);
-    expect(result.lastValidSchema).toEqual(initial);
-    expect(result.diagnostics[0].message).toContain('foreign keys');
+    // Outgoing: b holds the key and a is referenced by it. Incoming: only b is referenced.
+    const kept = direction === 'outgoing' ? ['a','b'] : ['b'];
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(kept);
+    expect(result.diagnostics.every(d => d.code === 'SCHEMA_REPLAY_SKIPPED' && d.message.includes('foreign keys'))).toBe(true);
+    expect(result.diagnostics).toHaveLength(kept.length);
   });
   it('allows explicit constraint removal before bulk column removal', () => {
     const result = analyzeProject([
@@ -87,12 +85,17 @@ describe('static dropColumn arrays', () => {
     expect(result.finalSchema!.tables.users.columns).toEqual({});
     expect(Object.hasOwn(result.migrations[0].schemaAfter!.tables.users.columns,'__proto__')).toBe(true);
   });
-  it('matches independently authored cross-file success and blocked goldens', () => {
+  it('matches the independently authored cross-file success golden; the conflicting file replays partially', () => {
     const root = new URL('./fixtures/drop-columns/', import.meta.url);
     const read = (name: string) => readFileSync(new URL(name,root),'utf8');
     const project = (middle: string) => analyzeProject(['2026_10_03_000000_add_later.php',middle,'2026_10_01_000000_create_users.php'].map(filename => ({ filename, source: read(filename) })));
     const view = (r: ReturnType<typeof analyzeProject>) => ({ complete:r.complete, appliedCount:r.appliedCount, finalSchema:r.finalSchema, lastValidSchema:r.lastValidSchema, steps:r.migrations.map(m => ({ status:m.status,before:m.schemaBefore,after:m.schemaAfter,diff:m.diff })), diagnosticCodes:r.diagnostics.map(d => d.code) });
     expect(view(project('2026_10_02_000000_drop_columns.php'))).toEqual(JSON.parse(read('success.golden.json')));
-    expect(view(project('2026_10_02_000000_bad_columns.php'))).toEqual(JSON.parse(read('blocked.golden.json')));
+    // Hand-derived (R12): `a` is dropped, `missing` is skipped, the later file still applies.
+    const partial = project('2026_10_02_000000_bad_columns.php');
+    expect(partial.migrations.map(m => m.status)).toEqual(['applied','inferred','applied']);
+    expect(partial.diagnostics.map(d => d.code)).toEqual(['SCHEMA_REPLAY_SKIPPED']);
+    expect(Object.keys(partial.finalSchema!.tables.users.columns)).toEqual(['b','keep','later']);
+    expect(partial.uncertainTables).toEqual(['users']);
   });
 });

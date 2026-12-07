@@ -27,10 +27,11 @@ describe('explicit UUID morph helpers',()=>{
     expect(r.finalSchema!.tables.tags.columns.n_id).toMatchObject({type:'bigInteger',unsigned:true,nullable:false});
     expect(r.finalSchema!.tables.tags.columns.u_id).toEqual({name:'u_id',type:'uuid',nullable:true});expect(r.finalSchema!.tables.tags.foreignKeys).toEqual({});
   });
-  it('rolls back a UUID second-column collision and blocks subsequent snapshots',()=>{
+  it('skips a UUID second-column collision only and keeps replaying (R12)',()=>{
     const r=analyzeProject([file(1,"$t->uuid('taggable_id');",'create'),file(2,"$t->uuidMorphs('taggable');"),file(3,"$t->string('later');")]);
-    expect(r.migrations.map(m=>m.status)).toEqual(['applied','failed','blocked']);expect(r.finalSchema).toBeNull();expect(Object.keys(r.lastValidSchema.tables.tags.columns)).toEqual(['taggable_id']);
-    expect(r.diagnostics[0]).toMatchObject({operationIndex:1});expect(r.migrations[2].schemaBefore).toBeNull();
+    expect(r.migrations.map(m=>m.status)).toEqual(['applied','inferred','applied']);
+    expect(r.diagnostics).toMatchObject([{code:'SCHEMA_REPLAY_SKIPPED',operationIndex:1}]);
+    expect(Object.keys(r.finalSchema!.tables.tags.columns)).toEqual(['taggable_id','taggable_type','later']);
   });
   it('isolates UUID snapshots, index arrays and diff payloads',()=>{
     const r=analyzeProject([file(1,"$t->string('keep');",'create'),file(2,"$t->uuidMorphs('__proto__','constructor');")]);expect(r.complete).toBe(true);
@@ -38,10 +39,16 @@ describe('explicit UUID morph helpers',()=>{
     expect(r.finalSchema!.tables.tags.columns.__proto___id.type).toBe('uuid');expect(r.finalSchema!.tables.tags.indexes[key].columns).toEqual(['__proto___type','__proto___id']);
     expect(r.migrations[1].diff!.changes.find(c=>c.kind==='columnAdded'&&c.column==='__proto___id')).toMatchObject({after:{type:'uuid'}});
   });
-  it('matches independently authored UUID multi-file success/blocked goldens',()=>{
+  it('matches the independently authored UUID success golden; a conflicting file replays partially',()=>{
     const root=new URL('./fixtures/uuid-morphs/',import.meta.url),read=(n:string)=>readFileSync(new URL(n,root),'utf8');
     const run=(middle:string)=>analyzeProject(['2026_10_03_000000_later.php',middle,'2026_10_01_000000_create.php'].map(filename=>({filename,source:read(filename)})));
     const view=(r:ReturnType<typeof analyzeProject>)=>({complete:r.complete,appliedCount:r.appliedCount,steps:r.migrations.map(m=>({status:m.status,before:m.schemaBefore,after:m.schemaAfter,diff:m.diff})),finalSchema:r.finalSchema,lastValidSchema:r.lastValidSchema,diagnosticCodes:r.diagnostics.map(d=>d.code)});
-    expect(view(run('2026_10_02_000000_add.php'))).toEqual(JSON.parse(read('success.golden.json')));expect(view(run('2026_10_02_000000_bad.php'))).toEqual(JSON.parse(read('blocked.golden.json')));
+    expect(view(run('2026_10_02_000000_add.php'))).toEqual(JSON.parse(read('success.golden.json')));
+    // Hand-derived (R12): the UUID pair and its index are added, dropColumn('missing') is skipped.
+    const partial=run('2026_10_02_000000_bad.php');
+    expect(partial.migrations.map(m=>m.status)).toEqual(['applied','inferred','applied']);
+    expect(partial.diagnostics.map(d=>[d.code,d.operationIndex])).toEqual([['SCHEMA_REPLAY_SKIPPED',3]]);
+    expect(partial.finalSchema!.tables.tags.columns.taggable_id).toMatchObject({type:'uuid',nullable:false});
+    expect(Object.keys(partial.finalSchema!.tables.tags.columns)).toEqual(['keep','taggable_type','taggable_id','later']);
   });
 });

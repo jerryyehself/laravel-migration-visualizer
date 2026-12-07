@@ -45,7 +45,7 @@ describe('normalization', () => {
   it.each([
     "$t->string('email')->fullText();", "$t->foreignIdFor(User::class)->constrained();",
     "$t->string($column);", "$t->string('name')->default(env('NAME'));",
-    "if (true) { $t->id(); }", "$other->id();", "$t->string('x')->change();",
+    "$other->id();", "$t->string('x')->change();",
     "$t->id(null);", "$t->integer('x')->default(010);", "$t->integer('x')->default(9007199254740993);", "$t->decimal('x', 2, 8);", "$t->integer('x', true);", "$t->id()->nullable(null);",
   ])('reports unsupported or invalid statements atomically: %s', body => {
     const result = analyze(body);
@@ -53,10 +53,30 @@ describe('normalization', () => {
     expect(result.operations).toHaveLength(1);
     expect(result.diagnostics[0].code).toBe('UNSUPPORTED_BLUEPRINT');
   });
-  it.each(["if (true) { Schema::create('x', function($t) { $t->id(); }); }", "Schema::create($name, function($t) {});", "Schema::connection('sqlite')->create('x', function($t) {});"] )('never guesses dynamic schema: %s', body => {
+  it.each(["Schema::create($name, function($t) {});", "Schema::connection('sqlite')->create('x', function($t) {});"] )('never guesses dynamic schema: %s', body => {
     const result = analyzeMigration(wrap(body));
     expect(result.complete).toBe(false);
+    expect(result.status).toBe('inferred');
     expect(result.operations).toEqual([]);
+  });
+  it('ignores an outer wrapper and applies the Schema calls inside it as an inference (R12)', () => {
+    const result = analyzeMigration(wrap("if ($x) { Schema::create('x', function($t) { $t->id(); }); } else { foreach ($y as $z) { Schema::drop('y'); } }"));
+    expect(result.status).toBe('inferred');
+    expect(result.operations.map(o => [o.kind, o.table, o.inferred])).toEqual([['createTable', 'x', true], ['addColumn', 'x', true], ['dropTable', 'y', true]]);
+    expect(result.diagnostics).toMatchObject([{ code: 'UNSUPPORTED_STATEMENT', reason: 'statement:control-flow', level: 'inferred', source: { line: 1 } }]);
+    expect(result.diagnostics[0].message).toContain('2 Schema call(s)');
+  });
+  it('ignores Blueprint control flow and applies the statements inside it as an inference (R12)', () => {
+    const result = analyze("$t->id(); if ($x) { $t->string('a'); } else { $t->string('b')->nullable(); }");
+    expect(result.operations.map(o => [o.kind, o.kind === 'addColumn' ? o.column.name : o.table, o.inferred])).toEqual([
+      ['createTable', 'users', undefined], ['addColumn', 'id', undefined], ['addColumn', 'a', true], ['addColumn', 'b', true],
+    ]);
+    expect(result.diagnostics).toMatchObject([{ code: 'UNSUPPORTED_BLUEPRINT', reason: 'blueprint:control-flow', level: 'inferred', table: 'users' }]);
+  });
+  it('only parse errors and a missing migration class are fatal', () => {
+    expect(analyzeMigration('<?php return new class {')).toMatchObject({ status: 'failed', diagnostics: [{ level: 'fatal' }] });
+    expect(analyzeMigration('<?php echo 1;')).toMatchObject({ status: 'failed', diagnostics: [{ level: 'fatal' }] });
+    expect(analyze('$t->string($dynamic);')).toMatchObject({ status: 'inferred', diagnostics: [{ level: 'inferred', table: 'users' }] });
   });
   it('respects imports shadowing Schema', () => {
     const result = analyzeMigration(blueprint('$t->id();').replace('<?php', '<?php use App\\Schema;'));

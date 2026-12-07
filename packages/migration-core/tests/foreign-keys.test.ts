@@ -184,13 +184,17 @@ describe('foreign key project goldens', () => {
     result.migrations[2].schemaAfter!.tables.posts.foreignKeys.posts_author_fk.columns.push('other');
     expect(result.migrations[1].schemaAfter).toEqual(original);
   });
-  it('rolls back cross-table updates in the failing file and blocks later snapshots', () => {
+  it('keeps cross-table updates, skips the protected drop and keeps replaying (R12, hand-derived)', () => {
     const files=[fixture(names[3]),fixture('2026_03_03_000000_invalid_drop.php'),fixture(names[1]),fixture(names[0])];
-    expect(summary(files)).toEqual(JSON.parse(read('blocked.golden.json')));
     const result=analyzeProject(files);
-    expect(result.migrations[2].diagnostics[0].source).toEqual(result.migrations[2].analysis.operations[2].source);
-    expect(result.lastValidSchema.tables.users.columns.id).toBeDefined();
-    expect(result.lastValidSchema.tables.posts.columns.temp).toBeUndefined();
-    expect(result.migrations[3].analysis.complete).toBe(true);
+    // invalid_drop: the rename and `temp` apply; dropping user_id is skipped (it holds a key).
+    // remove_key: posts_author_fk and author_id never existed, both are skipped.
+    expect(result.migrations.map(m=>m.status)).toEqual(['applied','applied','inferred','inferred']);
+    expect(result.migrations[2].diagnostics).toMatchObject([{code:'SCHEMA_REPLAY_SKIPPED',table:'posts',operationIndex:2,source:result.migrations[2].analysis.operations[2].source}]);
+    expect(result.migrations[3].diagnostics.map(d=>[d.code,d.operationIndex])).toEqual([['SCHEMA_REPLAY_SKIPPED',0],['SCHEMA_REPLAY_SKIPPED',1]]);
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['user_key']);
+    expect(Object.keys(result.finalSchema!.tables.posts.columns)).toEqual(['id','user_id','temp']);
+    expect(result.finalSchema!.tables.posts.foreignKeys.posts_user_id_foreign).toMatchObject({columns:['user_id'],referencedTable:'users',referencedColumns:['user_key']});
+    expect(result.uncertainTables).toEqual(['posts']);
   });
 });

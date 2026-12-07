@@ -54,5 +54,6 @@
     }
   ],
   "diagnostics": [],
-  "complete": true
+  "complete": true,
+  "status": "complete"
 }

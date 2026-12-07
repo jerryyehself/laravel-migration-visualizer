@@ -61,23 +61,16 @@ describe('explicit ordinary index rename', () => {
       expect(failure).toMatchObject({ operationIndex: 0, source: op.source });
     }
   });
-  it('keeps unknown rename atomic and blocks later snapshots', () => {
+  it('skips an unknown rename only and keeps replaying (R12)', () => {
     const result = analyzeProject([
       file(1, "$t->string('a')->index('old');", 'create'),
       file(2, "$t->renameIndex('old','partial'); $t->renameIndex('missing','new');"),
       file(3, "$t->string('later');"),
     ]);
-    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'failed', 'blocked']);
-    expect(result.finalSchema).toBeNull();
-    expect(Object.keys(result.lastValidSchema.tables.users.indexes)).toEqual(['old']);
-    expect(result.migrations[1].schemaBefore).toEqual(result.lastValidSchema);
-    expect(result.migrations[1].schemaAfter).toBeNull();
-    expect(result.migrations[1].diff).toBeNull();
-    expect(result.migrations[2].schemaBefore).toBeNull();
-    expect(result.migrations[2].schemaAfter).toBeNull();
-    expect(result.migrations[2].diff).toBeNull();
-    expect(result.diagnostics.map(d => d.code)).toEqual(['SCHEMA_REPLAY_ERROR', 'SCHEMA_BLOCKED']);
-    expect(result.diagnostics[0]).toMatchObject({ phase: 'replay', operationIndex: 1, source: { file: file(2, '').filename } });
+    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'applied']);
+    expect(Object.keys(result.finalSchema!.tables.users.indexes)).toEqual(['partial']);
+    expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['a', 'later']);
+    expect(result.diagnostics).toMatchObject([{ phase: 'replay', code: 'SCHEMA_REPLAY_SKIPPED', operationIndex: 1, source: { file: file(2, '').filename } }]);
   });
   it('supports rename followed by a drop under the new name', () => {
     const result = analyzeProject([file(2, "$t->renameIndex('old','new'); $t->dropUnique('new');")], { initialSchema: initial('unique') });
@@ -119,13 +112,17 @@ describe('explicit ordinary index rename', () => {
     if (added?.kind === 'indexAdded') added.after.columns[0] = 'diff';
     expect(result.finalSchema!.tables.users.indexes.new.columns).toEqual(['b','a']);
   });
-  it('matches independently authored cross-file success and blocked goldens', () => {
+  it('matches the independently authored cross-file success golden; a conflicting file replays partially', () => {
     const root = new URL('./fixtures/rename-index/', import.meta.url);
     const read = (name: string) => readFileSync(new URL(name, root), 'utf8');
     const first = '2026_09_01_000000_create_users.php', second = '2026_09_02_000000_rename_users.php', bad = '2026_09_02_000000_bad_users.php', third = '2026_09_03_000000_drop_users_index.php';
     const project = (names: string[]) => analyzeProject([...names].reverse().map(filename => ({ filename, source: read(filename) })));
     const view = (r: ReturnType<typeof analyzeProject>) => ({ complete: r.complete, appliedCount: r.appliedCount, finalSchema: r.finalSchema, lastValidSchema: r.lastValidSchema, steps: r.migrations.map(m => ({ status: m.status, before: m.schemaBefore, after: m.schemaAfter, diff: m.diff })), diagnosticCodes: r.diagnostics.map(d => d.code) });
     expect(view(project([first, second, third]))).toEqual(JSON.parse(read('success.golden.json')));
-    expect(view(project([first, bad, third]))).toEqual(JSON.parse(read('blocked.golden.json')));
+    // Hand-derived (R12): old→partial applies, missing→new is skipped, then dropUnique('new') is skipped.
+    const partial = project([first, bad, third]);
+    expect(partial.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'inferred']);
+    expect(partial.diagnostics.map(d => [d.code, d.operationIndex])).toEqual([['SCHEMA_REPLAY_SKIPPED', 1], ['SCHEMA_REPLAY_SKIPPED', 0]]);
+    expect(partial.finalSchema!.tables.users.indexes).toEqual({ partial: { name: 'partial', type: 'unique', columns: ['b', 'a'] } });
   });
 });

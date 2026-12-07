@@ -40,7 +40,11 @@ export type AtomicOperation = ({ kind: 'createTable'; table: string }
   | { kind: 'renameIndex'; table: string; from: string; to: string }
   | { kind: 'dropIndex'; table: string; name: string | null; indexType: IndexType }
   | { kind: 'addForeignKey'; table: string; foreignKey: ForeignKey }
-  | { kind: 'dropForeignKey'; table: string; name: string }) & { source: SourceLocation };
+  | { kind: 'dropForeignKey'; table: string; name: string }) & {
+  source: SourceLocation;
+  /** Set when the operation was extracted from code the analyzer ignored (R12); the result is an inference. */
+  inferred?: true;
+};
 export interface Diagnostic {
   code: string;
   /**
@@ -51,6 +55,26 @@ export interface Diagnostic {
   reason?: string;
   message: string;
   source: SourceLocation;
+  /**
+   * `fatal`: the file could not be analyzed at all. `inferred`: something was ignored and the
+   * result is an inference for a person to judge. Always set since core 0.18.0 (R12).
+   */
+  level?: DiagnosticLevel;
+  /** The table the diagnostic concerns, when it is known statically. */
+  table?: string;
 }
-export interface AnalysisResult { operations: AtomicOperation[]; diagnostics: Diagnostic[]; complete: boolean }
+export type DiagnosticLevel = 'fatal' | 'inferred';
+/**
+ * `complete`: everything was understood. `inferred`: identifiable Schema syntax was kept and the
+ * rest ignored. `failed`: nothing usable (parse error or no single migration class).
+ */
+export type AnalysisStatus = 'complete' | 'inferred' | 'failed';
+export interface AnalysisResult {
+  operations: AtomicOperation[];
+  diagnostics: Diagnostic[];
+  /** True only when there are no diagnostics at all. */
+  complete: boolean;
+  /** Always set since core 0.18.0. */
+  status?: AnalysisStatus;
+}
 export interface SchemaState { tables: Record<string, { name: string; columns: Record<string, Column>; indexes: Record<string, SchemaIndex>; foreignKeys: Record<string, ForeignKey> }> }

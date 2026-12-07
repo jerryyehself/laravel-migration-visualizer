@@ -71,3 +71,15 @@ export function indexColumns(value: Argument | undefined): string[] {
 export function explicitName(value: Argument | undefined): string | undefined {
   return value === undefined || value === null ? undefined : text(value);
 }
+
+/** Every node nested in `node`, depth first, without descending into nodes `stop` accepts. */
+export function* nested(node: Node, stop: (node: Node) => boolean): Generator<Node> {
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'loc' || key === 'leadingComments' || key === 'trailingComments') continue;
+    for (const child of Array.isArray(value) ? value : [value]) {
+      if (!child || typeof child !== 'object' || typeof child.kind !== 'string') continue;
+      if (stop(child)) yield child;
+      else yield* nested(child, stop);
+    }
+  }
+}
