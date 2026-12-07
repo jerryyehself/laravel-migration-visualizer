@@ -1,12 +1,13 @@
 import { readdirSync,readFileSync } from 'node:fs';
 import { describe,expect,it } from 'vitest';
 import { analyzeProject,type MigrationFile } from '../src/index.js';
-const root=new URL('./fixtures/commerce/',import.meta.url);
+// PHP inputs live in samples/ (shared with the web app); the golden stays with the tests.
+const root=new URL('../../../samples/commerce/',import.meta.url);
 const files=()=>readdirSync(root).filter(n=>n.endsWith('.php')).map(filename=>({filename,source:readFileSync(new URL(filename,root),'utf8')}));
 describe('v1 authored commerce acceptance',()=>{
   it('replays twelve reversed migrations into the independently authored schema',()=>{
     const r=analyzeProject(files().reverse());expect(r.complete).toBe(true);expect(r.appliedCount).toBe(12);expect(r.diagnostics).toEqual([]);
-    expect(r.finalSchema).toEqual(JSON.parse(readFileSync(new URL('final.golden.json',root),'utf8')));
+    expect(r.finalSchema).toEqual(JSON.parse(readFileSync(new URL('./fixtures/commerce/final.golden.json',import.meta.url),'utf8')));
     for(let i=1;i<r.migrations.length;i++)expect(r.migrations[i].schemaBefore).toEqual(r.migrations[i-1].schemaAfter);
   });
   it('retains all earlier state when migration ten fails after removing a morph pair',()=>{

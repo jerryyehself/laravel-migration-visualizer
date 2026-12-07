@@ -1,0 +1,422 @@
+[
+  {
+    "pattern": "control-flow: foreach",
+    "statements": 79
+  },
+  {
+    "pattern": "control-flow: if (!Schema::hasTable())",
+    "statements": 69
+  },
+  {
+    "pattern": "db: DB::table(…)->update()",
+    "statements": 65
+  },
+  {
+    "pattern": "control-flow: if (!Schema::hasColumn())",
+    "statements": 38
+  },
+  {
+    "pattern": "control-flow: try",
+    "statements": 29
+  },
+  {
+    "pattern": "assignment: = array",
+    "statements": 25
+  },
+  {
+    "pattern": "assignment: = ->get()",
+    "statements": 24
+  },
+  {
+    "pattern": "db: DB::statement(…)",
+    "statements": 21
+  },
+  {
+    "pattern": "db: DB::table(…)->each()",
+    "statements": 19
+  },
+  {
+    "pattern": "db: DB::table(…)->delete()",
+    "statements": 15
+  },
+  {
+    "pattern": "db: DB::table(…)->insert()",
+    "statements": 15
+  },
+  {
+    "pattern": "assignment: = ->insertGetId()",
+    "statements": 13
+  },
+  {
+    "pattern": "assignment: = config()",
+    "statements": 9
+  },
+  {
+    "pattern": "control-flow: if (Schema::hasColumn())",
+    "statements": 9
+  },
+  {
+    "pattern": "db: DB::table(…)->insertUsing()",
+    "statements": 9
+  },
+  {
+    "pattern": "assignment: = propertylookup",
+    "statements": 8
+  },
+  {
+    "pattern": "control-flow: if (Schema::hasTable())",
+    "statements": 8
+  },
+  {
+    "pattern": "assignment: = string",
+    "statements": 7
+  },
+  {
+    "pattern": "assignment: = ->first()",
+    "statements": 6
+  },
+  {
+    "pattern": "control-flow: if (!variable)",
+    "statements": 6
+  },
+  {
+    "pattern": "db: DB::table(…)->chunkById()",
+    "statements": 6
+  },
+  {
+    "pattern": "assignment: = ->all()",
+    "statements": 5
+  },
+  {
+    "pattern": "control-flow: if (DB::getDriverName() !== …)",
+    "statements": 5
+  },
+  {
+    "pattern": "control-flow: if (Schema::hasIndex())",
+    "statements": 5
+  },
+  {
+    "pattern": "db: DB::update(…)",
+    "statements": 5
+  },
+  {
+    "pattern": "assignment: = ->pluck()",
+    "statements": 4
+  },
+  {
+    "pattern": "assignment: = DB::getTablePrefix()",
+    "statements": 4
+  },
+  {
+    "pattern": "control-flow: if (DB::getDriverName() === …)",
+    "statements": 4
+  },
+  {
+    "pattern": "assignment: = closure",
+    "statements": 3
+  },
+  {
+    "pattern": "assignment: = retif",
+    "statements": 3
+  },
+  {
+    "pattern": "control-flow: if (->count() > …)",
+    "statements": 3
+  },
+  {
+    "pattern": "control-flow: if (variable)",
+    "statements": 3
+  },
+  {
+    "pattern": "db: DB::dropForeignKeyIfExists(…)",
+    "statements": 3
+  },
+  {
+    "pattern": "db: DB::table(…)->chunk()",
+    "statements": 3
+  },
+  {
+    "pattern": "assignment: = ->groupBy()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = ->select()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = ->toArray()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = ->value()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = \\Option::get()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = array_diff()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = array_values()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = arrowfunc",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = Artisan::output()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = DB::getTablePrefix() . …",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = new",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = number",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = offsetlookup ?? …",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = Schema::connection()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = Setting::first()",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = storage_path()",
+    "statements": 2
+  },
+  {
+    "pattern": "control-flow: do",
+    "statements": 2
+  },
+  {
+    "pattern": "control-flow: if (->count() === …)",
+    "statements": 2
+  },
+  {
+    "pattern": "control-flow: if (assign)",
+    "statements": 2
+  },
+  {
+    "pattern": "control-flow: if (DB::getDriverName() === … || …)",
+    "statements": 2
+  },
+  {
+    "pattern": "control-flow: if (version_compare())",
+    "statements": 2
+  },
+  {
+    "pattern": "db: DB::table(…)->eachById()",
+    "statements": 2
+  },
+  {
+    "pattern": "db: DB::table(…)->truncate()",
+    "statements": 2
+  },
+  {
+    "pattern": "db: DB::unprepared(…)",
+    "statements": 2
+  },
+  {
+    "pattern": "assignment: = ->delete()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = ->getPdo()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = ->union()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = ->where()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = Accessory::get()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = app()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = boolean",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = cast",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = config() ?? …",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = DB::getDriverName()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = DB::selectOne()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = explode()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = Lab::tryFrom()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = now()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = propertylookup ?? …",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = Setting::getSettings()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = Storage::allFiles()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = string . …",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = strtolower()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = UserPreferences::encryptedKeys()",
+    "statements": 1
+  },
+  {
+    "pattern": "assignment: = variable . …",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (->isNotEmpty())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (->save())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!->exists())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!->save())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!App::isLocal())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!assign)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!empty)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!in_array() || …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!Schema::hasColumn() && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (!variable || … || …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (config() && … && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (config() == …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (count() > …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (env())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (in_array())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (License::isCommunity())",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (Schema::hasColumn() && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (Schema::hasTable() && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (variable !== …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (variable && … && … && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (variable && …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (variable === … || …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: if (variable === …)",
+    "statements": 1
+  },
+  {
+    "pattern": "control-flow: while",
+    "statements": 1
+  },
+  {
+    "pattern": "db: DB::beginTransaction(…)",
+    "statements": 1
+  },
+  {
+    "pattern": "db: DB::commit(…)",
+    "statements": 1
+  }
+]

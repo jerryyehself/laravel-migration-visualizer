@@ -7,7 +7,7 @@ import { schemaSnapshotChoices } from '../src/schema-snapshots';
 import { schemaGraph } from '../src/schema-graph';
 import { createDrafts, updateDraft, restoreDraft } from '../src/migration-drafts';
 
-const corpus = new URL('../../../packages/migration-core/tests/fixtures/commerce/', import.meta.url);
+const corpus = new URL('../../../samples/commerce/', import.meta.url);
 async function imported() {
   return readMigrationFiles(readdirSync(corpus).filter(name => name.endsWith('.php')).reverse().map(name => ({
     name, arrayBuffer: async () => new TextEncoder().encode(readFileSync(new URL(name, corpus), 'utf8')).buffer as ArrayBuffer,
@@ -16,7 +16,7 @@ async function imported() {
 describe('project acceptance across web IO and core', () => {
   it('imports 12 files, selects authoritative snapshots and exports the independent final golden', async () => {
     const result = analyzeProject(await imported());
-    const golden = JSON.parse(readFileSync(new URL('final.golden.json', corpus), 'utf8'));
+    const golden = JSON.parse(readFileSync(new URL('../../../packages/migration-core/tests/fixtures/commerce/final.golden.json', import.meta.url), 'utf8'));
     expect(result.complete).toBe(true);
     expect(JSON.parse(prepareProjectExport(result, 'finalSchema').contents)).toEqual(golden);
     const final = schemaSnapshotChoices(result)[0];

@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright, expect
 checks=[]
 base=os.environ.get('LMV_TEST_URL','http://127.0.0.1:5202')
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('LMV_CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':1440,'height':1100})
  errors=[]
  page.on('console',lambda msg:errors.append(msg.text) if msg.type in ['error','warning'] else None)
@@ -105,7 +105,7 @@ with sync_playwright() as p:
  expect(page.locator('.workspace-center')).to_contain_text('已知的空白 schema')
  record('known-empty final is distinct from unknown')
  # Real upload replaces demonstration; original file is never edited.
- path=Path('packages/migration-core/tests/fixtures/project/2026_01_01_000000_create_users.php')
+ path=Path('samples/project/2026_01_01_000000_create_users.php')
  raw=path.read_bytes();digest=hashlib.sha256(raw).hexdigest()
  page.locator('#migration-files').set_input_files(str(path.resolve()))
  expect(page.locator('.reading-workspace')).to_have_count(0)

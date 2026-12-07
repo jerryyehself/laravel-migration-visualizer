@@ -151,6 +151,7 @@
         "diagnostics": [
           {
             "code": "UNSUPPORTED_BLUEPRINT",
+            "reason": "modifier:fullText",
             "message": "Unsupported column modifier: fullText",
             "source": {
               "file": "2026_01_02_000000_unsupported.php",
@@ -199,6 +200,7 @@
       "diagnostics": [
         {
           "code": "UNSUPPORTED_BLUEPRINT",
+          "reason": "modifier:fullText",
           "message": "Unsupported column modifier: fullText",
           "source": {
             "file": "2026_01_02_000000_unsupported.php",
@@ -276,6 +278,7 @@
   "diagnostics": [
     {
       "code": "UNSUPPORTED_BLUEPRINT",
+      "reason": "modifier:fullText",
       "message": "Unsupported column modifier: fullText",
       "source": {
         "file": "2026_01_02_000000_unsupported.php",

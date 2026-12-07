@@ -12,7 +12,7 @@ def save(): (out/'integration.json').write_text(json.dumps(report,ensure_ascii=F
 def record(id,expected,observed,screenshots=[]):
  report['tasks'].append({'id':id,'expected':expected,'observed':observed,'screenshots':screenshots});save();print(id,flush=True)
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('LMV_CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':1440,'height':1100})
  page.on('console',lambda m:report['consoleErrors'].append(m.text) if m.type in ['error','warning'] else None)
  page.on('pageerror',lambda e:report['consoleErrors'].append(str(e)))

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { analyzeProject } from '@lmv/migration-core';
-const root = new URL('../packages/migration-core/tests/fixtures/laravel-12/', import.meta.url);
+const root = new URL('../samples/laravel-12/', import.meta.url);
 const read = name => readFileSync(new URL(name, root), 'utf8');
 const provenance = JSON.parse(read('provenance.json'));
 const result = analyzeProject(provenance.files.map(({ filename }) => ({ filename, source: read(filename) })).reverse());

@@ -81,7 +81,7 @@ AtomicOperation 說明「做了什麼」；SchemaDiff 說明「最後差在哪�
 
 ## 七、如何驗證這一階段
 
-先執行 `npm test`，再看 `tests/fixtures/project/`：
+先執行 `npm test`，再看 `samples/project/`（PHP 輸入）與 `packages/migration-core/tests/fixtures/project/`（golden）：
 
 - success.golden.json：三份故意以亂序傳入的 migration，核對排序、全部 operations、每份快照、diff 和 finalSchema。
 - blocked.golden.json：中間遇到不支援的 API（原為 unique，Milestone 4 起改成 fullText），核對成功前綴、部分 operations 未套用、後續 null 快照與診斷。

@@ -1,9 +1,5 @@
 # GitHub 里程碑與交付紀錄
 
-## R8 核准工作，GitHub records 尚待建立（2026-10-11）
-
-[R8 修訂 1](proposals/R8-reading-corrections.zh-TW.md) approved、尚未實作。使用者要求建立 milestone／六張 issues 並交代修正；[全文與接手步驟](proposals/R8-work-items/README.md) 已保存。研究端 API Forbidden，實際 milestone／issue／PR 尚未建立，不標 M43 或編造編號；具 API 權限的實作 session 先查重建立、回填真正 URLs，再按 R8.1～R8.6 交付。文件保存不代表功能完成。下列歷史已交付紀錄保持。
-
 Milestone 1～3 的 GitHub 紀錄為事後補登，實作日期與驗證以各 commit / 文件為準。前三階段直接提交 main，沒有歷史 PR；完成 issues 連結原 commit，不重新合併既有變更。
 
 | 階段 | GitHub Milestone | 工作項目 | 交付 |
@@ -182,40 +178,10 @@ issue #134／milestone 41 closed。PR #136 merge d159cbe1dbcba347858eab266109abb
 
 issue #135／milestone 42。R7.1～R7.3 全部 done。雲端 verify 670 tests／15 步／12 demos，16 項工作區 Chromium 任務與九項來源返回回歸通過；教學 milestone-42.zh-TW.md。PR #137 merge 96f13b0c2f8fba1389f5f5e915bcec346229747b；head 4080690468227623340747561111791695123890／validate run 38040663529 success。issue #135／milestone 42 closed。
 
-## R8 milestone #43（open）
+## M43：R8 結構與 migration 變化閱讀修正
 
-已查重建立 issues #139～144；只開工 #139／R8.1。產品 head d849b4e8a0ea79e65b8d459a975476b57fe75538，673 tests／12 demos、39 項／組 browser checks 通過。分支 feat/r8-1-main-flow ready for review，未合併；R8.2～6 未開工，獨立驗收待協調端安排，CI／PR 以實際回報為準。
+milestone #43，issues #139～144；六個串接 PR 依序以 merge commit 合併：#145 5d562eb、#146 46727fc、#147 93a6986、#148 980c1fe、#149 7df1a5c、#150 fe5d51b（2026-12-07，使用者指示）。各 PR head CI 均 success；合併後 main 內容與 #150 head 相同。開發端自測：713 tests（540 core／173 web）、12 demos、10 項整合任務與 90 項／組 browser 回歸；原定由協調端安排的獨立驗收未執行。各批教學與證據見 docs/r8-*.zh-TW.md、docs/acceptance/r8-*-evidence/。
 
-可審查 PR：[R8.1 #145](https://github.com/jerryyehself/laravel-migration-visualizer/pull/145)，head／CI 以 GitHub 當前紀錄為準；本輪不合併，獨立複驗待協調端安排。
+## M44：R9 收斂前整理與覆蓋率量測
 
-## COORD-20261011-08：R8.2 交付停點
-
-只接續 #140／R8.2，輸入 f9b42c8c220841d40978db48969feaba8c52dc43，產品 444fc9c99f7acf99f2824730ee32c0ca3e56b08d；684 tests／12 demos／15 verify 步驟及 12+14+16+9 browser 自測通過。R8.1 #145 保持固定 head／OPEN，獨立驗收仍 pending；R8.2 ready for review，stacked PR 待前批驗收／合併，不合併 main、不開始 R8.3～6。milestone #43／所有工作項目保持未完成。教學與可攜 manifest 見 docs/r8-2-change-summary.zh-TW.md、docs/acceptance/r8-2-evidence/manifest.json。
-
-可審查 stacked PR：[R8.2 #146](https://github.com/jerryyehself/laravel-migration-visualizer/pull/146)，base feat/r8-1-main-flow，head feat/r8-2-change-summary。current head／CI 以 GitHub 紀錄為準，依賴 #145 未合併，獨立驗收 pending。
-
-## COORD-20261011-11：R8.3 交付停點
-
-協調端按既有使用者核准（R8修訂1@5eec414）只派 #141／R8.3。輸入3e8ee581eee16a80940c7490b491001dc2bd25eb，產品763f71d5089e45781e34ba30e55028916b065a15；698 tests、12 demos、15 verify步驟、12+12+14+16+9 browser自測通過。R8.1 #145／R8.2 #146 固定 head 不改，三批独立驗收均 pending。R8.3 in_progress／ready for review，milestone #43 open，R8.4～6未開工，不合併 main、不automerge。教學 docs/r8-3-related-changes.zh-TW.md，可攜證據 docs/acceptance/r8-3-evidence/manifest.json。規劃8c326339ff5b7656b7e73a3842029a6dfbc24eae只參考，不混產品base。
-
-可審查 stacked PR：[R8.3 #147](https://github.com/jerryyehself/laravel-migration-visualizer/pull/147)，base feat/r8-2-change-summary，head feat/r8-3-related-changes。current head／CI以GitHub紀錄為準；獨立驗收pending，沒有合併依賴或啟動automerge。
-
-## COORD-20261011-14：R8.4交付停點
-
-協調端按原人類核准（R8修訂1@5eec414）只派#142／R8.4。輸入8ed11ea960c7e0a046b72e3c78011c4cb744896b，產品c32b52260b6057b2b0f49d223e1c9f68b397f7c8；706tests／12demos／15verifycommands、14+12+12+14+16+9browser自測通過。R8.4父層保literal/query/view與集中側別搜尋，更新R7切步重設view舊限制；core/JSON不改。#145～147固定heads不改、R8.1～4独立驗收pending，#142 ready for review但OPEN／milestone43 OPEN，R8.5～6未開始。規劃8ea8ece98073542eaafc4b6d19f5e7ce639f074c只参考不混base。教學docs/r8-4-reading-context.zh-TW.md，證據docs/acceptance/r8-4-evidence/manifest.json。
-
-可審查stacked PR：[R8.4 #148](https://github.com/jerryyehself/laravel-migration-visualizer/pull/148)，base feat/r8-3-related-changes，head feat/r8-4-reading-context。current head／CI以GitHub紀錄為準；獨立驗收pending、未合併、沒有automerge。
-
-## COORD-20261011-17：R8.5 交付停點
-
-協調端按原人類核准（R8修訂1@5eec41476ef22b85d3165d3be3f681f1a20c8f9d）只派 #143／R8.5。固定輸入2dd3a9a348df5225f4cbf157d3c76ff5ef539622，產品ce16e471573cbf0762ad13293f715eefb61b28f7；713 tests（540core／173web）、15 verify命令／12demos與13+14+12+12+14+16+9＝90項／組browser自測通過。明細中文屬性優先、單一完整分析來源與未來時點標示、集中進階DTO／表格／診斷與兩JSON入口；core／公開JSON／golden／依賴／workflow無差異。#145～148固定驗收heads不改，COORD16及各批獨立驗收pending／offline阻礙沒有解除，不能用自測或協調核對當驗收。#143 in_progress／ready for review但OPEN，整R8與milestone43 OPEN，R8.6未開始。不合併、不automerge、不部署／release／下載落盤。規劃d2e3aaa2f761752842cdb4856afc2af0e47ba435只參考不混產品base。教學docs/r8-5-details-and-tools.zh-TW.md，12份可攜證據SHA256見docs/acceptance/r8-5-evidence/manifest.json。
-
-可審查 stacked PR：[R8.5 #149](https://github.com/jerryyehself/laravel-migration-visualizer/pull/149)，base feat/r8-4-reading-context，head feat/r8-5-details-and-tools；證據／教學commit 59f6de87c65df65f65820dc6979fb43d9d99e780。current head CI以GitHub當前紀錄為準；独立驗收pending，不合併／automerge。
-
-## COORD-20261011-20：R8.6 整合自測／交付準備停點
-
-協調端按R8修訂1@5eec41476ef22b85d3165d3be3f681f1a20c8f9d既有人類核准派工，僅 #144／R8.6準備。固定輸入／本輪實際verify与browser基準9010b873cd2bfbf5647406c41935a8dfa718a5f0、clean=true；程式最後改動仍ce16e471573cbf0762ad13293f715eefb61b28f7，沒有本輪產品修正或空產品commit。713tests（540core／173web）、15verify命令／12demos通過；真Chromium十項原矩陣整合任務另加90項／組前批回歸通過、console空。原112份PHP hashes MATCH，Laravel.io2/1/6／BookStack0/1/102、final未知边界不變。首次runner還原locator錯誤及九項部分結果保存，修正後全跑十項，不放寬斷言。教學／整合報告docs/r8-6-integration-preparation.zh-TW.md，16份可攜證據docs/acceptance/r8-6-evidence/manifest.json。
-
-新分支feat/r8-6-integration-preparation，stacked base feat/r8-5-details-and-tools；#145～149固定驗收heads／OPEN狀態不改。规划835cb1e544520ff7b69ea1c20f03bf0ccf8fe66b只參考不混base。獨立隊列03/06/10/13/16/19與未来R8.6仍pending，offline是協調端回報的驗收環境阻礙；開發自測／CI／協調核對不能代獨立報告。#144 in_progress／ready for review但OPEN、R8整批／milestone43 OPEN未done。剩餘独立報告／必要複驗與依授權安排整合／所有必要merge／交付證據由協調回收再派工；本輪不合併、不automerge、不關issuesmilestone、不部署release或下載落盤，不開始新draft。
-
-可審查stacked PR：[R8.6整合準備 #150](https://github.com/jerryyehself/laravel-migration-visualizer/pull/150)，base feat/r8-5-details-and-tools，head feat/r8-6-integration-preparation；runner／教學／證據commit ff1d8a5b973a4df8c58b3931ff7d229e53a57202。最後產品改動ce16e471573cbf0762ad13293f715eefb61b28f7、本輪實際verify9010b873cd2bfbf5647406c41935a8dfa718a5f0與後續文件head分開。current headCI按GitHub當前結果補登；獨立驗收pending，不合併／automerge／標done。
+issue #152／milestone 44；PR #151（draft，未合併）。R9.0 文件／範例匯入精簡、R9.1 normalizer 註冊表（12 萬案例逐位元組相同）、R9.2 `Diagnostic.reason`（core 0.16.0）、R9.3 範例移到 `samples/`、R9.4 八個公開專案覆蓋率量測。雲端 verify 713 tests（580 core／133 web）／15 步／12 demos；瀏覽器 11 個內建範例與 main 逐行相同。教學 milestone-44.zh-TW.md，報告 research/r9-coverage.zh-TW.md。merge、最新 head CI 與 milestone 關閉於合併後補登；R9.0／R9.3 與 R8 閱讀修正（#145～#150）有檔案衝突，合併順序待使用者決定。
