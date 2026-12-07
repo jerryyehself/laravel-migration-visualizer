@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { diagnosticExcerpt, diagnosticTarget, sourceLineSelection } from '../diagnostic-location';
-import { analyzeProject, type MigrationFile, type ProjectAnalysis, type ProjectDiagnostic } from '@lmv/migration-core';
+import { analyzeProject, parseSchemaDump, type MigrationFile, type ProjectAnalysis, type ProjectDiagnostic } from '@lmv/migration-core';
 import { readMigrationFiles, readMigrationFolder, readSchemaDump } from '../import-files';
 import { prepareAnalysis, type DumpSummary } from '../schema-dump-input';
 import { ProjectResults } from './ProjectResults';
@@ -154,7 +154,7 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
     setAnalysisGeneration(value=>value+1);
     setError(null); setResult(null); setSelectedResult(0); setEditRequest(null); setEditNotice(null);
     try {
-      const prepared = prepareAnalysis(files, schemaDump, useDump);
+      const prepared = prepareAnalysis(files, schemaDump, useDump, parseSchemaDump);
       setDumpSummary(prepared.dump);
       setResult(analyzeProject(prepared.files, prepared.options)); setManageOpen(false);
     }

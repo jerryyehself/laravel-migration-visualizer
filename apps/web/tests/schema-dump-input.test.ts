@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeProject } from '../../../packages/migration-core/src/index.js';
+import { analyzeProject, parseSchemaDump } from '../../../packages/migration-core/src/index.js';
 import { readMigrationFolder, type ImportFile } from '../src/import-files';
 import { isSchemaDumpPath, prepareAnalysis } from '../src/schema-dump-input';
 // R12.5: Laravel loads the dump, then runs only migrations its `migrations` rows do not list.
@@ -21,7 +21,7 @@ describe('R12.5 schema dump input',()=>{
     expect(imported.ignoredFiles).toEqual(['app/README.md']);
   });
   it('skips migrations contained in the dump and replays the rest on top of it',()=>{
-    const prepared=prepareAnalysis(files,{filename:'database/schema/mysql-schema.sql',source:dump},true);
+    const prepared=prepareAnalysis(files,{filename:'database/schema/mysql-schema.sql',source:dump},true,parseSchemaDump);
     expect(prepared.files.map(f=>f.filename)).toEqual(['database/migrations/2020_01_01_000000_add_name.php']);
     expect(prepared.dump).toEqual({filename:'database/schema/mysql-schema.sql',used:true,tables:1,skippedFiles:['database/migrations/2014_01_01_000000_create_users.php'],uncertainTables:[],diagnostics:[]});
     const result=analyzeProject(prepared.files,prepared.options);
@@ -29,8 +29,8 @@ describe('R12.5 schema dump input',()=>{
     expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['id','name']);
   });
   it('leaves the input untouched when the dump is off or unusable',()=>{
-    expect(prepareAnalysis(files,{filename:'d.sql',source:dump},false)).toEqual({files,options:{},dump:null});
-    const pg=prepareAnalysis(files,{filename:'pgsql-schema.sql',source:'CREATE TABLE public.users (id bigint);'},true);
+    expect(prepareAnalysis(files,{filename:'d.sql',source:dump},false,parseSchemaDump)).toEqual({files,options:{},dump:null});
+    const pg=prepareAnalysis(files,{filename:'pgsql-schema.sql',source:'CREATE TABLE public.users (id bigint);'},true,parseSchemaDump);
     expect(pg.files).toEqual(files);
     expect(pg.options).toEqual({});
     expect(pg.dump).toMatchObject({used:false,tables:0,skippedFiles:[],diagnostics:[{code:'SCHEMA_DUMP_DIALECT'}]});

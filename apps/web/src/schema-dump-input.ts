@@ -1,4 +1,6 @@
-import { parseSchemaDump, type MigrationFile, type SchemaDumpDiagnostic, type SchemaState } from '@lmv/migration-core';
+import type { MigrationFile, SchemaDump, SchemaDumpDiagnostic, SchemaState } from '@lmv/migration-core';
+// Type-only import: web tests run before core is built, so the parser is passed in by the caller.
+export type DumpParser = (sql: string, file: string) => SchemaDump;
 
 // R12.5: Laravel loads database/schema/<connection>-schema.sql into an empty database, then runs
 // only the migrations its `migrations` rows do not list. The same happens here before analysis.
@@ -24,7 +26,7 @@ const migrationName = (filename: string) => filename.split(/[\\/]/).pop()!.repla
 /** Whether a path looks like a Laravel schema dump: database/schema/*.sql. */
 export const isSchemaDumpPath = (path: string) => /(^|[\\/])schema[\\/][^\\/]+\.sql$/i.test(path) || /-schema\.sql$/i.test(path);
 
-export function prepareAnalysis(files: readonly MigrationFile[], dumpFile: MigrationFile | null, useDump: boolean): PreparedAnalysis {
+export function prepareAnalysis(files: readonly MigrationFile[], dumpFile: MigrationFile | null, useDump: boolean, parseSchemaDump: DumpParser): PreparedAnalysis {
   if (!dumpFile || !useDump) return { files: [...files], options: {}, dump: null };
   const dump = parseSchemaDump(dumpFile.source, dumpFile.filename);
   const used = !dump.diagnostics.some(d => d.code === 'SCHEMA_DUMP_DIALECT' || d.code === 'SCHEMA_DUMP_EMPTY');
