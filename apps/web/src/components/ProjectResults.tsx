@@ -207,7 +207,6 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
         {step && !visible.some(item=>item.index===activeIndex) && <p role="status">目前閱讀步驟不在篩選清單，時點保持不變；前後份仍依完整 core 順序。</p>}
         {!step && <p className="muted">選一份 migration 進入逐份閱讀；初始與最終結構保留獨立入口。</p>}
       </header>
-      <ReadingGraphTools schema={searchSchema} side={searchLabel} comparison={reading.choice.comparison!==undefined} searchSide={searchSide} onSearchSide={setSearchSide} tableQuery={tableSearch} onTableQuery={setTableSearch} columnQuery={columnSearch} onColumnQuery={setColumnSearch} selection={selectedObject} layout={layout} view={view} onViewChange={setView} onLocate={locateGraph} onReset={resetView} visible={reading.choice.schema!==null}/>
       <div className="workspace-grid">
       <div className="migration-pane">
         <div className="table-filter">
@@ -244,19 +243,17 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
       </nav>
       </div>
       <div className="workspace-center">
-
-      {step && <>
-        <h2>{step.filename}</h2>
-        <p>{statusLabels[step.status]} · {step.analysis.operations.length} 個已識別操作</p>
-        <MigrationReading onSources={showSources} analysis={result} step={step} index={activeIndex!} diagnostics={<Diagnostics items={step.diagnostics} onLocate={locate} canLocate={canLocate} />} onSource={openSource} onObject={(side,query)=>{ clearSource(); setSourceQuery(undefined); setLocated(null); setSelectedObject(query); setObjectRequest(current=>current+1); setLocation({kind:'migration',index:activeIndex!,side}); setFocusTarget({query,request:++focusRequest.current}); }} />
-      </>}
         <SchemaSnapshots layout={layout} view={view} onViewChange={setView} hideControls showSelector={false} hideDetails selection={selectedObject} onSelectObject={selectObject} selectedId={reading.choice.id} focusTarget={focusTarget} result={result} onSource={openSource} onSelectionChange={clearSource} />
-      {step && <div className="step-detail">
-        {step.status !== 'applied' && <p className="unavailable">此檔的 operations 僅供檢視，沒有套用；不顯示推測的 schema 或 diff。</p>}
-      </div>}
+          <ReadingGraphTools schema={searchSchema} side={searchLabel} comparison={reading.choice.comparison!==undefined} searchSide={searchSide} onSearchSide={setSearchSide} tableQuery={tableSearch} onTableQuery={setTableSearch} columnQuery={columnSearch} onColumnQuery={setColumnSearch} selection={selectedObject} layout={layout} view={view} onViewChange={setView} onLocate={locateGraph} onReset={resetView} visible={reading.choice.schema!==null}/>
+
       </div>
       <div id="workspace-details-region" className="details-region" hidden={!detailsVisible}>
       {workspaceLayout === 'canvas' && <button type="button" className="secondary drawer-close" onClick={()=>setDetailsOpen(false)}>關閉明細</button>}
+      {/* R10.3: the change summary leads the details region, beside the ERD (R8 put it above the ERD). */}
+      {step && <MigrationReading onSources={showSources} analysis={result} step={step} index={activeIndex!} diagnostics={<Diagnostics items={step.diagnostics} onLocate={locate} canLocate={canLocate} />} onSource={openSource} onObject={(side,query)=>{ clearSource(); setSourceQuery(undefined); setLocated(null); setSelectedObject(query); setObjectRequest(current=>current+1); setLocation({kind:'migration',index:activeIndex!,side}); setFocusTarget({query,request:++focusRequest.current}); }} />}
+      {step && <div className="step-detail">
+        {step.status !== 'applied' && <p className="unavailable">此檔的 operations 僅供檢視，沒有套用；不顯示推測的 schema 或 diff。</p>}
+      </div>}
       <WorkspaceDetails onSources={showSources} sourceQuery={sourceQuery} sourceRequest={sourceRequest} currentIndex={activeIndex === null ? (location.kind==='initial'?-1:result.migrations.length-1) : activeIndex-(location.kind==='migration' && location.side==='before'?1:0)} choice={reading.choice} selection={selectedObject} request={objectRequest} analysis={result} step={step} onSource={openSource} onRelated={queryRelated}>
         <RelatedChanges result={result} query={relatedQuery} onQuery={queryRelated} onStep={relatedStep} onSource={openSource}/>
         {operationSource && <OperationSourcePanel hit={operationSource} files={files} onBack={returnSource} />}

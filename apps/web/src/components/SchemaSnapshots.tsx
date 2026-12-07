@@ -17,7 +17,6 @@ export function SchemaSnapshots({ result, onSource, onSelectionChange, selectedI
     <select id={id} value={active.id} onChange={event => { onSelectionChange?.(); setSelected(event.target.value); onSelectSnapshot?.(event.target.value); }}>
       {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}{choice.schema === null ? '（未知）' : ''}</option>)}
     </select></>}
-    <p className="muted">快照依 core 分析順序列出，不受 migration 搜尋或狀態篩選影響。工作區切換快照保留同名定位與視野；不執行 migration。</p>
     {active.schema === null ? <section aria-label={`${active.label} ERD`}>
       <h2>{active.label} ERD</h2><p className="unavailable" role="status">{active.unavailable}不繪製推測的 ERD。</p>
     </section> : active.comparison ? <SchemaComparison step={active.comparison} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} /> : <SchemaGraph initialSelection={focusTarget?.query ?? selection} schema={active.schema} title={`${active.label} ERD`} selection={selection} onSelectObject={onSelectObject} hideDetails={hideDetails} layout={layout} view={view} onViewChange={onViewChange} hideControls={hideControls} analysis={result} onSource={onSource} onSelectionChange={onSelectionChange} />}

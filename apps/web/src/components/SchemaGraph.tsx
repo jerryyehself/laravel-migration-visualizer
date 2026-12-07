@@ -1,5 +1,5 @@
 import type { SourceNavigation, StructureQuery } from '../operation-sources';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, Dispatch, SetStateAction } from 'react';
 import type { SchemaState, SchemaDiff, ProjectAnalysis } from '@lmv/migration-core';
 import { TableDetails } from './TableDetails';
@@ -14,6 +14,20 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
   const marks = useMemo(() => graphDiffMarks(diff ?? { changes: [] }, side), [diff, side]);
   const marker = useId().replace(/:/g, '');
   const svg = useRef<SVGSVGElement>(null);
+  // Keep 1200 viewBox units across the canvas width and follow its aspect ratio, so the drawing
+  // fills a tall or narrow canvas instead of being letterboxed inside a fixed 1200×560 box.
+  const [viewHeight, setViewHeight] = useState(560);
+  const drawable = graph.nodes.length > 0;
+  useEffect(() => {
+    const element = svg.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setViewHeight(Math.round(1200 * height / width));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [drawable]);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
   const [query, setQuery] = useState('');
   const searchId = useId();
@@ -74,8 +88,6 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
   function reset() { onSelectionChange?.(); drag.current = null; setSelectedColumn(undefined); onSelectObject?.(selection ? {table:selection.table} : undefined); setView({...initialGraphView(bounds),...(selection ? {focused:selection.table} : {})}); }
   return <section className="schema-graph" aria-label={title}>
     <h2>{title}</h2>
-    <p>{graph.nodes.length} 張資料表 · {graph.edges.length} 個外鍵關係。箭頭從本表指向引用表；不推測關聯基數。</p>
-    <p className="muted">單擊資料表或按 Enter／Space 可選取明細；拖移資料表可調整位置，拖移空白可平移。聚焦後可用方向鍵移動；PK 為主鍵，FK 為外鍵欄位，? 表示 nullable。</p>
     {!hideControls && <>
     <div className="toolbar">
       <button type="button" className="secondary" aria-label="縮小 ERD" disabled={zoom <= 0.15} onClick={() => setZoom(current => clampZoom(current / 1.2))}>−</button>
@@ -106,7 +118,7 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
     </>}
     {graph.unresolved > 0 && <p className="unavailable">{graph.unresolved} 個外鍵缺少引用表，未繪製連線。</p>}
     {graph.nodes.length === 0 ? <p>已知的空白 schema：沒有資料表可繪製。</p> : <>
-      <svg ref={svg} viewBox="0 0 1200 560" className="erd-canvas" role="group" aria-label="ERD 畫布"
+      <svg ref={svg} viewBox={`0 0 1200 ${viewHeight}`} className="erd-canvas" role="group" aria-label="ERD 畫布"
         onPointerDown={event => start(event, null, pan)} onPointerMove={move}
         onLostPointerCapture={() => { drag.current = null; }} onPointerUp={finish} onPointerCancel={() => { drag.current = null; }}>
         <defs><marker id={marker} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="context-stroke" /></marker></defs>

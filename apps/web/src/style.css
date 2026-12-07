@@ -197,3 +197,22 @@ summary { cursor: pointer; padding: 10px 0; color: #176d62; }
 .status-dot.failed { background: #c0392b; }
 .status-dot.blocked { background: repeating-linear-gradient(135deg, #7b8794 0 2px, transparent 2px 4px); border: 1px solid #7b8794; }
 .migration-item.step-blocked .step-label { color: #526476; font-weight: 500; }
+
+/* R10.3：畫布優先。分析後 ERD 在第一個畫面內，高度隨視窗；比較模式左右並排。 */
+section[aria-label="專案閱讀結果"] { scroll-margin-top: 60px; }
+.summary-card { padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.summary-card h2 { font-size: 1rem; margin: 0; }
+.summary-card p { margin: 0; font-size: .85rem; }
+.workspace-controls { padding: 10px 12px; margin-bottom: 10px; }
+.workspace-controls h2 { font-size: 1rem; margin: 0 0 2px; }
+.workspace-controls > p { margin: 0 0 6px; font-size: .85rem; }
+.workspace-controls .toolbar { gap: 6px; }
+.workspace-controls .toolbar button { padding: 6px 10px; }
+.workspace-center .schema-graph { margin: 0 0 12px; padding: 8px; }
+.workspace-center .schema-graph > h2 { font-size: .85rem; font-weight: 600; color: #526476; margin: 0 0 4px; }
+.workspace-center section[aria-label="ERD 結構比較"] > h2 { font-size: .9rem; margin: 0 0 4px; }
+.workspace-center section[aria-label="ERD 結構比較"] > p[role=status] { margin: 0 0 6px; font-size: .85rem; }
+.workspace-center .erd-canvas { height: max(320px, calc(100vh - 290px)); margin-top: 4px; }
+.comparison-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.comparison-pair .schema-graph { min-width: 0; }
+@media(max-width: 900px) { .comparison-pair { grid-template-columns: minmax(0, 1fr); } .workspace-center .erd-canvas { height: 420px; } }

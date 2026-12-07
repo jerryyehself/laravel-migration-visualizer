@@ -1,6 +1,6 @@
 # R10：工作台版面重新設計
 
-- 狀態：in_progress（修訂 3；R10.1、R10.2 完成，R10.3～R10.6 待做）
+- 狀態：in_progress（修訂 3；R10.1～R10.3 完成，R10.4～R10.6 待做）
 - 日期／修訂：2026-12-07（Asia/Taipei）／3
 - 負責端：本 session 撰寫提案與模型；核准後由開發 session 依批次實作
 - 核對基準：main a840422（R8 #145～#150 與 R9 #151 合併後）
@@ -131,3 +131,9 @@ R9 量測顯示真實專案大多會出現「失敗後未知」。所以新版�
   - migration 清單改為狀態圓點＋序號＋描述名稱，完整檔名以小字保留；移除「分析順序」小標。
   - 以資料表篩選：`apps/web/src/table-filter.ts`。顯示 operations 提到該表（含 rename 新舊名）的 migration，失敗檔一律保留；篩選時前一份／下一份只在可見的 migration 間移動，並顯示隱藏份數。
   - 驗證：`npm run verify` 通過；新增 `table-filter.test.ts`（4 tests）；在沒有 core dist 的情況下測試也全數通過（模擬 CI 先測試後建置）；8 個瀏覽器驗收腳本通過，其中因改名而更新的斷言為 verify-workspace（範例名與「無法分析」）、verify-r8-integration（badge 計數）、verify-r8-related-changes（「無法分析：未套用」），web 測試 3 檔同步改字；瀏覽器確認 products 篩選顯示 create_products、price_change（無法分析）、rename_sku，隱藏 9 份，下一份由第 2 份跳到第 7 份。
+- R10.3 畫布（PR #153）：
+  - R10.3a：新增 `graph-layout.ts`，以 `@dagrejs/dagre` 3.1.3（固定版本；避開發布未滿兩週的 3.1.4）做分層排版與連線路線。單一快照與整次分析的聯集排版共用同一演算法；表名以不透明 id 傳入 dagre。拖曳任一端的表時連線改回曲線。排版測試改為檢查性質（不重疊、被參照表在右、結果固定、聯集不移位）。
+  - R10.3b：中欄改為 ERD 最上方、搜尋工具在下；分析摘要與閱讀控制列緊湊化；畫布高度隨視窗；SVG viewBox 依畫布長寬比調整，不再在窄長畫布中縮小留白；比較模式左右並排；移除圖上方的常駐說明文字。
+  - **契約調整**：R8 的「變更摘要在 ERD 前」改為「變更摘要在明細區最上方、與 ERD 並排」。`verify-r8-change-summary.py` 的兩處 DOM 順序斷言依此更新。
+  - 驗證：`npm run verify` 通過；8 個瀏覽器驗收腳本通過；1440×900 分析完成後兩種版面的 ERD 都完整在第一個畫面內（畫布 top 276、bottom 886）。
+  - 已知未完成：比較模式在半寬畫布中圖形仍偏小；分析後輸入區仍佔第一畫面上方（R10.5 收合）。

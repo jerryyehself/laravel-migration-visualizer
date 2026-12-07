@@ -29,6 +29,7 @@
 細節與拒絕範圍以各 milestone 教學及 [相容性矩陣](docs/compatibility.zh-TW.md) 為準。
 - 快照／ERD（M14～M19、R3、R7、R8）：未知快照不可補成成功前綴，也不畫成空白或完整 ERD。比較只標記真實 before／after 與 core diff，不混合 schema；各側讀自己的快照，不補缺表或缺省屬性。搜尋不隱藏圖形，聚焦只更新畫面 view。
 - 閱讀上下文（R8）：同一次分析內切換步驟／側別保留 literal 表／欄位名稱、查詢與共用的 pan／zoom／位置；名稱只是視覺定位，不代表同名重建是同一物件。新分析、真實輸入修改或重新匯入才清除閱讀／來源／view 狀態；不持久化。變更摘要與相關步驟只讀既有 SchemaDiff／operations，不改 core 或公開 JSON。
+- 工作台（R10）：「以檔案為主／畫布優先」兩種版面共用同一份閱讀狀態；ERD 在中欄最上方，分析後不捲動即可見；變更摘要位於明細區最上方、與 ERD 並排（取代 R8「摘要在 ERD 前」的上下順序）；比較模式左右並排、各讀自己的快照。ERD 以 dagre 分層排版，同名表在整次分析維持同一位置。畫面上 failed 稱「無法分析」。以資料表篩選時保留失敗檔。
 - change（M22～M23）：changeColumn 是保守子集合與完整替換，不可宣稱完整 Laravel／DB 相容。useCurrentOnUpdate 只用於四種 timestamp/dateTime 型別的零參數意圖，可與 useCurrent 或 scalar default 組合；useCurrent/default 衝突仍拒絕。
 - 索引（M24）：一般 index／unique 可 renameIndex；primary 更名保守拒絕；diff 仍是 removed+added。
 - 刪除 helpers（M25～M26）：dropColumn 只接受非空、不重複的靜態陣列；dropConstrainedForeignId 只依慣例刪外鍵再刪欄位，不搜尋 custom name，其他引用保護與整檔回滾不變。

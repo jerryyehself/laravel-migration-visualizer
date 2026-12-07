@@ -20,7 +20,7 @@ with sync_playwright() as p:
  example(2,6)
  s=summary();expect(s).to_contain_text('decimal(8,2)');expect(s).to_contain_text('decimal(10,2)');expect(s).to_contain_text('Before false');expect(s).to_contain_text('After true');expect(s).to_contain_text('Before 未指定');expect(s).to_contain_text('After 0')
  assert s.count()==1
- assert s.evaluate("s=>!!(s.compareDocumentPosition([...document.querySelectorAll('section')].find(e=>e.getAttribute('aria-label')==='Schema 快照檢視'))&Node.DOCUMENT_POSITION_FOLLOWING)")
+ assert s.evaluate("s=>!!s.closest('.details-region')&&!!document.querySelector('.workspace-center section[aria-label=\"Schema 快照檢視\"]')")  # R10.3: summary leads the details region beside the ERD
  record('commerce decimal dimensions, nullable and absent default to zero visible without raw JSON')
  for side in ['Before','After']:
   button=s.get_by_role('button',name=f'{side} · price · 查看明細',exact=True);button.focus();button.press('Enter')
@@ -33,7 +33,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='返回原結構選取',exact=True).click();expect(origin).to_be_focused()
  record('name-indexed source navigation returns focus to the single source list without identity inference')
  page.locator('.workspace-controls').get_by_role('button',name='前後比較',exact=True).click();assert summary().count()==1
- assert s.evaluate("s=>!!(s.compareDocumentPosition([...document.querySelectorAll('section')].find(e=>e.getAttribute('aria-label')==='Schema 快照檢視'))&Node.DOCUMENT_POSITION_FOLLOWING)")
+ assert s.evaluate("s=>!!s.closest('.details-region')&&!!document.querySelector('.workspace-center section[aria-label=\"Schema 快照檢視\"]')")  # R10.3: summary leads the details region beside the ERD
  record('comparison shows one primary summary before graphs')
  Path('artifacts').mkdir(exist_ok=True)
  s.scroll_into_view_if_needed();page.screenshot(path='artifacts/r8-2-desktop.png')
