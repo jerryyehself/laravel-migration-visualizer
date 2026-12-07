@@ -188,5 +188,5 @@ issue #152／milestone 44 closed；PR #151 merge a840422（2026-12-07，head e0b
 
 ## M45：R10 工作台版面重新設計（與 R11 同一 PR）
 
-issue #154／milestone 45；PR #153（draft，未合併）。R10.1 版面骨架與切換、R10.2 「無法分析」用語與表篩選、R10.3 dagre 排版與 ERD 置中、R10.5 輸入區與拖放、R10.6 深色主題與驗收。同 PR 另含 R11.1（core 0.17.0 常見寫法）與 R11.2（檔名規則對齊 Laravel；8 個真實專案套用 5 → 20 份）。verify 791 tests；8 個瀏覽器驗收腳本通過。教學 milestone-45.zh-TW.md。merge 與 CI 於合併後補登。
+issue #154／milestone 45 closed；PR #153 merge 9b74444（2026-12-07，head 72e12be CI success）。R10.1 版面骨架與切換、R10.2 「無法分析」用語與表篩選、R10.3 dagre 排版與 ERD 置中、R10.5 輸入區與拖放、R10.6 深色主題與驗收。同 PR 另含 R11.1（core 0.17.0 常見寫法）與 R11.2（檔名規則對齊 Laravel；8 個真實專案套用 5 → 20 份）。verify 791 tests；8 個瀏覽器驗收腳本通過。教學 milestone-45.zh-TW.md。
 
