@@ -20,7 +20,7 @@ export function App() {
       </div>}
       <nav className="mode-switch" aria-label="工作台工具">
         {mode === 'single' && <button type="button" onClick={() => { setMode('project'); tools.current?.focus({ preventScroll: true }); }}>返回多檔閱讀</button>}
-        <details className="menu"><summary ref={tools}>工具</summary>
+        <details className="menu"><summary ref={tools}>更多</summary>
           <div className="menu-panel">
             <button type="button" aria-pressed={mode === 'single'} onClick={() => setMode('single')}>單檔練習</button>
           </div>

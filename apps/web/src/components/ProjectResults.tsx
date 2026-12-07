@@ -19,11 +19,18 @@ import { ProjectExports } from './ProjectExports';
 import { SchemaSnapshots } from './SchemaSnapshots';
 import type { MigrationFile, ProjectAnalysis, ProjectDiagnostic, SchemaState } from '@lmv/migration-core';
 import type { WorkspaceLayout } from '../workspace-layout';
+import { statusLabel as statusLabels } from '../status-labels';
+import { analysisTables, filteredNeighbours, tableFilterIndexes } from '../table-filter';
+
+/** The description part of a migration name, without the conventional timestamp prefix. */
+const stepLabel = (filename: string) => {
+  const name = filename.replace(/\\/g, '/').split('/').at(-1)!.replace(/\.php$/, '');
+  return name.replace(/^\d{4}_\d{2}_\d{2}_\d+_/, '') || name;
+};
 
 const phaseLabels: Record<ProjectDiagnostic['phase'], string> = {
-  ordering: '檔名排序', analysis: 'PHP 分析', replay: 'Schema 套用', dependency: '前序失敗',
+  ordering: '檔名排序', analysis: 'PHP 分析', replay: 'Schema 套用', dependency: '前序無法分析',
 };
-const statusLabels = { applied: '已套用', failed: '失敗', blocked: '已阻擋' };
 
 export function Diagnostics({ items, onLocate, canLocate }: { items: readonly ProjectDiagnostic[]; onLocate?: (item: ProjectDiagnostic) => void; canLocate?: (item: ProjectDiagnostic) => boolean }) {
   if (items.length === 0) return <p className="muted">沒有診斷。</p>;
@@ -115,11 +122,24 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
   }
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<ResultStatusFilter>('all');
-  const visible = filterMigrationResults(result.migrations, query, status);
+  // Table-centred filter (R10.2): hides migrations that do not name the table; the failed one stays.
+  const [tableFilter, setTableFilter] = useState('');
+  const tables = useMemo(() => analysisTables(result), [result]);
+  const filterIndexes = tableFilter ? tableFilterIndexes(result, tableFilter) : null;
+  const visible = filterMigrationResults(result.migrations, query, status).filter(item => !filterIndexes || filterIndexes.includes(item.index));
   const firstProblem = primaryDiagnostic(result);
   const reading = workspaceReading(result,location);
   const activeIndex = reading.index;
   const step = reading.step;
+  // With a table filter, previous/next move within the filtered migrations; otherwise core order.
+  const neighbours = filterIndexes ? filteredNeighbours(filterIndexes, activeIndex) : { previous: reading.previous, next: reading.next };
+  function chooseTable(name: string) {
+    setTableFilter(name);
+    if (!name) return;
+    clearSource(); setSourceQuery(undefined); setSelectedObject({ table: name }); setObjectRequest(current => current + 1);
+    const indexes = tableFilterIndexes(result, name);
+    if (indexes.length && (activeIndex === null || !indexes.includes(activeIndex))) selectMigration(indexes[0]);
+  }
   const searchSchema=reading.choice.comparison ? (searchSide==='before'?reading.choice.comparison.schemaBefore:reading.choice.comparison.schemaAfter) : reading.choice.schema;
   const searchLabel=reading.choice.comparison ? (searchSide==='before'?'Before · 套用前':'After · 套用後') : location.kind==='migration' ? (location.side==='before'?'Before · 套用前':'After · 套用後') : location.kind==='initial'?'初始':'最終';
   function locateGraph(query:StructureQuery,schema:SchemaState|null=searchSchema) {
@@ -179,8 +199,8 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
           <button type="button" className="secondary" onClick={showAdvanced}>進階分析</button>
           <button type="button" className="secondary" onClick={()=>selectBoundary('initial')} aria-pressed={location.kind==='initial'}>初始結構</button>
           <button type="button" className="secondary" onClick={()=>selectBoundary('final')} aria-pressed={location.kind==='final'}>最終結構</button>
-          <button type="button" disabled={reading.previous===null} onClick={()=>selectMigration(reading.previous!)}>前一份 migration</button>
-          <button type="button" disabled={reading.next===null} onClick={()=>selectMigration(reading.next!)}>下一份 migration</button>
+          <button type="button" disabled={neighbours.previous===null} onClick={()=>selectMigration(neighbours.previous!)}>前一份 migration</button>
+          <button type="button" disabled={neighbours.next===null} onClick={()=>selectMigration(neighbours.next!)}>下一份 migration</button>
           {(['before','after','diff'] as const).map(side=><button key={side} type="button" className="secondary" disabled={!step} aria-pressed={location.kind==='migration' && location.side===side} onClick={()=>selectSide(side)}>{({before:'套用前',after:'套用後',diff:'前後比較'} as const)[side]}</button>)}
           {workspaceLayout === 'canvas' && <button type="button" className="secondary details-toggle" aria-expanded={detailsOpen} aria-controls="workspace-details-region" onClick={()=>setDetailsOpen(open=>!open)}>明細</button>}
         </div>
@@ -190,6 +210,14 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
       <ReadingGraphTools schema={searchSchema} side={searchLabel} comparison={reading.choice.comparison!==undefined} searchSide={searchSide} onSearchSide={setSearchSide} tableQuery={tableSearch} onTableQuery={setTableSearch} columnQuery={columnSearch} onColumnQuery={setColumnSearch} selection={selectedObject} layout={layout} view={view} onViewChange={setView} onLocate={locateGraph} onReset={resetView} visible={reading.choice.schema!==null}/>
       <div className="workspace-grid">
       <div className="migration-pane">
+        <div className="table-filter">
+          <label htmlFor="table-filter" className="visually-hidden">以資料表篩選</label>
+          <select id="table-filter" value={tableFilter} onChange={event => chooseTable(event.target.value)}>
+            <option value="">全部 migration</option>
+            {tables.map(name => <option key={name} value={name}>只看 {name}</option>)}
+          </select>
+          {filterIndexes && <span className="muted" role="status">隱藏 {result.migrations.length - filterIndexes.length} 份</span>}
+        </div>
         <fieldset className="result-filters">
           <legend>篩選分析結果</legend>
           <div className="toolbar">
@@ -199,7 +227,7 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
             <div><label htmlFor="result-status">Migration 狀態</label>
               <select id="result-status" value={status} onChange={event => setStatus(event.target.value as ResultStatusFilter)}>
                 <option value="all">全部狀態</option><option value="applied">已套用</option>
-                <option value="failed">失敗</option><option value="blocked">已阻擋</option>
+                <option value="failed">無法分析</option><option value="blocked">已阻擋</option>
               </select>
             </div>
             <button type="button" className="secondary" disabled={query === '' && status === 'all'} onClick={() => { setQuery(''); setStatus('all'); }}>清除篩選</button>
@@ -207,11 +235,10 @@ export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayou
           <p className="muted" role="status">顯示 {visible.length} / {result.migrations.length} 份；篩選只影響逐檔檢視，專案摘要、診斷與 JSON 匯出仍包含完整結果。</p>
         </fieldset>
       <nav className="migration-list" aria-label="依 core 排序的分析結果">
-        <h3>分析順序</h3>
-        {visible.map(({migration, index}) => <button type="button" className="migration-item" key={index}
-          aria-pressed={activeIndex === index} onClick={() => selectMigration(index)}>
-          <span>{index + 1}. {migration.filename}</span>
-          <span className={`badge ${migration.status}`}>{statusLabels[migration.status]}</span>
+        {visible.map(({migration, index}) => <button type="button" className={`migration-item step-${migration.status}`} key={index}
+          aria-pressed={activeIndex === index} onClick={() => selectMigration(index)} title={migration.filename}>
+          <span className="step-head"><span className={`status-dot ${migration.status}`} aria-hidden="true" /><span className="step-num">{index + 1}</span><span className="step-label">{stepLabel(migration.filename)}</span><span className={`badge ${migration.status}`}>{statusLabels[migration.status]}</span></span>
+          <span className="step-file">{migration.filename}</span>
         </button>)}
         {visible.length === 0 && <p className="muted">沒有符合條件的 migration。</p>}
       </nav>

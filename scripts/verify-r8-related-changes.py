@@ -45,7 +45,7 @@ with sync_playwright() as p:
  record('table rename literals remain separate and dropped-table columns are searchable')
  example(5,2);lookup('users','id');expect(panel()).to_contain_text('關係上下文');expect(panel()).to_contain_text('posts');expect(panel()).to_contain_text('users');expect(panel()).to_contain_text('引用表被修改')
  record('foreign-key reference evidence is explicitly relationship context')
- example(3,1);lookup('users');expect(panel()).to_contain_text('最終：快照未知');expect(panel()).to_contain_text('失敗：未套用');expect(panel()).to_contain_text('前序阻擋：未套用')
+ example(3,1);lookup('users');expect(panel()).to_contain_text('最終：快照未知');expect(panel()).to_contain_text('無法分析：未套用');expect(panel()).to_contain_text('前序阻擋：未套用')
  failed=rows().filter(has=page.locator('h4',has_text='第 2 份'));expect(failed.get_by_role('button',name='查看此步比較',exact=True)).to_be_disabled();failed.get_by_role('button',name='查看套用前',exact=True).click();expect(page.locator('.workspace-controls')).to_contain_text('套用前')
  blocked=rows().filter(has=page.locator('h4',has_text='第 3 份'));blocked.get_by_role('button',name='查看此步診斷／語法',exact=True).click();expect(page.locator('.migration-reading')).to_contain_text('前序阻擋');expect(panel()).to_contain_text('查詢：users')
  record('failed before and blocked diagnostics navigation keeps unknown boundary')

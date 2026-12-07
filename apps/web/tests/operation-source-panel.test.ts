@@ -26,6 +26,6 @@ describe('operation source presentation',()=>{
   it('distinguishes syntactic failed sources and disables absent locations',()=>{
     const failed=structuredClone(result);failed.migrations[0].status='failed';Object.assign(failed.migrations[0].analysis.operations[1],{source:undefined});
     const html=renderToStaticMarkup(createElement(OperationSources,{result:failed,query:{table:'t',column:'a'},onSource:()=>{}}));
-    expect(html).toContain('失敗：未套用');expect(html).toContain('disabled=""');
+    expect(html).toContain('無法分析：未套用');expect(html).toContain('disabled=""');
   });
 });

@@ -181,3 +181,19 @@ summary { cursor: pointer; padding: 10px 0; color: #176d62; }
   .reading-workspace.layout-files .migration-pane { position: static; max-height: 40vh; }
   .brand { font-size: .9rem; }
 }
+
+/* R10.2: step list with status dots; table-centred filter. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.table-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.table-filter select { flex: 1 1 160px; min-width: 0; padding: 8px; border: 1px solid #bcc9d4; border-radius: 8px; background: white; color: #203043; font: inherit; }
+.migration-item { gap: 2px; padding: 8px 10px; }
+.step-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.step-num { color: #526476; font-variant-numeric: tabular-nums; font-size: .8rem; }
+.step-label { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-file { color: #526476; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.migration-item .badge { flex: none; font-size: .7rem; padding: 2px 6px; }
+.status-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.status-dot.applied { background: #1f8a4c; }
+.status-dot.failed { background: #c0392b; }
+.status-dot.blocked { background: repeating-linear-gradient(135deg, #7b8794 0 2px, transparent 2px 4px); border: 1px solid #7b8794; }
+.migration-item.step-blocked .step-label { color: #526476; font-weight: 500; }

@@ -5,7 +5,7 @@ import { operationLabel } from '../migration-reading';
 import { summarizeChanges,displayValue } from '../change-summary';
 import type { StructureQuery,SourceNavigation } from '../operation-sources';
 const labels:Record<Evidence,string>={structure:'結構差異',index:'索引上下文',relation:'關係上下文（不代表引用表被修改）','table-context':'表級操作上下文（不斷言欄位被修改）',syntax:'精確名稱語法'};
-const status={applied:'靜態已套用',failed:'失敗：未套用',blocked:'前序阻擋：未套用'};
+import { statusDetail as status } from '../status-labels';
 const availability={available:'存在','object-absent':'不存在','snapshot-unknown':'快照未知'};
 export function RelatedChanges({result,query,onQuery,onStep,onSource}:{result:ProjectAnalysis;query?:StructureQuery;onQuery:(query:StructureQuery)=>void;onStep:(index:number,side:'before'|'after'|'diff',query:StructureQuery)=>void;onSource:SourceNavigation}){
  const panel=useRef<HTMLElement>(null);

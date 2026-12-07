@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MigrationFile, ProjectAnalysis } from '@lmv/migration-core';
 import { operationSources, type OperationSource, type StructureQuery, type SourceNavigation } from '../operation-sources';
 import { sourceExcerpt } from '../diagnostic-location';
-const statusLabels = { applied:'靜態已套用', failed:'失敗：未套用', blocked:'前序阻擋：未套用' };
+import { statusDetail as statusLabels } from '../status-labels';
 export function OperationSources({ result, query, onSource, currentIndex }: { result: ProjectAnalysis; query: StructureQuery; onSource: SourceNavigation; currentIndex?:number }) {
   const hits = operationSources(result,query);
   return <section className="operation-source-list" aria-label={`操作來源 ${query.table}${query.column === undefined ? '' : '.'+query.column}`}>
