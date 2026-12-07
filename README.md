@@ -6,7 +6,7 @@
 
 這是一個 **React + TypeScript + Vite 的靜態分析工作台**：使用 glayzzle/php-parser 讀取 PHP AST，分析 `up()`，不執行 PHP、不連接資料庫。檔案在瀏覽器本地讀取，不會上傳至伺服器。
 
-**第一版已交付：產品／web `1.0.0`，migration-core `0.14.0`。** [線上工作台](https://jerryyehself.github.io/laravel-migration-visualizer/) · [版本與交付包](https://github.com/jerryyehself/laravel-migration-visualizer/releases/tag/v1.0.0) · [使用手冊](docs/user-guide.zh-TW.md) · [相容性矩陣](docs/compatibility.zh-TW.md)
+**第二版：產品／web `2.0.0`，migration-core `1.0.0`（[第二版說明](docs/release-v2.zh-TW.md)）。** [線上工作台](https://jerryyehself.github.io/laravel-migration-visualizer/) · [版本與交付包](https://github.com/jerryyehself/laravel-migration-visualizer/releases) · [使用手冊](docs/user-guide.zh-TW.md) · [相容性矩陣](docs/compatibility.zh-TW.md)
 
 ## 畫面預覽
 
@@ -72,7 +72,7 @@ npm run preview -- --host 127.0.0.1 --port 5202 --strictPort
 
 推定或無法分析都**不會阻擋**後續 migration。重播時若某個操作與目前結構衝突（例如刪除不存在的欄位），只略過該操作並回報 `SCHEMA_REPLAY_SKIPPED`，同時把該表列入 `uncertainTables`；ERD 以點狀邊框與「推定」標記這些表。除檔名問題外 `finalSchema` 一律有值。
 
-`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。`DB::table(...)` 資料操作（R12.3，core 0.20.0）不影響結構，略過並列在單次變更摘要，不算推定。R12.4（core 0.21.0）補齊整數旗標、舊版 `float(total, places)`；`morphs()`、`foreignIdFor()` 與 `constrained()` 慣例表名依 Laravel 預設推出並標推定，詳見相容性矩陣。匯入資料夾時若有 `database/schema/*-schema.sql`（MySQL／MariaDB 的 `schema:dump`，R12.5，core 0.22.0；PostgreSQL 見 R13.1，core 0.23.0），會先以它作為初始結構，再只重播 dump 未包含的 migration，與 Laravel 相同。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
+`if (!Schema::hasTable(...))` 這類只由 `Schema::has*` 組成的防護條件（R12.2，core 0.19.0）視為看得懂：重播時以當下結構求值，只套用成立的分支；條件不成立的操作在清單標「條件不成立，未套用」。條件讀到不確定的表時無法判斷，所有分支都套用並標推定。`DB::table(...)` 資料操作（R12.3，core 0.20.0）不影響結構，略過並列在單次變更摘要，不算推定。R12.4（core 0.21.0）補齊整數旗標、舊版 `float(total, places)`；`morphs()`、`foreignIdFor()` 與 `constrained()` 慣例表名依 Laravel 預設推出並標推定，詳見相容性矩陣。匯入資料夾時若有 `database/schema/*-schema.sql`（MySQL／MariaDB 與 PostgreSQL 的 `schema:dump`，R12.5、R13.1），會先以它作為初始結構，再只重播 dump 未包含的 migration，與 Laravel 相同。結構 diff 不推測語意上的 rename，實際改名顯示為移除與新增。
 
 ## 支援範圍
 
@@ -151,7 +151,7 @@ npm run demo:project
 npm run demo:acceptance
 ```
 
-`verify` 串接 tests、typecheck、build 與十一個 built-package demos，失敗即停止。v1.0.0 交付基準為 **612 tests（520 core + 92 web）**；本地、CI 與解壓 source 重建均通過。Golden 由預期規格獨立定義，不盲目錄製分析器輸出。
+`verify` 串接 tests、typecheck、build 與 built-package demos，失敗即停止。v2.0.0 交付基準為 **849 tests**（v1.0.0 為 612）；本地、CI 與解壓 source 重建均通過。Golden 由預期規格獨立定義，不盲目錄製分析器輸出。
 
 `demo:acceptance` 包含十二檔自撰專案及 250／1000 檔 core correctness；它不是任意真實 Laravel 專案相容或大型瀏覽器效能保證。
 
@@ -163,12 +163,13 @@ npm run release:bundle
 
 ## 已知限制
 
-- 靜態 Laravel API 子集合；不執行動態 PHP、條件／迴圈、macros、任意 SQL 或資料庫 DDL，不保證完整 Laravel／DB 方言相容。
+- 靜態分析：不執行 PHP、不連資料庫。非典型外層（控制流程、變數、自訂方法）只取出可識別的 Schema 語法並標推定，交給人判斷；不保證與資料庫實際結果完全相同。
+- schema dump 支援 MySQL／MariaDB 與 PostgreSQL 純文字格式；SQLite 尚未支援。migration 內的手寫 SQL 不解析。
 - 完整快照隨 schema 成長消耗記憶體；目前同步分析，沒有 Web Worker 或大型 UI 效能保證。
 - 沒有草稿持久化。重新整理或切換工作台會失去輸入／結果，編輯不回寫原始 PHP。
-- timeline、`down()`、AI、SQL parser、runtime migration execution、semantic refactoring detection 不在第一版。
-- JSON 匯出功能保留；**依使用者目前要求，暫緩下載互動與落盤驗收**。歷史下載自動化逾時不視為已驗證，這次 README 更新不測下載。
-- 產品／web `1.0.0` 與 core `0.14.0` 分開版本化；套件仍 private，沒有 npm 發布；線上版由 GitHub Pages 提供。
+- timeline、`down()`、AI、runtime migration execution、semantic refactoring detection 不在範圍內。
+- JSON 匯出功能保留；**依使用者目前要求，暫緩下載互動與落盤驗收**。
+- 產品／web `2.0.0` 與 core `1.0.0` 分開版本化；core 1.x 對外契約見 [core-api](docs/core-api.zh-TW.md)。套件仍 private，沒有 npm 發布；線上版由 GitHub Pages 提供。
 
 ## GitHub Pages
 
@@ -183,6 +184,8 @@ npm run release:bundle
 | [相容性矩陣](docs/compatibility.zh-TW.md) | 支援／拒絕範圍與證據 |
 | [React 與分層教學](docs/tutorial.zh-TW.md) | component、props、state 與 core/UI 設計 |
 | [M2 專案分析](docs/milestone-2.zh-TW.md) | 排序、batch、快照與失敗契約 |
+| [第二版交付說明](docs/release-v2.zh-TW.md) | 2.0 的差異、量測與限制 |
+| [core 1.x 契約](docs/core-api.zh-TW.md) | 對外匯出、欄位、診斷代碼與版本規則 |
 | [第一版交付說明](docs/release-v1.zh-TW.md) | 版本、驗證與產包規則 |
 | [GitHub 交付紀錄](docs/github-milestones.md) | 各 milestone 的實際 issues、PR、commit 與 CI |
 | [決策索引](docs/DECISIONS.zh-TW.md) | 決策、本地／雲端接手與範圍延續 |

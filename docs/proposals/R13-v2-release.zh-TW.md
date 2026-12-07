@@ -48,3 +48,4 @@ R12 完成後，8 個真實專案（1,013 份 migration）都能重播到底並�
 
 - R13.1（2026-12-07，core 0.23.0）：`parseSchemaDump` 依內容判斷 MySQL／PostgreSQL，拆成共用切句（`schema-dump-sql.ts`）與兩個方言解析器；PostgreSQL 支援範圍見相容性矩陣。SQLite 仍回報 `SCHEMA_DUMP_DIALECT`。實測 solidtime 的 `pgsql_test-schema.sql`：26 張表、35 筆 migration 紀錄（其中 4 筆是 Cashier 套件的 migration，專案中沒有對應檔案），只有 `users` 的部分索引標為不確定；使用 dump 後略過 31 份，其餘 37 份重播為 25 已套用、12 推定（推定原因皆為 migration 本身的非標準寫法或重播衝突）。驗證：core＋web 847 測試、`npm run verify` 15 項、schema dump 與工作台瀏覽器驗收。
 - R13.2（2026-12-07，core 1.0.0）：[core 1.x 契約](../core-api.zh-TW.md) 列出匯出函式、型別欄位、診斷代碼與版本規則；`tests/public-api.test.ts` 在執行期檢查匯出與診斷代碼、在型別檢查時逐一核對 17 個型別的欄位集合（多或少一個欄位都無法通過 `npm run typecheck`）。新增具名型別 `AnalyzeProjectOptions`（原本是匿名參數型別，屬新增）。
+- R13.3（2026-12-07，進行中）：產品／web 2.0.0；[第二版說明](../release-v2.zh-TW.md)；以 core 1.0.0 重跑量測 [r13-coverage.json](../research/r13-coverage.json)，無 dump 結果與 R12.6 相同（655／357／1），solidtime 使用 PostgreSQL dump 後 25 已套用／12 推定；README 更新。待：PR #155 合併、v2.0.0 release。
