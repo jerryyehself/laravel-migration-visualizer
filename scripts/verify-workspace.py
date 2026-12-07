@@ -6,13 +6,15 @@ from playwright.sync_api import sync_playwright, expect
 base=os.environ.get('LMV_TEST_URL','http://127.0.0.1:5202')
 checks=[]
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('LMV_CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':1440,'height':1000})
  errors=[]
  page.on('console',lambda msg:errors.append(msg.text) if msg.type in ['error','warning'] else None)
  page.on('pageerror',lambda error:errors.append(str(error)))
  def load(name):
-  page.get_by_role('button',name=name,exact=True).click()
+  if not page.locator('.sample-menu').evaluate('(e)=>e.open'): page.locator('.sample-menu > summary').click()
+  value=page.locator('#project-example').evaluate('(e,name)=>[...e.options].find(o=>o.text.startsWith(name)).value',name)
+  page.locator('#project-example').select_option(value)
   page.get_by_role('button',name='分析專案',exact=True).click()
   expect(page.get_by_label('Migration 閱讀工作區',exact=True)).to_be_visible()
  def select(index):
@@ -55,14 +57,14 @@ with sync_playwright() as p:
  page.locator('#result-query').fill('')
  checks.append('filter retains reading point and previous uses complete core order')
  # Select a source whose migration differs from the currently displayed step.
- origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle()
+ page.locator('.workspace-sources').evaluate('(e)=>e.open=true');page.get_by_role('button',name='查看資料表名稱來源 users',exact=True).click();origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle()
  original_header=header().inner_text()
  original_graph=page.locator('.erd-canvas > g').get_attribute('transform')
  origin.click()
  expect(page.get_by_label('結構操作原始碼',exact=True)).to_be_visible()
  assert header().inner_text()==original_header
  assert 'create_users' in page.get_by_label('結構操作原始碼',exact=True).inner_text()
- details().locator('.table-inspector details').evaluate('(e)=>e.open=false')
+ details().locator('.workspace-sources').evaluate('(e)=>e.open=false')
  page.get_by_role('button',name='返回原結構選取',exact=True).click()
  assert origin.is_visible() and origin.evaluate('(e)=>e===document.activeElement')
  assert header().inner_text()==original_header
@@ -110,7 +112,7 @@ with sync_playwright() as p:
  control('下一份 migration').click()
  expect(header()).to_contain_text('已阻擋');expect(details()).to_contain_text('此側快照未知')
  control('最終結構').click();assert page.locator('.schema-graph').count()==0
- page.locator('.project-results > .diagnostics').get_by_role('button').first.click()
+ page.get_by_label('首要問題',exact=True).get_by_role('button').first.click()
  expect(page.get_by_label('診斷原始碼定位',exact=True)).to_be_visible()
  expect(header()).to_contain_text('第 2／3 份')
  checks.append('diagnostic locate synchronizes failed step and retains source panel')
@@ -126,7 +128,8 @@ with sync_playwright() as p:
  obj.get_by_role('button',name='After · 查看明細',exact=True).click()
  expect(details().locator('.column-detail[data-selected=true]')).to_contain_text('display_name')
  control('前後比較').click()
- page.get_by_label('搜尋目前快照欄位',exact=True).nth(1).fill('display_name')
+ page.get_by_label('比較搜尋側別',exact=True).select_option('after')
+ page.get_by_label('搜尋目前快照欄位',exact=True).fill('display_name')
  page.get_by_role('button',name='查看欄位 users.display_name',exact=True).click()
  expect(details().locator('section[aria-label="套用前資料表明細"]')).to_contain_text('沒有欄位 display_name')
  expect(details().locator('section[aria-label="套用後資料表明細"] .column-detail[data-selected=true]')).to_contain_text('display_name')
@@ -135,7 +138,7 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':390,'height':844})
  control('下一份 migration').click();expect(header()).to_contain_text('第 3／3 份')
  expect(details()).to_contain_text('目前表：users')
- origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle();origin.click()
+ page.locator('.workspace-sources').evaluate('(e)=>e.open=true');page.get_by_role('button',name='查看資料表名稱來源 users',exact=True).click();origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle();origin.click()
  page.get_by_role('button',name='返回原結構選取',exact=True).click()
  assert origin.evaluate('(e)=>e===document.activeElement')
  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -145,6 +148,7 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':1440,'height':1000})
  header().scroll_into_view_if_needed();page.screenshot(path='artifacts/r7-workspace.png')
  # Editing a browser copy invalidates the entire result/workspace.
+ page.locator('.input-management > summary').click()
  page.locator('#project-source').fill(page.locator('#project-source').input_value()+'\n// copy changed')
  expect(page.locator('.reading-workspace')).to_have_count(0)
  checks.append('input edit invalidates workspace and source')

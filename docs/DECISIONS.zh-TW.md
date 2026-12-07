@@ -23,6 +23,7 @@
 | 視覺化範圍變更 | 起初 ERD 被排除，M14 後已獲使用者授權並實作。現在有 ERD、逐檔快照比較、同步布局／互動、搜尋聚焦、表明細與同一工作區閱讀；不能沿用舊「沒有 ERD」說法。 | AGENTS、M14～M19 教學、R7 |
 | 相容性證據 | 官方 Laravel 12 樣本與 R1 真實專案樣本均固定 commit／hash／授權來源，只證明該樣本，不能宣稱完整 Laravel／DB 方言相容。useCurrent 是 metadata，不是 clock 值或 scalar default。 | M20 教學、R1 基準、compatibility.zh-TW.md |
 | 第一版 | 2026-10-04 完成 M30～M33，產品／web 1.0.0；包含相容矩陣、情境／規模 correctness、UI 驗收、手冊與可追溯 Git HEAD 的交付包。 | release-v1.zh-TW.md、github-milestones.md |
+| 閱讀修正（R8） | 2026-10-11 使用者在 A-06 審查後核准 R8 修訂 1：收斂匯入→分析→閱讀主流程、跨表／屬性變更摘要、literal 名稱相關步驟、連續查看保留上下文、明細與進階入口整理。只用既有 core DTO，不做 history identity、動畫或新相容性。2026-12-07 使用者指示合併（#145～#150），未執行原定的獨立驗收。 | R8 提案、r8-*.zh-TW.md 教學 |
 | 同一工作區（R7） | 2026-10-10 使用者選方案 A：ProjectResults 擁有目前步驟／側別與 literal 表名 state，各側只讀自己的 DTO；core／JSON 不變，不追跨 rename 身分。 | R7 提案、milestone-42.zh-TW.md |
 
 各項 Laravel 語法的支援與拒絕規則不在此重複，見 [相容性矩陣](compatibility.zh-TW.md) 與對應 milestone 教學（M22 change、M23 useCurrentOnUpdate、M24 renameIndex、M25 dropColumn 陣列、M26 dropConstrainedForeignId、M27～M29 morph helpers、M37 nullableTimestamps）。

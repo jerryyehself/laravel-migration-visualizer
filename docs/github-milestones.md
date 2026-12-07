@@ -178,6 +178,10 @@ issue #134／milestone 41 closed。PR #136 merge d159cbe1dbcba347858eab266109abb
 
 issue #135／milestone 42。R7.1～R7.3 全部 done。雲端 verify 670 tests／15 步／12 demos，16 項工作區 Chromium 任務與九項來源返回回歸通過；教學 milestone-42.zh-TW.md。PR #137 merge 96f13b0c2f8fba1389f5f5e915bcec346229747b；head 4080690468227623340747561111791695123890／validate run 38040663529 success。issue #135／milestone 42 closed。
 
+## M43：R8 結構與 migration 變化閱讀修正
+
+milestone #43，issues #139～144；六個串接 PR 依序以 merge commit 合併：#145 5d562eb、#146 46727fc、#147 93a6986、#148 980c1fe、#149 7df1a5c、#150 fe5d51b（2026-12-07，使用者指示）。各 PR head CI 均 success；合併後 main 內容與 #150 head 相同。開發端自測：713 tests（540 core／173 web）、12 demos、10 項整合任務與 90 項／組 browser 回歸；原定由協調端安排的獨立驗收未執行。各批教學與證據見 docs/r8-*.zh-TW.md、docs/acceptance/r8-*-evidence/。
+
 ## M44：R9 收斂前整理與覆蓋率量測
 
 issue #152／milestone 44；PR #151（draft，未合併）。R9.0 文件／範例匯入精簡、R9.1 normalizer 註冊表（12 萬案例逐位元組相同）、R9.2 `Diagnostic.reason`（core 0.16.0）、R9.3 範例移到 `samples/`、R9.4 八個公開專案覆蓋率量測。雲端 verify 713 tests（580 core／133 web）／15 步／12 demos；瀏覽器 11 個內建範例與 main 逐行相同。教學 milestone-44.zh-TW.md，報告 research/r9-coverage.zh-TW.md。merge、最新 head CI 與 milestone 關閉於合併後補登；R9.0／R9.3 與 R8 閱讀修正（#145～#150）有檔案衝突，合併順序待使用者決定。

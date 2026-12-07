@@ -15,7 +15,7 @@ npm run dev -- --host 127.0.0.1 --port 5202 --strictPort
 
 ## 第一次分析
 
-1. 在多檔專案模式按「載入訂單系統範例（12 檔）」再按「分析專案」。應為 12/12 份已套用、零診斷、最終 ERD 五表三外鍵。
+1. 從「範例」入口選「載入訂單系統範例（12 檔）」再按「分析專案」。應為 12/12 份已套用、零診斷、最終 ERD 五表三外鍵。
 2. 分析自己的專案時選取 UTF-8 .php 檔，或支援資料夾選取的瀏覽器中選 database/migrations。匯入會取代清單，資料夾包含子目錄，非 PHP 會列為略過。沒有檔案上傳到伺服器。
 3. 檔名為 YYYY_MM_DD_HHMMSS_description.php。Core 依 basename 字串排序，來源相對路徑保留；格式錯誤或重複名稱會阻止 replay，匯入順序不影響分析順序。不是日期有效性檢查。
 4. 從結果清單選檔，看 Schema Before／After、AtomicOperation 與 SchemaDiff。搜尋和狀態篩選只影響逐檔列表，完整 JSON 不會被篩掉。
@@ -60,3 +60,23 @@ npm run dev -- --host 127.0.0.1 --port 5202 --strictPort
 ## 同一工作區順序閱讀（R7）
 
 左側是 core 排序的清單，中間是目前步驟的圖與摘要，右側是表明細／來源；窄畫面依序排列。篩選只縮短清單，不改目前時點；前後份仍走完整順序，包括失敗／阻擋，端點停用。選中的表名是精確字串，rename 後不會自動追到新名。查看另一檔 PHP 來源仍保留圖與時點，返回會展開來源按鈕所在明細並恢復焦點。詳見 [M42 教學](milestone-42.zh-TW.md)。
+
+## R8.1 待審查分支的入口
+
+本分支將 11 個範例收在單一入口，載入不自動分析。「管理輸入副本」展開編輯／還原／移除；分析後自動收合並聚焦閱讀結果。只展開管理不清分析，真正修改才失效。「工具」單檔往返保留多檔副本與結果，重新整理仍清除。所有診斷與 JSON 匯出仍可從完整診斷／分析工具找到；尚未合併 main，完整狀態見 r8-1-main-flow.zh-TW.md。
+
+## R8.4待審查分支的連續閱讀
+
+工作區集中表／欄位搜尋；比較明確指定Before或After，保留文字並只查該側。前後份／切側保literal欄位與pan/zoom/位置，缺物件和unknown各有提示。可按「定位目前物件」或「重設ERD位置」，新分析清舊上下文。此能力仍在stacked PR等待獨立驗收，未合併發布；完整範圍／證據見[r8-4-reading-context.zh-TW.md](r8-4-reading-context.zh-TW.md)。
+
+## R8.5 待審查分支的明細與進階入口
+
+R8.5只交待審查stacked分支，未合併main、獨立驗收pending。右側結構明細／相關變更／PHP來源可直接鍵盤到達；全分析來源只列一次，後續來源不表示目前已套用。表格／完整DTO／全診斷與兩JSON入口集中進階，歷史頁不預設攤另一份final／prefix；未知final仍禁用最終下載，成功前綴另標。主摘要與未完成狀態保持可見。中文屬性區分NULL／false／0／未指定。詳細限制與實證見[r8-5-details-and-tools.zh-TW.md](r8-5-details-and-tools.zh-TW.md)。
+
+## R8整合任務走查（待審查分支，尚未合併）
+
+從範例選commerce第7份，在主摘要直接讀price的decimal(8,2)→decimal(10,2)、nullable false→true與default未指定→0；不用開原始JSON。foreign-keys第3份看users/posts改名與舊新FK，引用導航標Before／After。project例查精確users.nickname會列第2新增、第3移除，跳步仍保已刪名字；display_name的rename語法與後續同名drop/add淨差異分開。表名變了要明確查新literal，不自動追身份。
+
+來源預覽返回保閱讀/query/view/focus；PHP只讀，真改副本須重分析。compare選搜尋側別，各側只讀ownschema。完整來源只列一次并標後續時點，進階集中DTO/表格/全診斷/JSON入口。未知final不能用成功prefix替代；Laravel.io與BookStack固定樣本仍未完成，沒有改善相容性。
+
+上述是本分支實際任務自測，不是獨立驗收或真人試用。R8.6只準備交付，R8全批未done、PR未合併；核准来源、固定SHAs、十項observed紀錄、desktop390截圖與外部門檻見[r8-6-integration-preparation.zh-TW.md](r8-6-integration-preparation.zh-TW.md)。沒有做下載互動或落盤。
