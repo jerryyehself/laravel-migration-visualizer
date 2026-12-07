@@ -8,7 +8,7 @@ assert.equal(success.complete,true);
 assert.deepEqual(Object.keys(success.finalSchema.tables.users.columns),['keep','later']);
 assert.deepEqual(success.migrations[1].analysis.operations.map(op => op.column),['b','a']);
 const blocked = run('2026_10_02_000000_bad_columns.php');
-assert.deepEqual(blocked.migrations.map(m => m.status),['applied','failed','blocked']);
-assert.equal(blocked.finalSchema,null);
-assert.deepEqual(Object.keys(blocked.lastValidSchema.tables.users.columns),['a','b','keep']);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
+assert.deepEqual(blocked.migrations.map(m => m.status),['applied','inferred','applied']);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables.users.columns),['b','keep','later']);
 console.log(JSON.stringify({ success, blocked },null,2));

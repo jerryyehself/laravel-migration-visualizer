@@ -24,18 +24,20 @@ describe('R10.2 table-centred filter', () => {
     expect(tableFilterIndexes(ok, 'articles')).toEqual([3]);
   });
 
-  it('always keeps the failed migration, even when it records no operation for the table', () => {
-    const failing = analyzeProject([
+  it('keeps migrations whose effect on the table is unknown or only inferred (R12)', () => {
+    const result = analyzeProject([
       file(1, "Schema::create('users', function ($t) { $t->id(); });"),
       file(2, "Schema::table('users', function ($t) { $t->string('x')->charset('utf8'); });"),
       file(3, "Schema::table('users', function ($t) { $t->string('y'); });"),
-      file(4, "Schema::create('posts', function ($t) { $t->id(); });"),
+      { ...file(4, ''), source: '<?php return new class {' },
+      file(5, "DB::statement('ALTER TABLE something');"),
+      file(6, "Schema::create('posts', function ($t) { $t->id(); });"),
     ]);
-    expect(failing.migrations[1].status).toBe('failed');
-    expect(failing.migrations[1].analysis.operations).toEqual([]);
-    expect(tableFilterIndexes(failing, 'users')).toEqual([0, 1, 2]);
-    // The failure is the trust boundary for every table, so it stays visible for posts too.
-    expect(tableFilterIndexes(failing, 'posts')).toEqual([1, 3]);
+    expect(result.migrations.map(m => m.status)).toEqual(['applied', 'inferred', 'applied', 'failed', 'inferred', 'applied']);
+    // 2 ignores a column of users only; 4 cannot be read; 5 ignores code that names no table.
+    expect(result.migrations[1].analysis.operations).toEqual([]);
+    expect(tableFilterIndexes(result, 'users')).toEqual([0, 1, 2, 3, 4]);
+    expect(tableFilterIndexes(result, 'posts')).toEqual([3, 4, 5]);
   });
 
   it('moves to the previous and next migration within the filtered set', () => {

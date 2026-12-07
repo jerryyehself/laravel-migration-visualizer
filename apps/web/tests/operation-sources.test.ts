@@ -17,9 +17,9 @@ describe('literal operation source query',()=>{
     expect(operationSources(r,{table:'other'}).map(h=>h.operation.kind)).toEqual(['renameTable','dropTable']);
     expect(operationSources(r,{table:'other',column:'b'})).toEqual([]);
   });
-  it('retains failed and blocked syntactic operations without labeling them applied',()=>{
+  it('keeps each source with its own migration status (R12: a skipped add is inferred)',()=>{
     const r=analyzeProject([file(1,"Schema::create('t',function($t){$t->integer('a');});"),file(2,"Schema::table('t',function($t){$t->string('a');});"),file(3,"Schema::table('t',function($t){$t->integer('a')->change();});")]);
-    expect(operationSources(r,{table:'t',column:'a'}).map(h=>h.status)).toEqual(['applied','failed','blocked']);
+    expect(operationSources(r,{table:'t',column:'a'}).map(h=>h.status)).toEqual(['applied','inferred','applied']);
   });
   it('does not infer columns for dropped constraints or table-level operations',()=>{
     const r=analyzeProject([file(1,"Schema::create('t',function($t){$t->string('a');$t->index('a');});"),file(2,"Schema::table('t',function($t){$t->dropIndex('t_a_index');$t->dropColumn('a');});Schema::drop('t');")]);

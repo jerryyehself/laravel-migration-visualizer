@@ -13,8 +13,7 @@ assert.equal(Object.hasOwn(success.migrations[1].schemaAfter.tables.users.indexe
 assert.deepEqual(success.migrations[1].diff.changes.map(c=>c.kind),['indexAdded','indexRemoved']);
 assert.deepEqual(success.finalSchema.tables.users.indexes,{});
 const blocked=analyzeProject([third,'2026_09_02_000000_bad_users.php',first].map(file));
-assert.equal(blocked.finalSchema,null);
-assert.equal(blocked.appliedCount,1);
-assert.deepEqual(Object.keys(blocked.lastValidSchema.tables.users.indexes),['old']);
-assert.equal(blocked.migrations[2].schemaBefore,null);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
+assert.deepEqual(blocked.migrations.map(m=>m.status),['applied','inferred','inferred']);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables.users.indexes),['partial']);
 console.log(JSON.stringify({appliedCount:success.appliedCount,renamedIndex:success.migrations[1].schemaAfter.tables.users.indexes.new,blockedStatuses:blocked.migrations.map(m=>m.status)},null,2));

@@ -27,7 +27,7 @@ describe('diagnostic source navigation', () => {
     const result = analyzeProject(files);
     const item = result.diagnostics.find(d => d.source.file === files[0].filename)!;
     expect(diagnosticTarget(files, result, item)).toEqual({ file: files[0], resultIndex: 1 });
-    expect(result.finalSchema).toBeNull();
+    expect(result.migrations[1].status).toBe('inferred');
   });
   it('keeps ordering diagnostics navigable even without a replayed snapshot', () => {
     const files = [{ filename: 'migrations/a.php', source }];

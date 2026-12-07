@@ -67,7 +67,8 @@ describe('graph structural diff annotation', () => {
   });
   it('keeps empty diffs empty and failed comparison choices unavailable', () => {
     expect(graphDiffMarks({changes:[]}, 'after').tables.size).toBe(0);
-    const result = project(create, "Schema::table('missing', function($t){$t->id();});");
+    // R12: only a file that cannot be analyzed at all has no after snapshot to compare.
+    const result = analyzeProject([{ filename: '2026_01_01_000000_first.php', source: php(create) }, { filename: '2026_01_02_000000_broken.php', source: '<?php return new class {' }]);
     const choice = schemaSnapshotChoices(result).find(item => item.id === 'diff-1')!;
     expect(choice.schema).toBeNull(); expect(choice.comparison!.diff).toBeNull();
   });

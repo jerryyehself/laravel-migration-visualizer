@@ -11,8 +11,8 @@ assert.equal(success.appliedCount,4);
 assert.deepEqual(success.finalSchema,{tables:{}});
 assert.equal(success.migrations[1].schemaAfter.tables.articles.foreignKeys.posts_user_id_foreign.referencedTable,'members');
 const blocked=analyzeProject([file(names[3]),file('2026_04_03_000000_invalid_drop.php'),file(names[0]),file(names[1])]);
-assert.equal(blocked.appliedCount,2);
-assert.equal(blocked.finalSchema,null);
-assert.deepEqual(blocked.lastValidSchema,blocked.migrations[1].schemaAfter);
-assert.equal(blocked.migrations[3].schemaBefore,null);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
+assert.deepEqual(blocked.migrations.map(m=>m.status),['applied','applied','inferred','inferred']);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables).sort(),['entries','members']);
+assert.deepEqual(blocked.uncertainTables,['members']);
 console.log(JSON.stringify({success,blocked},null,2));

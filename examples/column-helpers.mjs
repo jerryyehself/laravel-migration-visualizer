@@ -10,10 +10,9 @@ assert.deepEqual(success.finalSchema.tables.profiles.columns.state.allowedValues
 assert.deepEqual(diffSchemas(success.finalSchema,structuredClone(success.finalSchema)).changes,[]);
 assert.deepEqual(success.migrations[1].diff.changes.map(c=>c.column),['created_at','remember_token','updated_at']);
 const blocked=analyzeProject([file(names[2]),file('2026_05_02_000000_invalid_drop.php'),file(names[0])]);
-assert.equal(blocked.appliedCount,1);
-assert.equal(blocked.finalSchema,null);
-assert.equal(blocked.lastValidSchema.tables.profiles.columns.remember_token.length,100);
-assert.equal(blocked.migrations[2].schemaBefore,null);
+// R12: a conflict skips only that operation and is marked inferred; later files keep replaying.
+assert.deepEqual(blocked.migrations.map(m=>m.status),['applied','inferred','applied']);
+assert.deepEqual(Object.keys(blocked.finalSchema.tables.profiles.columns),['archived_at','created_at','updated_at','state']);
 console.log(JSON.stringify({success,blocked},null,2));
 // Built-package regression for the dateTime current-default metadata contract.
 const current=analyzeProject([

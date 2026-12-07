@@ -21,17 +21,25 @@ describe('schema snapshot choices', () => {
     expect(choices.every(choice => choice.schema !== null)).toBe(true);
     expect(choices[0].schema!.tables).toEqual({});
   });
-  it('keeps the failed step before available and later snapshots unknown', () => {
-    const bad = { ...update, source: php("Schema::table('missing', function($t){$t->string('name');});") };
+  it('keeps a failed step without an after snapshot and carries its before forward (R12)', () => {
+    const bad = { ...update, source: '<?php return new class {' };
     const later = { ...update, filename: '2026_01_03_000000_later.php' };
     const result = analyzeProject([later, bad, create]);
     const choices = schemaSnapshotChoices(result);
-    expect(choices[0].schema).toBeNull();
+    expect(choices[0].schema).toBe(result.finalSchema);
     expect(choices[5].schema).toBe(result.migrations[1].schemaBefore);
-    expect(choices[5].schema).not.toBeNull();
-    expect(choices.slice(6).every(choice => choice.schema === null)).toBe(true);
-    expect(choices[6].unavailable).toContain('未成功套用');
-    expect(choices[8].unavailable).toContain('前序狀態未知');
+    expect(choices[6].schema).toBeNull();
+    expect(choices[6].unavailable).toContain('無法分析');
+    expect(choices[7].schema).toBeNull();
+    expect(choices[8].schema).toEqual(choices[5].schema);
+    expect(Object.keys(choices[0].schema!.tables.users.columns)).toEqual(['id', 'name']);
+  });
+  it('passes the uncertain tables of each point in time (R12)', () => {
+    const inferred = { ...update, source: php("Schema::table('users', function($t){$t->string('name'); $t->dropColumn('missing');});") };
+    const choices = schemaSnapshotChoices(analyzeProject([inferred, create]));
+    expect(Object.fromEntries(choices.map(choice => [choice.id, choice.uncertain]))).toEqual({
+      final: ['users'], initial: [], 'before-0': [], 'after-0': [], 'diff-0': [], 'before-1': [], 'after-1': ['users'], 'diff-1': ['users'],
+    });
   });
   it('does not substitute lastValidSchema after ordering failure', () => {
     const result = analyzeProject([create, create]);

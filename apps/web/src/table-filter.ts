@@ -23,11 +23,13 @@ export function migrationNamesTable(step: MigrationSnapshot, table: string): boo
 
 /**
  * Migrations shown while filtering by a table, in core order: those whose operations name it,
- * plus the failed migration. A failed file may record no operations at all, yet everything after
- * it is unknown, so hiding it would make the table's history look complete when it is not.
+ * those with a diagnostic about it (R12: ignored code inside its Blueprint), and every migration
+ * whose effect on tables is unknown: files that could not be analyzed, and ignored code that
+ * names no table. Hiding those would make the table's history look complete when it may not be.
  */
 export function tableFilterIndexes(result: ProjectAnalysis, table: string): number[] {
-  return result.migrations.flatMap((step, index) => step.status === 'failed' || migrationNamesTable(step, table) ? [index] : []);
+  return result.migrations.flatMap((step, index) => step.status === 'failed' || migrationNamesTable(step, table) ||
+    step.diagnostics.some(d => d.phase !== 'ordering' && (d.table === table || (d.level === 'inferred' && d.table === undefined))) ? [index] : []);
 }
 
 /** Previous / next migration within the filtered set, relative to the current index. */

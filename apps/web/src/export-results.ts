@@ -5,8 +5,8 @@ export type ExportKind = 'analysis' | 'finalSchema';
 
 // Serialize the public core contract without replaying, filtering or filling unknown snapshots.
 export function prepareProjectExport(result: ProjectAnalysis, kind: ExportKind): JsonDownload {
-  if (kind === 'finalSchema' && (!result.complete || result.finalSchema === null)) {
-    throw new Error('分析未完成，沒有可信的最終 Schema；請下載完整分析結果查看診斷與成功前綴。');
+  if (kind === 'finalSchema' && result.finalSchema === null) {
+    throw new Error('檔名無法排序，沒有最終 Schema；請下載完整分析結果查看診斷。');
   }
   return {
     filename: kind === 'analysis' ? 'migration-project-analysis.json' : 'migration-final-schema.json',

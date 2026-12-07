@@ -17,9 +17,9 @@ export function RelatedChanges({result,query,onQuery,onStep,onSource}:{result:Pr
  <form onSubmit={e=>{e.preventDefault();if(table.length)onQuery({table,...(column.length?{column}:{})});}}>
  <label htmlFor={`${id}-table`}>精確資料表名稱</label><input id={`${id}-table`} value={table} onChange={e=>setTable(e.target.value)} required/>
  <label htmlFor={`${id}-column`}>精確欄位名稱（留空查整表）</label><input id={`${id}-column`} value={column} onChange={e=>setColumn(e.target.value)}/><button type="submit" disabled={!table.length}>查詢名稱相關步驟</button></form>
- {!reading?<p>可直接查已刪除名稱；最終快照未知仍能查語法與既有證據。</p>:<><p role="status">查詢：{query!.table}{query!.column===undefined?'':'.'+query!.column} · 最終：{availability[reading.final]}</p>
+ {!reading?<p>可直接查已刪除名稱。</p>:<><p role="status">查詢：{query!.table}{query!.column===undefined?'':'.'+query!.column} · 最終：{availability[reading.final]}</p>
  {reading.state==='ordering'?<p className="unavailable">檔名排序未開始；不能以沒有相關證據當成沒有變化。</p>:reading.state==='empty'?<p>已知零份 migration，沒有步驟可列。</p>:null}
- {!reading.complete&&<p className="unavailable">專案未完成，未知區段沒有相關證據不等於沒有變化；不補成功前綴為最終狀態。</p>}
+ {!reading.complete&&<p className="unavailable">專案含推定或無法分析的 migration，相關證據可能不完整，請自行判斷。</p>}
  {reading.steps.length===0&&reading.state==='analyzed'&&<p>沒有此精確名稱的相關證據；不表示其他名稱或未知區段沒有變化。</p>}
  <ol>{reading.steps.map(row=><li key={row.index} data-migration-index={row.index}><h4>第 {row.index+1} 份 · {row.filename}</h4><p>{status[row.status]} · Before {availability[row.before]} · After {availability[row.after]}</p>
  {row.changes===null?<p className="unavailable">diff 未知；下列語法未套用。</p>:row.changes.length===0?<p>此精確名稱沒有淨結構差異；語法操作不等於結構變化。</p>:row.changes.map(({change,evidence},i)=>{

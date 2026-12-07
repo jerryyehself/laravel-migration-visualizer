@@ -23,26 +23,27 @@ describe('R8.5 discoverable details and advanced boundaries',()=>{
  });
  it('marks future sources separately from static applied status without filtering order',()=>{
   const html=renderToStaticMarkup(createElement(OperationSources,{result,query:{table:'users'},currentIndex:0,onSource:()=>{}}));
-  expect(html).toContain('第 1 份 · 靜態已套用');expect(html).toContain('第 2 份 · 靜態已套用 · 目前時點之後的來源（未表示已套用）');
+  expect(html).toContain('第 1 份 · 已套用');expect(html).toContain('第 2 份 · 已套用 · 目前時點之後的來源（未表示已套用）');
   expect(html.indexOf(files[0].filename)).toBeLessThan(html.indexOf(files[1].filename));
  });
- it('preserves failed and blocked analysis status even when sources are later than the current time',()=>{
+ it('preserves inferred and applied status even when sources are later than the current time',()=>{
   const r=analyzeProject([files[0],{filename:files[1].filename,source:"<?php return new class extends Migration{function up(){Schema::table('users',function($t){$t->dropColumn('missing');});}};"},{filename:'2026_10_11_000003_c.php',source:files[1].source}]);
   const html=renderToStaticMarkup(createElement(OperationSources,{result:r,query:{table:'users'},currentIndex:0,onSource:()=>{}}));
-  expect(html).toContain('無法分析：未套用');expect(html).toContain('前序阻擋：未套用');expect(html.match(/目前時點之後的來源/g)).toHaveLength(2);
+  expect(html).toContain('第 2 份 · 推定：已套用可識別的部分 · 目前時點之後的來源');expect(html).toContain('第 3 份 · 已套用 · 目前時點之後的來源');expect(html.match(/目前時點之後的來源/g)).toHaveLength(2);
  });
  it('keeps advanced closed, both exports and full DTO available, with explicit final table time',()=>{
   const html=renderToStaticMarkup(createElement(ProjectResults,{result,files,selected:0,onSelect:()=>{},onEdit:()=>{}}));
   expect(html).toContain('<details class="advanced-analysis"><summary>進階分析');
   expect(html).toContain('下載完整分析 JSON');expect(html).toContain('下載最終 Schema JSON');expect(html).toContain('完整 ProjectAnalysis JSON');
-  expect(html).toContain('<details><summary>專案最終 Schema · 全部成功套用後');
+  expect(html).toContain('<details><summary>專案最終 Schema</summary>');
   expect(html.match(/class="all-diagnostics"/g)).toHaveLength(1);
  });
- it('keeps incomplete status primary and prefix explicitly separate from disabled final export',()=>{
-  const failed=analyzeProject([...files,{filename:'2026_10_11_000003_c.php',source:"<?php return new class extends Migration{function up(){Schema::drop('missing');}};"}]);
-  const html=renderToStaticMarkup(createElement(ProjectResults,{result:failed,files,selected:0,onSelect:()=>{},onEdit:()=>{}}));
-  expect(html.indexOf('專案分析未完成')).toBeLessThan(html.indexOf('advanced-analysis'));
-  expect(html).toContain('最後可信 Schema · 僅成功前綴，非最終');expect(html).toContain('disabled="">下載最終 Schema JSON');
+ it('keeps the inferred status primary and the final schema marked but downloadable (R12)',()=>{
+  const inferred=analyzeProject([...files,{filename:'2026_10_11_000003_c.php',source:"<?php return new class extends Migration{function up(){Schema::drop('missing');}};"}]);
+  const html=renderToStaticMarkup(createElement(ProjectResults,{result:inferred,files,selected:0,onSelect:()=>{},onEdit:()=>{}}));
+  expect(html.indexOf('含推定部分')).toBeLessThan(html.indexOf('advanced-analysis'));
+  expect(html).toContain('2 份已套用 · 1 份推定 · 共 3 份');expect(html).toContain('請自行判斷');
+  expect(html).toContain('專案最終 Schema · 含推定部分');expect(html).not.toContain('disabled="">下載最終 Schema JSON');
  });
  it('does not guess a source file when filenames are ambiguous',()=>{
   const hit={migrationIndex:0,operationIndex:0,filename:files[0].filename,status:'applied' as const,operation:result.migrations[0].analysis.operations[0],source:{file:files[0].filename,line:1,column:1}};
