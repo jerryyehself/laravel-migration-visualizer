@@ -7,6 +7,7 @@ import { matchingTables, matchingColumns, focusGraphTable } from '../graph-focus
 import { initialGraphView, type GraphLayout, type GraphView } from '../comparison-layout';
 import { graphDiffMarks, memberKey, markLabels } from '../graph-diff';
 import { schemaGraph, NODE_WIDTH, clampZoom, edgePath, type Point } from '../schema-graph';
+import { routeKey, routePath } from '../graph-layout';
 
 export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
   const graph = useMemo(() => schemaGraph(schema), [schema]);
@@ -114,7 +115,11 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
             const from = position(graph.nodes.find(node => node.name === edge.from)!);
             const to = position(graph.nodes.find(node => node.name === edge.to)!);
             const mark = marks.edges.get(edge.id) ?? (marks.tables.get(edge.from) === 'added' || marks.tables.get(edge.from) === 'removed' ? marks.tables.get(edge.from) : undefined);
-            return <path key={edge.id} d={edgePath(from, to, edge.from === edge.to)} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{mark ? markLabels[mark] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</title></path>;
+            // Follow the layered route unless the reader moved either table; then fall back to a curve.
+            const route = (layout ? layout.routes : graph.routes)?.get(routeKey(edge.from, edge.to));
+            const moved = positions.has(edge.from) || positions.has(edge.to);
+            const d = route && !moved ? routePath(route) : edgePath(from, to, edge.from === edge.to);
+            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{mark ? markLabels[mark] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</title></path>;
           })}
           {graph.nodes.map(node => {
             const at = position(node);

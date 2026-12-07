@@ -7,12 +7,24 @@ describe('schema ERD presentation projection', () => {
   it('represents a known empty schema without synthetic tables', () => {
     expect(schemaGraph({ tables: {} })).toMatchObject({ nodes: [], edges: [], unresolved: 0 });
   });
-  it('uses deterministic table order and non-overlapping grid rows', () => {
+  it('uses deterministic table order and a non-overlapping layered layout (R10.3 dagre)', () => {
     const schema: SchemaState = { tables: { z: table('z'), b: table('b'), a: table('a') } };
     const graph = schemaGraph(schema);
     expect(graph.nodes.map(n => n.name)).toEqual(['a', 'b', 'z']);
-    expect(graph.nodes[1].x).toBeGreaterThan(graph.nodes[0].x + 300);
-    expect(graph.nodes[2].y).toBeGreaterThan(graph.nodes[0].y + graph.nodes[0].height);
+    for (const [i, n] of graph.nodes.entries()) for (const m of graph.nodes.slice(i + 1)) {
+      const apart = n.x + 300 <= m.x || m.x + 300 <= n.x || n.y + n.height <= m.y || m.y + m.height <= n.y;
+      expect(apart).toBe(true);
+    }
+    const reordered = schemaGraph({ tables: { a: table('a'), z: table('z'), b: table('b') } });
+    expect(reordered.nodes.map(n => [n.name, n.x, n.y])).toEqual(graph.nodes.map(n => [n.name, n.x, n.y]));
+  });
+  it('places a referenced table to the right of the table referencing it, with a route', () => {
+    const posts = table('posts');
+    posts.foreignKeys.author = { name: 'author', columns: ['id'], referencedTable: 'users', referencedColumns: ['id'] };
+    const graph = schemaGraph({ tables: { posts, users: table('users') } });
+    const at = (name: string) => graph.nodes.find(n => n.name === name)!;
+    expect(at('users').x).toBeGreaterThanOrEqual(at('posts').x + 300);
+    expect(graph.routes.get(JSON.stringify(['posts', 'users']))!.length).toBeGreaterThanOrEqual(2);
   });
   it('never infers a foreign key from a column name', () => {
     const posts = table('posts');
