@@ -22,6 +22,7 @@
 - parser、排序、schema replay、diff 與 project diagnostics 都放 core，不放 React hooks。
 - core 接收檔名與 PHP 字串，不讀檔、不執行 PHP、不連資料庫。
 - 未經新需求，不擴增 timeline、down()、AI、SQL parser、runtime migration execution 或 semantic refactoring detection。例外（R12，2026-12-07）：SQL 解析只用於 `schema:dump` 產生的 schema 檔，不解析 migration 內的手寫 SQL。
+- 本專案目的是呈現資料表演變，完全正確是次要：不確定的部分標示出來交給人判斷，不為求正確而少呈現（R12）。
 - 寫法支援以 Laravel 官方標準語法為準（5.5 起）；非典型寫法忽略外層、取出可識別的 Schema 語法並標示「推定」，除非有明確重複模式，不另寫特別規則（R12）。
 - SchemaDiff 是結構比較，不猜 rename。失敗後 schemaAfter/finalSchema 為 null；lastValidSchema 僅代表成功前綴。
 - 每張表的 indexes 與 foreignKeys 是必要欄位，primary metadata 從權威索引同步。外部 initialSchema 必須符合目前契約。
