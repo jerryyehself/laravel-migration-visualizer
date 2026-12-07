@@ -34,8 +34,8 @@ with sync_playwright() as p:
  page.get_by_role('button',name='PHP 來源',exact=True).press('Enter');expect(page.locator('.workspace-sources > summary')).to_be_focused()
  control('進階分析').press('Enter');expect(page.locator('.advanced-analysis > summary')).to_be_focused();page.locator('.advanced-analysis > summary').press('Enter')
  record('keyboard shortcut entries directly reach structure/related/source/advanced regions without changing reading')
- s=sources();expect(s).to_contain_text('完整分析來源包含後續步驟');expect(s).to_contain_text('第 3 份 · 靜態已套用 · 目前時點之後的來源（未表示已套用）')
- control('套用前').click();expect(sources()).to_contain_text('第 2 份 · 靜態已套用 · 目前時點之後的來源');control('前後比較').click()
+ s=sources();expect(s).to_contain_text('完整分析來源包含後續步驟');expect(s).to_contain_text('第 3 份 · 已套用 · 目前時點之後的來源（未表示已套用）')
+ control('套用前').click();expect(sources()).to_contain_text('第 2 份 · 已套用 · 目前時點之後的來源');control('前後比較').click()
  record('complete analysis order distinguishes future and current-step-before operations from current applied structure')
  header=page.locator('.workspace-controls').inner_text();query=page.get_by_label('搜尋目前快照欄位',exact=True).input_value();view=page.locator('.erd-canvas > g').evaluate_all('(es)=>es.map(e=>e.getAttribute("transform"))')
  origin=s.get_by_role('button',name='查看 PHP 來源',exact=False).last.element_handle();origin.click();expect(page.get_by_label('結構操作原始碼',exact=True)).to_contain_text('PHP 唯讀')
@@ -53,9 +53,9 @@ with sync_playwright() as p:
  d.get_by_text('完整 ProjectAnalysis JSON',exact=True).click();serialized=d.locator('details').filter(has=page.locator('summary',has_text='完整 ProjectAnalysis JSON')).last.locator('pre').inner_text()
  page.get_by_label('搜尋 ERD 資料表',exact=True).fill('no-match');page.get_by_role('button',name='放大 ERD',exact=True).click();assert d.locator('details').filter(has=page.locator('summary',has_text='完整 ProjectAnalysis JSON')).last.locator('pre').inner_text()==serialized
  record('both export controls remain available and full DTO is byte-identical after query/view changes; no download performed')
- example(3,1);expect(page.get_by_role('heading',name='專案分析未完成',exact=True)).to_be_visible();assert not page.locator('.advanced-analysis').evaluate('(e)=>e.open');d=advanced();d.get_by_text('分析工具：JSON 匯出',exact=True).click();expect(d.get_by_role('button',name='下載最終 Schema JSON',exact=True)).to_be_disabled();expect(d.get_by_role('button',name='下載完整分析 JSON',exact=True)).to_be_enabled();expect(d).to_contain_text('最後可信 Schema · 僅成功前綴，非最終')
+ example(3,1);expect(page.get_by_role('heading',name='含推定部分',exact=True)).to_be_visible();assert not page.locator('.advanced-analysis').evaluate('(e)=>e.open');d=advanced();d.get_by_text('分析工具：JSON 匯出',exact=True).click();expect(d.get_by_role('button',name='下載最終 Schema JSON',exact=True)).to_be_enabled();expect(d.get_by_role('button',name='下載完整分析 JSON',exact=True)).to_be_enabled();expect(d).to_contain_text('專案最終 Schema · 含推定部分')
  d.locator('.all-diagnostics > summary').click();expect(d.locator('.all-diagnostics .diagnostic').first).to_be_visible()
- record('failed project keeps primary incomplete boundary visible; advanced diagnostics/prefix stay distinct and final export disabled')
+ record('inferred project keeps the inferred boundary visible; advanced diagnostics stay available and final export is enabled')
  # Input buffers, not downloads: check explicit values in actual rendered details.
  if not page.locator('.input-management').evaluate('(e)=>e.open'):page.locator('.input-management > summary').click()
  php="<?php return new class extends Migration {function up(){Schema::create('users',function($t){$t->boolean('flag')->default(false);$t->integer('zero')->default(0);$t->string('nil')->nullable()->default(null);$t->string('plain');$t->enum('kind',['b','a']);});}};"

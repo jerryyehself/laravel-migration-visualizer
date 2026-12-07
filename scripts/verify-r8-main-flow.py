@@ -96,11 +96,12 @@ with sync_playwright() as p:
  assert selected.strip()
  assert page.locator('.reading-workspace').count()==1
  record('full diagnostics retained; edit opens correct file and focuses core source line without invalidating')
- # Collapsed export entry keeps unknown-final guard, without download interaction.
+ # R12: an inferred project still has a final schema; the export says it contains inferences.
  if not page.locator('.advanced-analysis').evaluate('(e)=>e.open'):page.locator('.advanced-analysis > summary').click()
  page.get_by_text('分析工具：JSON 匯出',exact=True).click()
- assert page.get_by_role('button',name='下載最終 Schema JSON',exact=True).is_disabled()
- record('secondary export entry remains discoverable and unknown final stays disabled')
+ assert page.get_by_role('button',name='下載最終 Schema JSON',exact=True).is_enabled()
+ expect(page.locator('.export-panel')).to_contain_text('最終 Schema 含推定部分')
+ record('secondary export entry remains discoverable; an inferred final is downloadable and labelled')
  example(7);analyze()
  expect(page.locator('.workspace-center')).to_contain_text('已知的空白 schema')
  record('known-empty final is distinct from unknown')

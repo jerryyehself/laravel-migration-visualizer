@@ -59,14 +59,14 @@ const examples = [
     {id:"0",label:"載入 Laravel 12 官方範例",files:laravelFiles},
     {id:"1",label:"載入成功範例",files:()=>(sampleFiles())},
     {id:"2",label:"載入訂單系統範例（12 檔）",files:()=>sampleDirectory('commerce')},
-    {id:"3",label:"載入無法分析範例",files:()=>(sampleFiles(true))},
+    {id:"3",label:"載入推定範例",files:()=>(sampleFiles(true))},
     {id:"4",label:"載入索引範例",files:indexFiles},
     {id:"5",label:"載入外鍵範例",files:()=>(foreignFiles())},
-    {id:"6",label:"載入外鍵無法分析範例",files:()=>(foreignFiles(true))},
+    {id:"6",label:"載入外鍵推定範例",files:()=>(foreignFiles(true))},
     {id:"7",label:"載入資料表生命週期範例",files:()=>(lifecycleFiles())},
-    {id:"8",label:"載入刪表無法分析範例",files:()=>(lifecycleFiles(true))},
+    {id:"8",label:"載入刪表推定範例",files:()=>(lifecycleFiles(true))},
     {id:"9",label:"載入欄位 helper 範例",files:()=>(helperFiles())},
-    {id:"10",label:"載入 helper 無法分析範例",files:()=>(helperFiles(true))},
+    {id:"10",label:"載入 helper 推定範例",files:()=>(helperFiles(true))},
 ];
 
 export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayout }) {

@@ -54,9 +54,11 @@ with sync_playwright() as p:
  record('whole-table addition exposes known contents without manufacturing extra changes')
  example(7,2);s=summary();s.get_by_text('整表移除的已知內容',exact=True).click();expect(s).to_contain_text('Before');expect(s).to_contain_text('欄位');assert s.get_by_role('button',name='After · articles · 查看明細',exact=True).count()==0
  record('whole-table removal exposes only trusted before contents')
- example(3,1);expect(summary()).to_contain_text('快照未知');expect(page.locator('.migration-reading')).to_contain_text('Before 已知 · After 未知')
- page.locator('.reading-workspace .migration-list button').nth(2).click();expect(page.locator('.migration-reading')).to_contain_text('前序阻擋');expect(page.locator('.migration-reading')).to_contain_text('Before 未知 · After 未知')
- record('failed and blocked have distinct status and unknown snapshots, never empty diff')
+ # R12: the unsupported fullText is ignored; bio is applied and the step is marked inferred.
+ example(3,1);expect(summary()).to_contain_text('bio');expect(page.locator('.migration-reading')).to_contain_text('推定：已套用可識別的部分');expect(page.locator('.migration-reading')).to_contain_text('Before 已知 · After 已知')
+ expect(page.locator('.step-detail')).to_contain_text('原因與行號見診斷')
+ page.locator('.reading-workspace .migration-list button').nth(2).click();expect(page.locator('.migration-reading')).to_contain_text('推定');expect(page.locator('.migration-reading')).to_contain_text('Before 已知 · After 已知')
+ record('inferred steps show the applied part and point to the diagnostics, never an unknown snapshot')
  page.set_viewport_size({'width':390,'height':844});example(2,6)
  s=summary();s.get_by_role('button',name='After · price · 查看明細',exact=True).focus();s.get_by_role('button',name='After · price · 查看明細',exact=True).press('Enter')
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
