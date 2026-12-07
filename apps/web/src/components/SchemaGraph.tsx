@@ -143,8 +143,8 @@ export function SchemaGraph({ schema, title = '最終 Schema ERD', diff, side = 
                 const delta = directions[event.key]; if (!delta) return;
                 event.preventDefault(); setPositions(current => new Map(current).set(node.name, { x: at.x + delta.x, y: at.y + delta.y }));
               }}>
-              <rect width={NODE_WIDTH} height={node.height} rx="8" fill="white" stroke="#176d62" />
-              <rect width={NODE_WIDTH} height="40" rx="8" fill="#e4f3ef" />
+              <rect className="node-body" width={NODE_WIDTH} height={node.height} rx="8" />
+              <rect className="node-head" width={NODE_WIDTH} height="40" rx="8" />
               <text x="12" y="26" fontWeight="700">{node.name.length > (mark ? 21 : 32) ? node.name.slice(0, mark ? 18 : 29) + '…' : node.name}<title>{node.name}{mark ? ` · ${mark === 'changed' ? '含變更' : markLabels[mark]}` : ''}</title></text>
               {mark && <text x="210" y="26" className="change-badge">{mark === 'changed' ? '～ 含變更' : mark === 'added' ? '＋ 新增' : '− 移除'}</text>}
               {node.columns.map((column, index) => {
