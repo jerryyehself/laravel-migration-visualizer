@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R10 版面 A：三欄工作台</title>
+<!-- R10 draft mockup: 左側步驟清單、中間畫布、右側明細抽屜. Data is real migration-core 0.16.0 output for samples/commerce
+     (the failing scenario appends ->after('id') to step 7). Static, no network, not product code. -->
+<style>:root {
+  --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef2f5; --line: #d6dde4; --text: #1d2a36; --muted: #5d6b78;
+  --accent: #176b5b; --accent-soft: #e2f1ed; --add: #1f8a4c; --add-soft: #dff3e6; --rem: #c0392b; --rem-soft: #fbe3e0;
+  --chg: #b7791f; --chg-soft: #fbefd9; --unk: #7b8794; --canvas: #fbfcfd; --grid: #e8edf1;
+  --shadow: 0 6px 24px rgba(20, 40, 60, .12); --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161b; --surface: #182028; --surface-2: #1f2933; --line: #2e3a46; --text: #e3e9ef; --muted: #98a6b3;
+    --accent: #4cc2a6; --accent-soft: #163b34; --add: #4cc27a; --add-soft: #173a26; --rem: #ef7a6c; --rem-soft: #43211d;
+    --chg: #e6b25c; --chg-soft: #3f3119; --unk: #8a96a3; --canvas: #141b22; --grid: #1d2630; --shadow: 0 6px 24px rgba(0,0,0,.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161b; --surface: #182028; --surface-2: #1f2933; --line: #2e3a46; --text: #e3e9ef; --muted: #98a6b3;
+  --accent: #4cc2a6; --accent-soft: #163b34; --add: #4cc27a; --add-soft: #173a26; --rem: #ef7a6c; --rem-soft: #43211d;
+  --chg: #e6b25c; --chg-soft: #3f3119; --unk: #8a96a3; --canvas: #141b22; --grid: #1d2630; --shadow: 0 6px 24px rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Noto Sans TC", "PingFang TC", sans-serif; }
+#app { height: 100vh; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.muted { color: var(--muted); }
+
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.logo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; }
+.pill { padding: 4px 10px; border-radius: 999px; font-size: 13px; }
+.pill.ok { background: var(--accent-soft); color: var(--accent); }
+.pill.warn { background: var(--rem-soft); color: var(--rem); }
+.spacer { flex: 1; }
+.scenario { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.scenario select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.ghost { background: transparent; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; }
+
+.toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
+.segmented { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; }
+.seg.on { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); color: var(--accent); font-weight: 600; }
+.tool-group { display: inline-flex; align-items: center; gap: 4px; }
+.icon { width: 30px; height: 30px; border: 1px solid var(--line); background: var(--surface); border-radius: 7px; }
+.zoom { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.search input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 220px; max-width: 100%; }
+
+.canvas { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 0 10px 10px; }
+.pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius);
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 18px 18px; position: relative; }
+.pane-label { position: absolute; top: 8px; left: 10px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; z-index: 1; }
+.scroll { flex: 1; overflow: auto; padding: 36px 8px 8px; }
+.erd { display: block; }
+.erd .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.erd .head { fill: var(--surface-2); }
+.erd .tname { font-weight: 700; font-size: 13px; fill: var(--text); }
+.erd .col { font-size: 12px; fill: var(--text); }
+.erd .col.qhit { fill: var(--accent); font-weight: 700; }
+.erd .ctype { font-size: 11px; fill: var(--muted); font-family: ui-monospace, monospace; }
+.erd .tbl { cursor: pointer; transition: opacity .15s; }
+.erd .tbl:hover .box, .erd .tbl:focus .box { stroke: var(--accent); }
+.erd .tbl.sel .box { stroke: var(--accent); stroke-width: 2.5; }
+.erd .tbl.dim { opacity: .28; }
+.erd .tbl.hit .box { stroke: var(--accent); stroke-width: 2; }
+.erd .tbl.add .box { stroke: var(--add); stroke-width: 2.2; } .erd .tbl.add .head { fill: var(--add-soft); }
+.erd .tbl.rem .box { stroke: var(--rem); stroke-width: 2.2; stroke-dasharray: 6 4; } .erd .tbl.rem .head { fill: var(--rem-soft); }
+.erd .tbl.chg .box { stroke: var(--chg); stroke-width: 2; }
+.erd .row.add { fill: var(--add-soft); } .erd .row.rem { fill: var(--rem-soft); } .erd .row.chg { fill: var(--chg-soft); }
+.erd .edge { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.erd .edge.add { stroke: var(--add); stroke-width: 2.2; } .erd .edge.rem { stroke: var(--rem); stroke-dasharray: 5 4; } .erd .edge.chg { stroke: var(--chg); }
+.erd .arrow { fill: var(--muted); }
+.unknown, .empty-schema { margin: auto; max-width: 360px; text-align: center; padding: 24px; border-radius: var(--radius); }
+.unknown { background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--canvas) 10px 20px); border: 1px dashed var(--unk); }
+.unknown strong, .empty-schema strong { font-size: 16px; }
+.empty-schema { border: 1px solid var(--line); background: var(--surface); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.card h3 { margin: 0 0 8px; font-size: 15px; }
+.card ul { margin: 4px 0 10px; padding-left: 18px; }
+.card li.add { color: var(--add); } .card li.rem { color: var(--rem); } .card li.chg { color: var(--chg); }
+.grp { margin-top: 6px; }
+.diag { background: var(--rem-soft); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.diag .reason { font-weight: 700; color: var(--rem); margin-right: 8px; }
+.diag p { margin: 4px 0 0; font-size: 12px; }
+table.cols { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cols th, table.cols td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.cols th { color: var(--muted); font-weight: 500; }
+
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+.dot.applied { background: var(--add); } .dot.failed { background: var(--rem); }
+.dot.blocked { background: repeating-linear-gradient(135deg, var(--unk) 0 2px, transparent 2px 4px); border: 1px solid var(--unk); }
+.chip { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.chip.bad { background: var(--rem-soft); color: var(--rem); }
+
+/* Layout A: three-column workbench */
+.grid-a { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr 320px; }
+.steps { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+.steps-head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px 8px; }
+.steps ol { list-style: none; margin: 0; padding: 0 8px 12px; overflow: auto; }
+.step { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 7px 8px; }
+.step:hover { background: var(--surface-2); }
+.step.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.step.blocked .lbl { color: var(--muted); }
+.step .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.step .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.drawer { border-left: 1px solid var(--line); background: var(--bg); padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.tabs { display: flex; gap: 4px; }
+.tab { flex: 1; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px; font-size: 13px; }
+.tab.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* Layout B: canvas-first with a bottom step strip */
+.grid-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.float-summary { position: absolute; left: 22px; bottom: 22px; width: 300px; max-height: 45%; overflow: auto; box-shadow: var(--shadow); border-radius: var(--radius); }
+.float-detail { position: absolute; right: 22px; top: 62px; width: 320px; max-height: calc(100% - 84px); overflow: auto; box-shadow: var(--shadow); border-radius: var(--radius); }
+.float-detail .close { position: absolute; right: 8px; top: 6px; border: 0; background: none; font-size: 20px; color: var(--muted); }
+.strip { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.segments { list-style: none; display: flex; gap: 3px; margin: 0; padding: 0; flex: 1; min-width: 240px; }
+.segments li { flex: 1; }
+.segm { width: 100%; height: 34px; border: 0; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.segm.applied { background: var(--add-soft); color: var(--add); }
+.segm.failed { background: var(--rem); color: #fff; }
+.segm.blocked { background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--canvas) 5px 10px); color: var(--muted); border: 1px dashed var(--unk); }
+.segm.cur { outline: 2px solid var(--accent); outline-offset: 2px; font-weight: 700; }
+.strip-cur { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 220px; }
+
+@media (max-width: 900px) {
+  .grid-a { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .grid-a > * { min-width: 0; }
+  .search input { width: 100%; }
+  .search { flex: 1 1 140px; }
+  .segments { flex: 1 1 100%; order: -1; overflow-x: auto; min-width: 0; }
+  .segments li { flex: 0 0 34px; }
+  .strip-cur { min-width: 0; flex: 1; }
+  .steps ol { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 8px; }
+  .step { width: auto; white-space: nowrap; } .step .chip { display: none; }
+  .drawer { border-left: 0; border-top: 1px solid var(--line); max-height: 40vh; }
+  .canvas.compare { flex-direction: column; }
+  .float-summary { position: static; width: auto; margin: 0 10px 10px; box-shadow: none; }
+  .float-detail { left: 10px; right: 10px; width: auto; }
+}
+</style>
+</head>
+<body data-layout="a">
+<div id="app"></div>
+<script>// Shared mockup engine: real core analysis of samples/commerce, rendered by both layouts.
+const DATA = {"success":[{"file":"2026_10_04_000001_create_users.php","label":"create_users","status":"applied","before":{},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]}},"diff":[{"k":"tableAdded","t":"users","x":null}],"ops":4,"diags":[]},{"file":"2026_10_04_000002_create_products.php","label":"create_products","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]}},"diff":[{"k":"tableAdded","t":"products","x":null}],"ops":5,"diags":[]},{"file":"2026_10_04_000003_create_orders.php","label":"create_orders","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]}},"diff":[{"k":"tableAdded","t":"orders","x":null}],"ops":6,"diags":[]},{"file":"2026_10_04_000004_create_items.php","label":"create_items","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]}},"diff":[{"k":"tableAdded","t":"order_items","x":null}],"ops":7,"diags":[]},{"file":"2026_10_04_000005_create_attachments.php","label":"create_attachments","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"tableAdded","t":"attachments","x":null}],"ops":6,"diags":[]},{"file":"2026_10_04_000006_place_orders.php","label":"place_orders","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"columnAdded","t":"orders","x":"placed_at"}],"ops":1,"diags":[]},{"file":"2026_10_04_000007_price_change.php","label":"price_change","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"columnChanged","t":"products","x":"price"}],"ops":1,"diags":[]},{"file":"2026_10_04_000008_rename_sku.php","label":"rename_sku","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"columnAdded","t":"products","x":"code"},{"k":"columnRemoved","t":"products","x":"sku"},{"k":"indexChanged","t":"products","x":"products_sku_unique"}],"ops":1,"diags":[]},{"file":"2026_10_04_000009_uuid_owner.php","label":"uuid_owner","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false},{"n":"owner_type","t":"string(255)","nul":true,"pk":false},{"n":"owner_id","t":"uuid","nul":true,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]},{"n":"owner_lookup","type":"index","c":["owner_type","owner_id"]}]}},"diff":[{"k":"columnAdded","t":"attachments","x":"owner_id"},{"k":"columnAdded","t":"attachments","x":"owner_type"},{"k":"indexAdded","t":"attachments","x":"owner_lookup"}],"ops":3,"diags":[]},{"file":"2026_10_04_000010_drop_numeric.php","label":"drop_numeric","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false},{"n":"owner_type","t":"string(255)","nul":true,"pk":false},{"n":"owner_id","t":"uuid","nul":true,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]},{"n":"owner_lookup","type":"index","c":["owner_type","owner_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"owner_type","t":"string(255)","nul":true,"pk":false},{"n":"owner_id","t":"uuid","nul":true,"pk":false}],"fks":[],"idx":[{"n":"owner_lookup","type":"index","c":["owner_type","owner_id"]}]}},"diff":[{"k":"columnRemoved","t":"attachments","x":"attachable_id"},{"k":"columnRemoved","t":"attachments","x":"attachable_type"},{"k":"indexRemoved","t":"attachments","x":"attachments_attachable_type_attachable_id_index"}],"ops":3,"diags":[]},{"file":"2026_10_04_000011_drop_uuid.php","label":"drop_uuid","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"owner_type","t":"string(255)","nul":true,"pk":false},{"n":"owner_id","t":"uuid","nul":true,"pk":false}],"fks":[],"idx":[{"n":"owner_lookup","type":"index","c":["owner_type","owner_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[]}},"diff":[{"k":"columnRemoved","t":"attachments","x":"owner_id"},{"k":"columnRemoved","t":"attachments","x":"owner_type"},{"k":"indexRemoved","t":"attachments","x":"owner_lookup"}],"ops":3,"diags":[]},{"file":"2026_10_04_000012_rename_index.php","label":"rename_index","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"price","t":"decimal(10,2)","nul":true,"pk":false},{"n":"code","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["code"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_state_idx","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[]}},"diff":[{"k":"indexAdded","t":"orders","x":"orders_state_idx"},{"k":"indexRemoved","t":"orders","x":"orders_status_index"}],"ops":1,"diags":[]}],"failing":[{"file":"2026_10_04_000001_create_users.php","label":"create_users","status":"applied","before":{},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]}},"diff":[{"k":"tableAdded","t":"users","x":null}],"ops":4,"diags":[]},{"file":"2026_10_04_000002_create_products.php","label":"create_products","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]}},"diff":[{"k":"tableAdded","t":"products","x":null}],"ops":5,"diags":[]},{"file":"2026_10_04_000003_create_orders.php","label":"create_orders","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]}},"diff":[{"k":"tableAdded","t":"orders","x":null}],"ops":6,"diags":[]},{"file":"2026_10_04_000004_create_items.php","label":"create_items","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]}},"diff":[{"k":"tableAdded","t":"order_items","x":null}],"ops":7,"diags":[]},{"file":"2026_10_04_000005_create_attachments.php","label":"create_attachments","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"tableAdded","t":"attachments","x":null}],"ops":6,"diags":[]},{"file":"2026_10_04_000006_place_orders.php","label":"place_orders","status":"applied","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"diff":[{"k":"columnAdded","t":"orders","x":"placed_at"}],"ops":1,"diags":[]},{"file":"2026_10_04_000007_price_change.php","label":"price_change","status":"failed","before":{"users":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"email","t":"string(255)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"users_email_unique","type":"unique","c":["email"]}]},"products":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"sku","t":"string(255)","nul":false,"pk":false},{"n":"price","t":"decimal(8,2)","nul":false,"pk":false}],"fks":[],"idx":[{"n":"products_sku_unique","type":"unique","c":["sku"]}]},"orders":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"user_id","t":"bigInteger","nul":false,"pk":false},{"n":"status","t":"enum","nul":false,"pk":false},{"n":"placed_at","t":"timestamp","nul":false,"pk":false}],"fks":[{"c":["user_id"],"to":"users"}],"idx":[{"n":"orders_status_index","type":"index","c":["status"]}]},"order_items":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"order_id","t":"bigInteger","nul":false,"pk":false},{"n":"product_id","t":"bigInteger","nul":false,"pk":false},{"n":"qty","t":"integer","nul":false,"pk":false}],"fks":[{"c":["order_id"],"to":"orders"},{"c":["product_id"],"to":"products"}],"idx":[]},"attachments":{"columns":[{"n":"id","t":"bigInteger","nul":false,"pk":true},{"n":"path","t":"string(255)","nul":false,"pk":false},{"n":"attachable_type","t":"string(255)","nul":false,"pk":false},{"n":"attachable_id","t":"bigInteger","nul":false,"pk":false}],"fks":[],"idx":[{"n":"attachments_attachable_type_attachable_id_index","type":"index","c":["attachable_type","attachable_id"]}]}},"after":null,"diff":null,"ops":0,"diags":[{"code":"UNSUPPORTED_BLUEPRINT","reason":"modifier:after","line":5,"msg":"Unsupported column modifier: after"}]},{"file":"2026_10_04_000008_rename_sku.php","label":"rename_sku","status":"blocked","before":null,"after":null,"diff":null,"ops":1,"diags":[{"code":"SCHEMA_BLOCKED","reason":null,"line":1,"msg":"Schema is unknown after failed migration: 2026_10_04_000007_price_change.php"}]},{"file":"2026_10_04_000009_uuid_owner.php","label":"uuid_owner","status":"blocked","before":null,"after":null,"diff":null,"ops":3,"diags":[{"code":"SCHEMA_BLOCKED","reason":null,"line":1,"msg":"Schema is unknown after failed migration: 2026_10_04_000007_price_change.php"}]},{"file":"2026_10_04_000010_drop_numeric.php","label":"drop_numeric","status":"blocked","before":null,"after":null,"diff":null,"ops":3,"diags":[{"code":"SCHEMA_BLOCKED","reason":null,"line":1,"msg":"Schema is unknown after failed migration: 2026_10_04_000007_price_change.php"}]},{"file":"2026_10_04_000011_drop_uuid.php","label":"drop_uuid","status":"blocked","before":null,"after":null,"diff":null,"ops":3,"diags":[{"code":"SCHEMA_BLOCKED","reason":null,"line":1,"msg":"Schema is unknown after failed migration: 2026_10_04_000007_price_change.php"}]},{"file":"2026_10_04_000012_rename_index.php","label":"rename_index","status":"blocked","before":null,"after":null,"diff":null,"ops":1,"diags":[{"code":"SCHEMA_BLOCKED","reason":null,"line":1,"msg":"Schema is unknown after failed migration: 2026_10_04_000007_price_change.php"}]}]};
+const LAYOUT = document.body.dataset.layout; // 'a' | 'b'
+const state = { scenario: 'success', step: 6, side: 'after', table: null, query: '', zoom: 1, drawer: 'summary' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+};
+const svgEl = (tag, attrs = {}) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+
+const steps = () => DATA[state.scenario];
+const STATUS = { applied: '已套用', failed: '失敗', blocked: '未知（前面失敗）' };
+
+// Stable geometry: one position per table name for the whole analysis (R8 contract: visual only, not identity).
+function layout() {
+  const all = {};
+  for (const s of [...DATA.success, ...DATA.failing]) for (const sch of [s.before, s.after]) if (sch) for (const [n, t] of Object.entries(sch)) {
+    all[n] ??= { fks: new Set(), rows: 0 };
+    t.fks.forEach(f => all[n].fks.add(f.to));
+    all[n].rows = Math.max(all[n].rows, t.columns.length);
+  }
+  const depth = {}, visit = (n, seen = new Set()) => {
+    if (depth[n] !== undefined) return depth[n];
+    if (seen.has(n)) return 0; seen.add(n);
+    const parents = [...(all[n]?.fks ?? [])].filter(p => all[p] && p !== n);
+    return depth[n] = parents.length ? 1 + Math.max(...parents.map(p => visit(p, seen))) : 0;
+  };
+  Object.keys(all).forEach(n => visit(n));
+  const pos = {}, colY = {};
+  for (const n of Object.keys(all).sort()) {
+    const d = depth[n]; colY[d] ??= 24;
+    pos[n] = { x: 24 + d * 270, y: colY[d] };
+    colY[d] += 34 + all[n].rows * 20 + 40;
+  }
+  return pos;
+}
+const POS = layout();
+const W = 210, HEAD = 30, ROW = 20;
+
+function marks(step, side) {
+  const m = { tables: {}, cols: {}, fks: {} };
+  if (!step?.diff) return m;
+  for (const c of step.diff) {
+    const add = c.k.endsWith('Added'), rem = c.k.endsWith('Removed'), chg = c.k.endsWith('Changed');
+    const tone = add ? 'add' : rem ? 'rem' : 'chg';
+    if (side === 'after' && rem) continue;
+    if (side === 'before' && add) continue;
+    if (c.k.startsWith('table')) m.tables[c.t] = tone;
+    else if (c.k.startsWith('column')) m.cols[`${c.t}.${c.x}`] = tone;
+    else if (c.k.startsWith('foreignKey')) m.fks[c.t] = tone;
+    else if (c.k.startsWith('index')) m.tables[c.t] ??= 'chg';
+  }
+  return m;
+}
+
+function drawSchema(schema, step, side, label) {
+  const wrap = el('div', { class: 'pane' });
+  wrap.append(el('div', { class: 'pane-label' }, label));
+  if (!schema) {
+    const failed = steps().findIndex(s => s.status === 'failed');
+    wrap.append(el('div', { class: 'unknown' },
+      el('strong', {}, '這個時點的結構未知'),
+      el('p', {}, `第 ${failed + 1} 份 ${steps()[failed].label} 失敗，之後的快照無法可信地推算，所以不畫圖。`),
+      el('button', { class: 'btn', onclick: () => go(failed, 'before') }, `看第 ${failed + 1} 份套用前（最後已知）`)));
+    return wrap;
+  }
+  const names = Object.keys(schema);
+  if (!names.length) { wrap.append(el('div', { class: 'empty-schema' }, el('strong', {}, '已知的空白結構'), el('p', {}, '還沒有任何資料表。這和「未知」不同。'))); return wrap; }
+  const m = marks(step, side);
+  const maxX = Math.max(...names.map(n => POS[n].x)) + W + 40;
+  const maxY = Math.max(...names.map(n => POS[n].y + HEAD + schema[n].columns.length * ROW)) + 40;
+  const svg = svgEl('svg', { viewBox: `0 0 ${maxX} ${maxY}`, width: maxX * state.zoom, height: maxY * state.zoom, class: 'erd', role: 'img', 'aria-label': `${label}的 ERD` });
+  const q = state.query.trim().toLowerCase();
+  // edges first
+  for (const [n, t] of Object.entries(schema)) for (const fk of t.fks) {
+    if (!schema[fk.to]) continue;
+    const ci = Math.max(0, t.columns.findIndex(c => c.n === fk.c[0]));
+    const x1 = POS[n].x, y1 = POS[n].y + HEAD + ci * ROW + ROW / 2;
+    const x2 = POS[fk.to].x + W, y2 = POS[fk.to].y + HEAD + ROW / 2;
+    const mid = (x1 + x2) / 2;
+    svg.append(svgEl('path', { d: `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`, class: `edge ${m.fks[n] ?? ''}`, 'marker-end': 'url(#arrow)' }));
+  }
+  const defs = svgEl('defs'); const mk = svgEl('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' });
+  mk.append(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow' })); defs.append(mk); svg.prepend(defs);
+  for (const [n, t] of Object.entries(schema)) {
+    const { x, y } = POS[n], h = HEAD + t.columns.length * ROW;
+    const hit = q && (n.includes(q) || t.columns.some(c => c.n.includes(q)));
+    const g = svgEl('g', { class: `tbl ${m.tables[n] ?? ''} ${state.table === n ? 'sel' : ''} ${q && !hit ? 'dim' : ''} ${hit ? 'hit' : ''}`, tabindex: 0, role: 'button', 'aria-label': `資料表 ${n}` });
+    g.addEventListener('click', () => { state.table = n; state.drawer = 'table'; render(); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.table = n; state.drawer = 'table'; render(); } });
+    g.append(svgEl('rect', { x, y, width: W, height: h, rx: 8, class: 'box' }));
+    g.append(svgEl('rect', { x, y, width: W, height: HEAD, rx: 8, class: 'head' }));
+    g.append(svgEl('rect', { x, y: y + HEAD - 8, width: W, height: 8, class: 'head' }));
+    const title = svgEl('text', { x: x + 12, y: y + 20, class: 'tname' }); title.textContent = n; g.append(title);
+    t.columns.forEach((c, i) => {
+      const ry = y + HEAD + i * ROW, tone = m.cols[`${n}.${c.n}`];
+      if (tone) g.append(svgEl('rect', { x: x + 1, y: ry, width: W - 2, height: ROW, class: `row ${tone}` }));
+      const isFk = t.fks.some(f => f.c.includes(c.n));
+      const a = svgEl('text', { x: x + 12, y: ry + 14, class: `col ${q && c.n.includes(q) ? 'qhit' : ''}` }); a.textContent = `${c.pk ? '🔑 ' : isFk ? '↗ ' : ''}${c.n}${c.nul ? '?' : ''}`; g.append(a);
+      const b = svgEl('text', { x: x + W - 10, y: ry + 14, class: 'ctype', 'text-anchor': 'end' }); b.textContent = c.t; g.append(b);
+    });
+    svg.append(g);
+  }
+  wrap.append(el('div', { class: 'scroll' }, svg));
+  return wrap;
+}
+
+function snapshot(side) {
+  const s = steps()[state.step];
+  return side === 'before' ? s.before : s.after;
+}
+
+function canvas() {
+  const s = steps()[state.step];
+  const c = el('div', { class: `canvas ${state.side === 'compare' ? 'compare' : ''}` });
+  if (state.side === 'compare') {
+    c.append(drawSchema(s.before, s, 'before', `第 ${state.step + 1} 份 · 套用前`), drawSchema(s.after, s, 'after', `第 ${state.step + 1} 份 · 套用後`));
+  } else c.append(drawSchema(snapshot(state.side), s, state.side, `第 ${state.step + 1} 份 · ${state.side === 'before' ? '套用前' : '套用後'}`));
+  return c;
+}
+
+function sideSwitch() {
+  const s = steps()[state.step];
+  const opt = (v, t, disabled) => el('button', { class: `seg ${state.side === v ? 'on' : ''}`, 'aria-pressed': state.side === v, disabled: disabled || false, onclick: () => { state.side = v; render(); } }, t);
+  return el('div', { class: 'segmented', role: 'group', 'aria-label': '時點' },
+    opt('before', '套用前', !s.before), opt('after', '套用後'), opt('compare', '前後比較'));
+}
+
+function toolbar() {
+  return el('div', { class: 'toolbar' },
+    sideSwitch(),
+    el('div', { class: 'tool-group' },
+      el('button', { class: 'icon', 'aria-label': '縮小', onclick: () => { state.zoom = Math.max(.5, state.zoom - .1); render(); } }, '−'),
+      el('span', { class: 'zoom' }, `${Math.round(state.zoom * 100)}%`),
+      el('button', { class: 'icon', 'aria-label': '放大', onclick: () => { state.zoom = Math.min(1.6, state.zoom + .1); render(); } }, '+')),
+    el('label', { class: 'search' }, el('span', { class: 'sr' }, '搜尋表或欄位'),
+      el('input', { type: 'search', placeholder: '搜尋表或欄位…', value: state.query, oninput: e => { state.query = e.target.value; renderCanvasOnly(); } })));
+}
+
+const statusDot = st => el('span', { class: `dot ${st}`, title: STATUS[st] });
+const diffCount = s => s.diff ? s.diff.length : null;
+
+function stepList() {
+  return el('nav', { class: 'steps', 'aria-label': 'Migration 步驟' },
+    el('div', { class: 'steps-head' }, el('strong', {}, `${steps().length} 份 migration`), el('span', { class: 'muted' }, '依檔名排序')),
+    el('ol', {}, steps().map((s, i) => el('li', {},
+      el('button', { class: `step ${i === state.step ? 'cur' : ''} ${s.status}`, 'aria-current': i === state.step ? 'step' : false, title: s.file, onclick: () => go(i) },
+        statusDot(s.status), el('span', { class: 'num' }, String(i + 1).padStart(2, '0')), el('span', { class: 'lbl' }, s.label),
+        diffCount(s) != null ? el('span', { class: 'chip' }, `${diffCount(s)} 變更`) : s.status === 'failed' ? el('span', { class: 'chip bad' }, '失敗') : el('span', { class: 'chip unk' }, '未知'))))));
+}
+
+function stepStrip() {
+  const s = steps()[state.step];
+  return el('nav', { class: 'strip', 'aria-label': 'Migration 步驟' },
+    el('button', { class: 'btn', disabled: state.step === 0, onclick: () => go(state.step - 1) }, '← 上一份'),
+    el('ol', { class: 'segments' }, steps().map((x, i) => el('li', {},
+      el('button', { class: `segm ${x.status} ${i === state.step ? 'cur' : ''}`, title: `${i + 1}. ${x.file}（${STATUS[x.status]}）`, 'aria-label': `第 ${i + 1} 份 ${x.label}，${STATUS[x.status]}`, 'aria-current': i === state.step ? 'step' : false, onclick: () => go(i) }, String(i + 1))))),
+    el('button', { class: 'btn', disabled: state.step === steps().length - 1, onclick: () => go(state.step + 1) }, '下一份 →'),
+    el('div', { class: 'strip-cur' }, statusDot(s.status), el('span', {}, `第 ${state.step + 1} 份 · ${s.label}`)));
+}
+
+function changeSummary() {
+  const s = steps()[state.step];
+  if (s.status !== 'applied') {
+    const d = s.diags.find(x => x.reason) ?? s.diags[0];
+    return el('section', { class: 'card' }, el('h3', {}, s.status === 'failed' ? '這一份沒有套用' : '這一份無法判斷'),
+      s.status === 'failed'
+        ? [el('p', {}, '分析器遇到不支援的寫法，整份 migration 不套用，之後的結構都變成未知。'),
+           el('div', { class: 'diag' }, el('code', { class: 'reason' }, d.reason), el('span', {}, `第 ${d.line} 行`), el('p', { class: 'muted' }, d.msg)),
+           el('button', { class: 'btn' }, '查看 PHP 第 ' + d.line + ' 行')]
+        : el('p', {}, '前面有 migration 失敗，所以這一份的套用前／後都無法可信推算。語法仍有分析，但不畫成已生效的結構。'));
+  }
+  const groups = {};
+  for (const c of s.diff) (groups[c.t] ??= []).push(c);
+  const words = { tableAdded: '新增資料表', tableRemoved: '移除資料表', columnAdded: '新增欄位', columnRemoved: '移除欄位', columnChanged: '修改欄位', indexAdded: '新增索引', indexRemoved: '移除索引', indexChanged: '修改索引', foreignKeyAdded: '新增外鍵', foreignKeyRemoved: '移除外鍵', foreignKeyChanged: '修改外鍵' };
+  return el('section', { class: 'card' }, el('h3', {}, `這一份改了什麼 · ${s.diff.length} 項`),
+    s.diff.length ? Object.entries(groups).map(([t, cs]) => el('div', { class: 'grp' },
+      el('button', { class: 'linklike', onclick: () => { state.table = t; state.drawer = 'table'; render(); } }, t),
+      el('ul', {}, cs.map(c => el('li', { class: c.k.endsWith('Added') ? 'add' : c.k.endsWith('Removed') ? 'rem' : 'chg' }, `${words[c.k]}${c.x && !c.k.startsWith('table') ? ' ' + c.x : ''}`)))))
+    : el('p', { class: 'muted' }, '結構沒有變化（已知的無變更）。'));
+}
+
+function tableDetails() {
+  const n = state.table;
+  const sch = state.side === 'before' ? steps()[state.step].before : steps()[state.step].after;
+  if (!n) return el('section', { class: 'card' }, el('p', { class: 'muted' }, '點選圖上的資料表查看明細。'));
+  const t = sch?.[n];
+  return el('section', { class: 'card' }, el('h3', {}, n),
+    !sch ? el('p', {}, '這個時點的結構未知。') : !t ? el('p', {}, '這個時點沒有這張表。') :
+    [el('table', { class: 'cols' }, el('thead', {}, el('tr', {}, el('th', {}, '欄位'), el('th', {}, '型別'), el('th', {}, '可空'))),
+      el('tbody', {}, t.columns.map(c => el('tr', {}, el('td', {}, (c.pk ? '🔑 ' : '') + c.n), el('td', {}, c.t), el('td', {}, c.nul ? '是' : ''))))),
+     t.fks.length ? el('p', {}, '外鍵：', t.fks.map(f => `${f.c.join(',')} → ${f.to}`).join('、')) : el('p', { class: 'muted' }, '沒有外鍵'),
+     t.idx.length ? el('p', {}, '索引：', t.idx.map(i => `${i.type}(${i.c.join(',')})`).join('、')) : null,
+     el('button', { class: 'linklike' }, '這張表的相關 migration 步驟 →')]);
+}
+
+function topbar() {
+  const ss = steps(), applied = ss.filter(s => s.status === 'applied').length, ok = applied === ss.length;
+  return el('header', { class: 'top' },
+    el('div', { class: 'brand' }, el('span', { class: 'logo', 'aria-hidden': 'true' }, '⇢'), el('span', {}, 'Migration Visualizer')),
+    el('div', { class: `pill ${ok ? 'ok' : 'warn'}` }, ok ? `${applied} / ${ss.length} 份已套用 · 最終結構可信` : `${applied} / ${ss.length} 份已套用 · 第 ${ss.findIndex(s => s.status === 'failed') + 1} 份失敗，之後未知`),
+    el('div', { class: 'spacer' }),
+    el('label', { class: 'scenario' }, '示範情境',
+      el('select', { onchange: e => { state.scenario = e.target.value; state.step = Math.min(state.step, steps().length - 1); state.table = null; render(); } },
+        el('option', { value: 'success', selected: state.scenario === 'success' }, '訂單系統 · 全部成功'),
+        el('option', { value: 'failing', selected: state.scenario === 'failing' }, '訂單系統 · 第 7 份失敗'))),
+    el('button', { class: 'btn ghost' }, '範例'), el('button', { class: 'btn primary' }, '匯入 migrations'));
+}
+
+function go(i, side) {
+  state.step = Math.max(0, Math.min(steps().length - 1, i));
+  if (side) state.side = side;
+  if (state.side === 'before' && !steps()[state.step].before) state.side = 'after';
+  render();
+}
+
+let canvasHost;
+function renderCanvasOnly() { const c = canvas(); canvasHost.replaceWith(c); canvasHost = c; }
+
+function render() {
+  const root = $('#app'); root.innerHTML = '';
+  root.append(topbar());
+  if (LAYOUT === 'a') {
+    const main = el('main', { class: 'grid-a' });
+    main.append(stepList());
+    const center = el('section', { class: 'center' }, toolbar()); canvasHost = canvas(); center.append(canvasHost);
+    const drawer = el('aside', { class: 'drawer', 'aria-label': '明細' },
+      el('div', { class: 'tabs', role: 'tablist' }, ['summary', 'table', 'source'].map(t => el('button', { role: 'tab', 'aria-selected': state.drawer === t, class: `tab ${state.drawer === t ? 'on' : ''}`, onclick: () => { state.drawer = t; render(); } }, { summary: '變更摘要', table: '資料表', source: 'PHP 來源' }[t]))),
+      state.drawer === 'summary' ? changeSummary() : state.drawer === 'table' ? tableDetails() : el('section', { class: 'card' }, el('p', { class: 'muted' }, `（模型）唯讀顯示 ${steps()[state.step].file} 的原始碼，標出目前選取的行。`)));
+    main.append(center, drawer); root.append(main);
+  } else {
+    const main = el('main', { class: 'grid-b' });
+    const stage = el('section', { class: 'stage' }, toolbar()); canvasHost = canvas(); stage.append(canvasHost);
+    stage.append(el('div', { class: 'float-summary' }, changeSummary()));
+    if (state.table) stage.append(el('div', { class: 'float-detail' }, el('button', { class: 'close', 'aria-label': '關閉明細', onclick: () => { state.table = null; render(); } }, '×'), tableDetails()));
+    main.append(stage, stepStrip()); root.append(main);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' && LAYOUT === 'a') { e.preventDefault(); go(state.step + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' && LAYOUT === 'a') { e.preventDefault(); go(state.step - 1); }
+});
+render();
+</script>
+</body>
+</html>

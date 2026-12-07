@@ -184,4 +184,4 @@ milestone #43，issues #139～144；六個串接 PR 依序以 merge commit 合�
 
 ## M44：R9 收斂前整理與覆蓋率量測
 
-issue #152／milestone 44；PR #151（draft，未合併）。R9.0 文件／範例匯入精簡、R9.1 normalizer 註冊表（12 萬案例逐位元組相同）、R9.2 `Diagnostic.reason`（core 0.16.0）、R9.3 範例移到 `samples/`、R9.4 八個公開專案覆蓋率量測。雲端 verify 713 tests（580 core／133 web）／15 步／12 demos；瀏覽器 11 個內建範例與 main 逐行相同。教學 milestone-44.zh-TW.md，報告 research/r9-coverage.zh-TW.md。merge、最新 head CI 與 milestone 關閉於合併後補登；R9.0／R9.3 與 R8 閱讀修正（#145～#150）有檔案衝突，合併順序待使用者決定。
+issue #152／milestone 44 closed；PR #151 merge a840422（2026-12-07，head e0b4876／validate success；R8 #145～#150 先合併，再將 main 併入 R9 解決衝突）。R9.0 文件／範例匯入精簡、R9.1 normalizer 註冊表（12 萬案例逐位元組相同）、R9.2 `Diagnostic.reason`（core 0.16.0）、R9.3 範例移到 `samples/`、R9.4 八個公開專案覆蓋率量測。雲端 verify 713 tests（580 core／133 web）／15 步／12 demos；瀏覽器 11 個內建範例與 main 逐行相同。教學 milestone-44.zh-TW.md，報告 research/r9-coverage.zh-TW.md。合併後 verify 756 tests（580 core／176 web），8 個 R7／R8 瀏覽器驗收腳本通過。

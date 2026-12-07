@@ -1,6 +1,6 @@
 # R9：收斂前整理與真實專案覆蓋率量測
 
-- 狀態：in_progress（R9.0～R9.4 實作完成，PR #151 待合併）
+- 狀態：done（PR #151 merge a840422，2026-12-07）
 - 日期／修訂：2026-11-30（Asia/Taipei）／3
 - 編號說明：修訂 1～2 原名「R8」，與 2026-10-11 已核准的 [R8 閱讀修正](https://github.com/jerryyehself/laravel-migration-visualizer/milestone/43)（PR #145～#150，未合併）撞號，修訂 3 改為 R9；內容不變
 - 負責端：本 session 撰寫提案；核准後由雲端開發 session 依批次實作與驗收
@@ -118,4 +118,4 @@ R9.4 完成後，請使用者依數據決定：
 - R9.2：commit 556551c，core 0.16.0。拿掉 reason 後 12 萬案例與重構前逐位元組相同；golden 只在 fullText 一筆加上依原始碼推導的 reason；新增 rejection-reasons.test.ts（40 tests）；代碼表寫入相容性矩陣。
 - R9.3：commit caf7020。42 個檔案以 git mv 移到 `samples/`；瀏覽器 11 個內建範例與 main 逐行相同，單檔模式正常。
 - R9.4：commit 5d6f395。報告 [r9-coverage.zh-TW.md](../research/r9-coverage.zh-TW.md)；從全新抓取重跑可逐位元組重現。與提案偏離：Laravel 10 改以 Laravel 5.5 的 FreeScout 代表舊專案（理由見報告）。
-- 全批：`npm run verify` 15 步通過，713 tests（580 core／133 web）。教學 [milestone-44](../milestone-44.zh-TW.md)。issue #152／milestone 44；PR #151 未合併，CI／merge 於合併後補登。
+- 全批：`npm run verify` 15 步通過，713 tests（580 core／133 web）。教學 [milestone-44](../milestone-44.zh-TW.md)。issue #152／milestone 44 closed；PR #151 merge a840422（head e0b4876 CI success）。
