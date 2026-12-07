@@ -1,0 +1,28 @@
+# R12.1：推定模型下的真實專案量測
+
+2026-12-07；core 0.18.0。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
+
+## 一句話結論
+
+R9 時 1,013 份 migration 只有 5 份得到可信快照，8 個專案全部停在第一個看不懂的檔案。R12.1 後 **8 個專案都重播到最後一份、都有最終 Schema**：583 份已套用、429 份推定、1 份無法分析；最終 272 張表中 151 張標為結構可能不準。
+
+## 前後對照
+
+| 樣本 | migrations | R9：套用／失敗／阻斷 | R12.1：已套用／推定／無法分析 | 重播略過 | 不確定表／最終表 |
+|---|---|---|---|---|---|
+| laravelio | 9 | 2／1／6 | 3／6／0 | 15 | 0／4 |
+| bookstack | 103 | 0／1／102 | 54／49／0 | 25 | 10／40 |
+| freescout | 84 | 0／0／84 | 48／36／0 | 16 | 11／22 |
+| filament-demo | 37 | 3／1／33 | 17／20／0 | 2 | 20／38 |
+| firefly | 61 | 0／1／60 | 3／58／0 | 113 | 45／45 |
+| solidtime | 68 | 0／1／67 | 39／29／0 | 17 | 8／24 |
+| koel | 134 | 0／0／134 | 70／63／1 | 29 | 12／39 |
+| snipe-it | 517 | 0／1／516 | 349／168／0 | 20 | 45／60 |
+
+R9 的 freescout、koel 為 0／0／全阻斷，是當時檔名格式要求造成，R11.2 已改為 Laravel 規則。koel 的 1 份無法分析是 PHP 無法解析或找不到 Migration 類別。單檔獨立分析（語法層）完全看懂的比例為 603／1,013（59.5%），推定原因分布見 JSON 的 `rankingByFamily`。
+
+## 對後續批次的意義
+
+- 推定原因前幾名：`statement:control-flow`（188 檔）、`statement:db`（106 檔）、`statement:assignment`（88 檔）、`blueprint:control-flow`（55 檔）。R12.2（`Schema::hasTable` 等防護條件求值）與 R12.3（`DB::table` 資料操作不標推定）直接針對前兩名。
+- firefly 61 份中 58 份推定、最終 45 張表全部不確定：56 檔的外層是 `if (!Schema::hasTable(...))` 內再包 `try`，是最需要 R12.2 的樣本；R12.6 再對照。
+- 「不確定表」只表示這張表曾經歷推定的操作或重播略過，不代表結構一定有錯；畫面上以點狀邊框與「推定」標示，交由使用者判斷。

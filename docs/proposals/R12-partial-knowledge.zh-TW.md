@@ -72,4 +72,4 @@
 
 ## 交付紀錄
 
-無。
+- R12.1（2026-12-07，core 0.18.0）：推定模型、重播略過（`SCHEMA_REPLAY_SKIPPED`）、`uncertainTables`、web 推定狀態與 ERD 點狀邊框。與批次表的偏離：推定原因沿用既有 `Diagnostic`（加 `level`、`table`），不另開 `AnalysisResult.notes`，避免同一件事有兩個欄位。驗證：core＋web 797 測試、`npm run verify` 15 項、8 支瀏覽器驗收腳本通過。量測見 [R12.1 量測](../research/r12-coverage.zh-TW.md)：8 個專案全部重播到底，583／429／1（已套用／推定／無法分析）。

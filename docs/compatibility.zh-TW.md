@@ -13,7 +13,7 @@
 | Foreign keys | foreign/references/on、foreignId／foreignUuid＋constrained、actions、dropForeign、dropConstrainedForeignId | 不推測 custom constraint；外部 initialSchema 必須符合契約；foreign-keys.test |
 | Polymorphic | numeric/nullableNumericMorphs、uuid/nullableUuidMorphs、dropMorphs | 不支援 runtime morphs、ULID、after，不猜 target/FK；三個 morph tests |
 | change | 保守欄位定義完整替換 | 不改自增／FK 參與欄位，不支援 helper/foreignId/change 同鏈 index；change-column.test |
-| Project | 檔名排序、batch、before/after、structural diff、diagnostics | 檔名規則同 Laravel Migrator：`*_*.php`、依 basename 字串排序（R11.2）；重複名稱仍阻斷（Laravel 會默默以後者覆蓋）；失敗的 after/final null，可信前綴另列；project.test |
+| Project | 檔名排序、batch、before/after、structural diff、diagnostics | 檔名規則同 Laravel Migrator：`*_*.php`、依 basename 字串排序（R11.2）；重複名稱仍阻斷（Laravel 會默默以後者覆蓋）；R12 起推定／無法分析不阻擋後續，只有檔名問題使 final 為 null；project.test |
 | UI | 多檔／資料夾匯入、診斷定位、編輯副本、JSON、ERD 快照／比較／明細 | 副本只在瀏覽器記憶體；不執行 migration；web tests |
 
 ## R11.1 補充規則
@@ -24,7 +24,25 @@
 
 ## 拒絕的語法
 
-動態值、variables、control flow、helper calls、macros、connection、raw SQL、未支援 API／方法鏈產生 diagnostics；不把缺少分析能力的內容默認成成功。部分已支援 statements 可保留 operations 用於定位，但 incomplete migration 不 replay。
+動態值、variables、control flow、helper calls、macros、connection、raw SQL、未支援 API／方法鏈產生 diagnostics；不把缺少分析能力的內容默認成成功。
+
+R12（core 0.18.0）起，這些 diagnostics 的 `level` 為 `inferred`：外層看不懂的語句被忽略，其內可明確識別的 Schema 呼叫與 Blueprint 語句照樣套用，所屬 migration 標為推定，不阻擋後續 replay。`level: 'fatal'` 只有 `PARSE_ERROR` 與 `MIGRATION_COUNT`。
+
+## 推定與重播（R12，core 0.18.0）
+
+| 欄位／代碼 | 意義 |
+|---|---|
+| `Diagnostic.level` | `fatal`（無法分析，或檔名問題造成的 `SCHEMA_BLOCKED`）或 `inferred`（推定）；ordering 階段的檔名診斷沒有 level |
+| `Diagnostic.table` | 能指出時，受影響的資料表 |
+| `AtomicOperation.inferred` | 取自看不懂的外層內部；為 `true` 時才出現 |
+| `AnalysisResult.status` | `complete`／`inferred`／`failed`；`complete` 布林維持「完全看懂」 |
+| `MigrationSnapshot.status` | `applied`／`inferred`／`failed`／`blocked` |
+| `SCHEMA_REPLAY_SKIPPED` | 操作與目前結構衝突，只略過這一筆，還原該表後繼續；severity `warning` |
+| `ProjectAnalysis.uncertainTables` | 結構可能不準的表；隨 rename 移動，drop 或確定的 create 時清除 |
+| `ProjectAnalysis.inferredCount`／`failedCount` | 推定與無法分析的份數 |
+| `ProjectAnalysis.finalSchema` | 除檔名問題外一律有值；`lastValidSchema` 等於最終狀態 |
+
+0.17.0 的 `SCHEMA_REPLAY_ERROR`（整份回滾）與依賴阻擋（`blocked` 因前序失敗）已移除。
 
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 

@@ -24,14 +24,14 @@
 - 未經新需求，不擴增 timeline、down()、AI、SQL parser、runtime migration execution 或 semantic refactoring detection。例外（R12，2026-12-07）：SQL 解析只用於 `schema:dump` 產生的 schema 檔，不解析 migration 內的手寫 SQL。
 - 本專案目的是呈現資料表演變，完全正確是次要：不確定的部分標示出來交給人判斷，不為求正確而少呈現（R12）。
 - 寫法支援以 Laravel 官方標準語法為準（5.5 起）；非典型寫法忽略外層、取出可識別的 Schema 語法並標示「推定」，除非有明確重複模式，不另寫特別規則（R12）。
-- SchemaDiff 是結構比較，不猜 rename。失敗後 schemaAfter/finalSchema 為 null；lastValidSchema 僅代表成功前綴。
+- SchemaDiff 是結構比較，不猜 rename。R12（core 0.18.0）起：看不懂的寫法標 inferred、照樣套用可識別部分且不阻擋後續；重播衝突只略過該操作（SCHEMA_REPLAY_SKIPPED）並把表列入 uncertainTables；只有 PARSE_ERROR／MIGRATION_COUNT 是 failed（結構沿用、after 為 null）；只有檔名排序問題才 blocked 且 finalSchema 為 null。
 - 每張表的 indexes 與 foreignKeys 是必要欄位，primary metadata 從權威索引同步。外部 initialSchema 必須符合目前契約。
 
 ## 功能契約摘要
 細節與拒絕範圍以各 milestone 教學及 [相容性矩陣](docs/compatibility.zh-TW.md) 為準。
-- 快照／ERD（M14～M19、R3、R7、R8）：未知快照不可補成成功前綴，也不畫成空白或完整 ERD。比較只標記真實 before／after 與 core diff，不混合 schema；各側讀自己的快照，不補缺表或缺省屬性。搜尋不隱藏圖形，聚焦只更新畫面 view。
+- 快照／ERD（M14～M19、R3、R7、R8、R12）：推定步驟照樣畫圖，uncertainTables 以點狀邊框與「推定」標記；無法分析的步驟沿用前一份結構；只有檔名無法排序時不畫圖。比較只標記真實 before／after 與 core diff，不混合 schema；各側讀自己的快照，不補缺表或缺省屬性。搜尋不隱藏圖形，聚焦只更新畫面 view。
 - 閱讀上下文（R8）：同一次分析內切換步驟／側別保留 literal 表／欄位名稱、查詢與共用的 pan／zoom／位置；名稱只是視覺定位，不代表同名重建是同一物件。新分析、真實輸入修改或重新匯入才清除閱讀／來源／view 狀態；不持久化。變更摘要與相關步驟只讀既有 SchemaDiff／operations，不改 core 或公開 JSON。
-- 工作台（R10）：「以檔案為主／畫布優先」兩種版面共用同一份閱讀狀態；ERD 在中欄最上方，分析後不捲動即可見；變更摘要位於明細區最上方、與 ERD 並排（取代 R8「摘要在 ERD 前」的上下順序）；比較模式左右並排、各讀自己的快照。ERD 以 dagre 分層排版，同名表在整次分析維持同一位置。畫面上 failed 稱「無法分析」。以資料表篩選時保留失敗檔。
+- 工作台（R10）：「以檔案為主／畫布優先」兩種版面共用同一份閱讀狀態；ERD 在中欄最上方，分析後不捲動即可見；變更摘要位於明細區最上方、與 ERD 並排（取代 R8「摘要在 ERD 前」的上下順序）；比較模式左右並排、各讀自己的快照。ERD 以 dagre 分層排版，同名表在整次分析維持同一位置。畫面上 applied／inferred／failed／blocked 稱「已套用／推定／無法分析／已阻擋」。以資料表篩選時保留無法分析檔、診斷指向該表的檔，以及推定但無法指出影響表的檔。
 - change（M22～M23）：changeColumn 是保守子集合與完整替換，不可宣稱完整 Laravel／DB 相容。useCurrentOnUpdate 只用於四種 timestamp/dateTime 型別的零參數意圖，可與 useCurrent 或 scalar default 組合；useCurrent/default 衝突仍拒絕。
 - 索引（M24）：一般 index／unique 可 renameIndex；primary 更名保守拒絕；diff 仍是 removed+added。
 - 刪除 helpers（M25～M26）：dropColumn 只接受非空、不重複的靜態陣列；dropConstrainedForeignId 只依慣例刪外鍵再刪欄位，不搜尋 custom name，其他引用保護與整檔回滾不變。
