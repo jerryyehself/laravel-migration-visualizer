@@ -3,7 +3,7 @@ import { applyOperations, emptySchema } from './schema.js';
 import { migrationName, orderMigrations } from './ordering.js';
 import { diffSchemas } from './diff.js';
 import type { AtomicOperation, SchemaState } from './types.js';
-import type { MigrationFile, MigrationSnapshot, ProjectAnalysis, ProjectDiagnostic } from './project-types.js';
+import type { AnalyzeProjectOptions, MigrationFile, MigrationSnapshot, ProjectAnalysis, ProjectDiagnostic } from './project-types.js';
 
 /**
  * Tables whose shape is an inference after `operations`, given those uncertain before.
@@ -32,11 +32,7 @@ function carryUncertainty(before: ReadonlySet<string>, operations: readonly Atom
  * migrations, skipped operations and the tables they touched. Only invalid or ambiguous filenames
  * block replay, because the order itself is then unknown.
  */
-export function analyzeProject(files: readonly MigrationFile[], options: {
-  initialSchema?: SchemaState;
-  /** R12.5: tables of initialSchema whose shape is already uncertain, e.g. from a partly understood schema dump. */
-  uncertainTables?: readonly string[];
-} = {}): ProjectAnalysis {
+export function analyzeProject(files: readonly MigrationFile[], options: AnalyzeProjectOptions = {}): ProjectAnalysis {
   const initialSchema = structuredClone(options.initialSchema ?? emptySchema());
   let current = structuredClone(initialSchema);
   let uncertain = new Set((options.uncertainTables ?? []).filter(table => Object.prototype.hasOwnProperty.call(initialSchema.tables, table)));

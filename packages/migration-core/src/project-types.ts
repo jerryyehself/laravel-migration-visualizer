@@ -1,6 +1,12 @@
 import type { AnalysisResult, Column, DiagnosticLevel, ForeignKey, SchemaIndex, SchemaState, SourceLocation } from './types.js';
 
 export interface MigrationFile { filename: string; source: string }
+export interface AnalyzeProjectOptions {
+  /** Structure before the first migration, e.g. a parsed schema dump. Defaults to an empty schema. */
+  initialSchema?: SchemaState;
+  /** R12.5: tables of initialSchema whose shape is already uncertain, e.g. from a partly understood schema dump. */
+  uncertainTables?: readonly string[];
+}
 export type TableState = SchemaState['tables'][string];
 export type SchemaChange =
   | { kind: 'tableAdded'; table: string; after: TableState }
