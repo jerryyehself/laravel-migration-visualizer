@@ -13,7 +13,7 @@
 | 選型理由 | Angular 的 service／DI 與固定慣例較接近後端；React 較自由，採用 React 的前提是自行守住 domain 分層。這是設計理由，不宣稱 React 自動讓架構乾淨或 Angular 必然更好。 | 初始對話技術選型；tutorial.zh-TW.md |
 | 核心獨立 | PHP → php-parser AST → AtomicOperation → immutable SchemaState；排序、batch、diff、diagnostics 在 core。core 只收檔名與字串，不使用 React hooks、不做 IO、不執行 PHP。 | 使用者 M1／M2 指令；AGENTS、README、M1／M2 教學 |
 | 教學方式 | 繁體中文，假設使用者沒有 React／Angular 經驗，從 component、props、state 解釋，用後端 domain／service layer 類比；持續說明為何分層。 | 使用者 M1 指令；AGENTS、tutorial.zh-TW.md、各 milestone 教學 |
-| 多檔分析 | 依 migration basename 排序，保留來源路徑；提供每份操作、diagnostics、schemaBefore／schemaAfter／diff 與專案摘要。格式錯誤或重複名稱阻止全專案 replay。 | 使用者 M2 指令；README、M2 教學 |
+| 多檔分析 | 依 migration basename 排序，保留來源路徑；提供每份操作、diagnostics、schemaBefore／schemaAfter／diff 與專案摘要。檔名規則與 Laravel Migrator 相同（`*_*.php`，R11.2）；不符或重複名稱阻止全專案 replay。 | 使用者 M2 指令；README、M2 教學 |
 | 失敗與可信度 | 不硬猜動態語意。首個失敗檔保留 before，但 after／diff 為 null；後續繼續語法分析，快照未知。lastValidSchema 僅是成功前綴，finalSchema 不可用它補值。 | 已交付 M2 摘要；README、tests |
 | 結構 diff | 比較表、欄位、索引、外鍵及屬性；不做 semantic rename／refactoring 推測。實際 rename operation 可支援，diff 仍以結構新增／移除表示。 | 使用者 M2 排除；AGENTS、M2／M6／M16 教學 |
 | 測試與交付 | 單元／跨檔 golden、型別檢查、建置與建置後套件 demo；golden 由規格獨立推導，不能盲目重錄。摘要說明功能、檔案、驗證、限制、下一步；按需提供 diff／資料夾結構。 | 使用者完成摘要與 baseline 指令；AGENTS、兩份 repo skills |

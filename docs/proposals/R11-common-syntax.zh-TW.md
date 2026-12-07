@@ -1,6 +1,6 @@
 # R11：真實專案常見寫法支援
 
-- 狀態：in_progress（修訂 1，2026-12-07 核准；R11.1 完成，R11.2～R11.4 待做）
+- 狀態：in_progress（修訂 1，2026-12-07 核准；R11.1、R11.2 完成，R11.3～R11.4 待做）
 - 負責端：本 session；與 R10（只改 web）並行，R11 只改 core
 - 依賴：R9 的 reason 代碼與覆蓋率量測（docs/research/r9-coverage.zh-TW.md）
 - 相關：GitHub milestone／issue 於交付時建立；PR #153（與 R10 同一分支）
@@ -48,3 +48,5 @@ R11.3、R11.4 動到可信度契約，開工前先在本文件寫明規則與 JS
   - 單檔獨立通過：515 → 603／1,013（50.8% → 59.5%）。
   - 專案層級：8 個專案的套用數都沒有變（合計仍 5 份）。Laravel.io 第 3 份現在能分析，但緊接著在重播時遇到 `Unknown table: articles`，因為 articles 表在它的 schema dump 裡，不在 migrations 中。solidtime 的首個阻斷從 `foreignUuid`＋`uniqueIndex` 剩下 `uniqueIndex`。
   - 結論：補寫法讓更多單檔可讀，但專案層級要往前，還需要 R11.2（檔名規則，影響 FreeScout 與 koel）以及阻斷粒度與 schema dump 的處理。
+- R11.2（PR #153 同分支）：檔名規則依 Laravel Migrator（framework 71cf667 的 `getMigrationFiles`：`glob('*_*.php')`、依 basename 排序）放寬為 `*_*.php`，不再要求日期格式；以 `.` 開頭的隱藏檔與非 `.php` 仍拒絕。重複名稱維持阻斷：Laravel 的 `keyBy` 會默默保留後者，本工具不替使用者決定。`project.test.ts` 的檔名案例依新規則重新推導，並加入 R9 語料中 FreeScout（7 位數時間）與 koel（含連字號）的真實檔名。
+- R11.2 量測：專案層級套用 20 份（R11.1 後為 5 份）。koel 由整體阻斷變為前 14 份套用，停在第 15 份的 `blueprint:control-flow`；FreeScout 套用 1 份，停在第 2 份的動態參數 `argument:expression`。

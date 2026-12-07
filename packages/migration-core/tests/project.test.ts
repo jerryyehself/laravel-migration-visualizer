@@ -25,8 +25,21 @@ describe('filename ordering', () => {
     expect(result.diagnostics).toEqual([]);
     expect(result.files.map(f => f.filename)).toEqual([files[2].filename, files[1].filename, files[0].filename]);
   });
-  it.each(['users.php', '001_users.php', '2026_1_01_000000_users.php', '2026_01_01_000000_.php', '2026_01_01_000000_users.txt'])('reports invalid filename: %s', filename => {
+  // Laravel's Migrator loads glob('*_*.php'): no date format, but an underscore and a .php suffix.
+  it.each(['users.php', 'create-users.php', '2026_01_01_000000_users.txt', '2026_01_01_000000_users.PHP', '.hidden_users.php'])('reports a filename Laravel would not load: %s', filename => {
     expect(orderMigrations([{ filename, source: '' }]).diagnostics[0].code).toBe('INVALID_MIGRATION_FILENAME');
+  });
+  it.each([
+    '001_users.php', '2026_1_01_000000_users.php', '2026_01_01_000000_.php', '_users.php',
+    // Real names from the R9 corpus that Laravel runs: a 7-digit time (FreeScout) and hyphens (koel).
+    '2019_12_10_0856000_add_before_reply_column_to_mailboxes_table.php', '2025_06_03_121538_modify_playlist-user_relationship.php',
+  ])('accepts a filename Laravel loads: %s', filename => {
+    expect(orderMigrations([{ filename, source: '' }]).diagnostics).toEqual([]);
+  });
+  it('orders accepted names by basename string, as Laravel does', () => {
+    const names = ['2025_06_03_121538_modify_playlist-user_relationship.php', '2019_12_10_0856000_add_reply.php', '2019_12_10_085600_create_mailboxes.php'];
+    expect(orderMigrations(names.map(filename => ({ filename, source: '' }))).files.map(f => f.filename))
+      .toEqual(['2019_12_10_0856000_add_reply.php', '2019_12_10_085600_create_mailboxes.php', '2025_06_03_121538_modify_playlist-user_relationship.php']);
   });
   it('rejects duplicate names even across folders', () => {
     const f = file('users');

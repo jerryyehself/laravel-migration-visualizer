@@ -13,7 +13,7 @@
 | Foreign keys | foreign/references/on、foreignId／foreignUuid＋constrained、actions、dropForeign、dropConstrainedForeignId | 不推測 custom constraint；外部 initialSchema 必須符合契約；foreign-keys.test |
 | Polymorphic | numeric/nullableNumericMorphs、uuid/nullableUuidMorphs、dropMorphs | 不支援 runtime morphs、ULID、after，不猜 target/FK；三個 morph tests |
 | change | 保守欄位定義完整替換 | 不改自增／FK 參與欄位，不支援 helper/foreignId/change 同鏈 index；change-column.test |
-| Project | 檔名排序、batch、before/after、structural diff、diagnostics | 失敗的 after/final null，可信前綴另列；project.test |
+| Project | 檔名排序、batch、before/after、structural diff、diagnostics | 檔名規則同 Laravel Migrator：`*_*.php`、依 basename 字串排序（R11.2）；重複名稱仍阻斷（Laravel 會默默以後者覆蓋）；失敗的 after/final null，可信前綴另列；project.test |
 | UI | 多檔／資料夾匯入、診斷定位、編輯副本、JSON、ERD 快照／比較／明細 | 副本只在瀏覽器記憶體；不執行 migration；web tests |
 
 ## R11.1 補充規則

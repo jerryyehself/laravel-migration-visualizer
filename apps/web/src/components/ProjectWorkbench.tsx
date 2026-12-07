@@ -184,7 +184,7 @@ export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayou
           <ul>{folderImport.ignoredFiles.map((name,index) => <li key={index}>{name}</li>)}</ul>
         </details>}
       </div>}
-      <p className="muted">檔名格式：YYYY_MM_DD_HHMMSS_description.php。匯入順序不影響分析順序；重複名稱由 core 診斷。</p>
+      <p className="muted">檔名規則同 Laravel（*_*.php），依檔名排序；匯入順序不影響分析順序。</p>
       <p role="status">{inputOrigin}輸入 · {files.length} 份 · {modifiedCount ? `${modifiedCount} 份已修改` : '未修改'}；{result ? '可閱讀分析結果' : '尚無有效結果，請分析專案'}。</p>
       <button type="button" disabled={files.length === 0} onClick={analyze}>分析專案</button>
       <details open={manageOpen} onToggle={event=>setManageOpen(event.currentTarget.open)} className="input-management">

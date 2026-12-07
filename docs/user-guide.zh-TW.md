@@ -17,7 +17,7 @@ npm run dev -- --host 127.0.0.1 --port 5202 --strictPort
 
 1. 從「範例」入口選「載入訂單系統範例（12 檔）」再按「分析專案」。應為 12/12 份已套用、零診斷、最終 ERD 五表三外鍵。
 2. 分析自己的專案時選取 UTF-8 .php 檔，或支援資料夾選取的瀏覽器中選 database/migrations。匯入會取代清單，資料夾包含子目錄，非 PHP 會列為略過。沒有檔案上傳到伺服器。
-3. 檔名為 YYYY_MM_DD_HHMMSS_description.php。Core 依 basename 字串排序，來源相對路徑保留；格式錯誤或重複名稱會阻止 replay，匯入順序不影響分析順序。不是日期有效性檢查。
+3. 檔名規則與 Laravel 相同：符合 *_*.php 即可，不要求日期格式。Core 依 basename 字串排序，來源相對路徑保留；不符合 *_*.php 或重複名稱會阻止 replay，匯入順序不影響分析順序。不是日期有效性檢查。
 4. 從結果清單選檔，看 Schema Before／After、AtomicOperation 與 SchemaDiff。搜尋和狀態篩選只影響逐檔列表，完整 JSON 不會被篩掉。
 5. 閱讀工作區保留最終／初始入口；選 migration 後，用前一份／下一份及套用前／後／比較閱讀。單擊表或 Enter／Space 選取固定明細；方向鍵移動表，按鈕縮放，拖曳空白平移。比較兩圖同步畫面位置，各自保有真實 schema。
 
