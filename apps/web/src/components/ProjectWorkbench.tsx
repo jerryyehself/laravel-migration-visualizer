@@ -5,6 +5,7 @@ import { readMigrationFiles, readMigrationFolder } from '../import-files';
 import { ProjectResults } from './ProjectResults';
 import { createDrafts, isDraftModified, updateDraft, restoreDraft, removeDraft } from '../migration-drafts';
 import { sampleDirectory, sampleFile } from '../sample-sources';
+import type { WorkspaceLayout } from '../workspace-layout';
 
 // Every list is deliberately unordered: only core decides execution order.
 function sampleFiles(failing = false): MigrationFile[] {
@@ -68,7 +69,7 @@ const examples = [
     {id:"10",label:"載入 helper 失敗範例",files:()=>(helperFiles(true))},
 ];
 
-export function ProjectWorkbench() {
+export function ProjectWorkbench({ layout = 'files' }: { layout?: WorkspaceLayout }) {
   const [manageOpen, setManageOpen] = useState(false);
   const [inputOrigin, setInputOrigin] = useState('示範');
   const [drafts, setDrafts] = useState(() => createDrafts(sampleFiles()));
@@ -147,7 +148,6 @@ export function ProjectWorkbench() {
   }
 
   return <>
-    <p>選取多份 UTF-8 PHP migration，由 core 依檔名排序並從空白 schema 逐份分析。檔案在此瀏覽器中讀取，不會上傳至伺服器。</p>
     <fieldset disabled={reading} className="input-panel">
       <legend>Migration 專案輸入</legend>
       <div className="toolbar">
@@ -215,6 +215,6 @@ export function ProjectWorkbench() {
     {reading && <p role="status">讀取檔案中…</p>}
     {error && <p role="alert" className="diagnostic">{error} 原始檔案不會被修改。</p>}
     {!result && !reading && <p className="muted">目前尚無分析結果。修改檔名或內容後，請重新分析專案。</p>}
-    {result && <section ref={resultsPanel} tabIndex={-1} aria-label="專案閱讀結果"><ProjectResults key={analysisGeneration} result={result} files={files} selected={selectedResult} onSelect={setSelectedResult} onEdit={editDiagnostic} /></section>}
+    {result && <section ref={resultsPanel} tabIndex={-1} aria-label="專案閱讀結果"><ProjectResults key={analysisGeneration} workspaceLayout={layout} result={result} files={files} selected={selectedResult} onSelect={setSelectedResult} onEdit={editDiagnostic} /></section>}
   </>;
 }

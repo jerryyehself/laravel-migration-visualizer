@@ -18,6 +18,7 @@ import { filterMigrationResults, type ResultStatusFilter } from '../filter-resul
 import { ProjectExports } from './ProjectExports';
 import { SchemaSnapshots } from './SchemaSnapshots';
 import type { MigrationFile, ProjectAnalysis, ProjectDiagnostic, SchemaState } from '@lmv/migration-core';
+import type { WorkspaceLayout } from '../workspace-layout';
 
 const phaseLabels: Record<ProjectDiagnostic['phase'], string> = {
   ordering: '檔名排序', analysis: 'PHP 分析', replay: 'Schema 套用', dependency: '前序失敗',
@@ -66,9 +67,13 @@ function SchemaView({ title, schema, unavailable }: { title: string; schema: Sch
 }
 
 // Props are data and callbacks from the parent; this component never replays migrations.
-export function ProjectResults({ result, files, onSelect, onEdit }: {
+export function ProjectResults({ result, files, onSelect, onEdit, workspaceLayout = 'files' }: {
   result: ProjectAnalysis; files: readonly MigrationFile[]; selected: number; onSelect: (index: number) => void; onEdit: (item: ProjectDiagnostic) => void;
+  workspaceLayout?: WorkspaceLayout;
 }) {
+  // Canvas-first keeps details in a drawer; file-centric always shows them beside the canvas.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsVisible = workspaceLayout === 'files' || detailsOpen;
   const advancedHeading=useRef<HTMLElement>(null);
   function showAdvanced(){const heading=advancedHeading.current;heading?.closest("details")?.setAttribute("open","");heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start"});}
   const [location,setLocation] = useState<ReadingLocation>({kind:'final'});
@@ -166,23 +171,7 @@ export function ProjectResults({ result, files, onSelect, onEdit }: {
       <h3>首要問題</h3><Diagnostics items={firstProblem ? [firstProblem] : []} onLocate={locate} canLocate={canLocate} />
     </section>}
     {located && target && <DiagnosticSource file={target.file} diagnostic={located} onEdit={onEdit} />}
-    <fieldset className="result-filters">
-      <legend>篩選分析結果</legend>
-      <div className="toolbar">
-        <div><label htmlFor="result-query">搜尋 migration 檔名</label>
-          <input id="result-query" type="text" value={query} onChange={event => setQuery(event.target.value)} placeholder="例如 create_users 或資料夾路徑" />
-        </div>
-        <div><label htmlFor="result-status">Migration 狀態</label>
-          <select id="result-status" value={status} onChange={event => setStatus(event.target.value as ResultStatusFilter)}>
-            <option value="all">全部狀態</option><option value="applied">已套用</option>
-            <option value="failed">失敗</option><option value="blocked">已阻擋</option>
-          </select>
-        </div>
-        <button type="button" className="secondary" disabled={query === '' && status === 'all'} onClick={() => { setQuery(''); setStatus('all'); }}>清除篩選</button>
-      </div>
-      <p className="muted" role="status">顯示 {visible.length} / {result.migrations.length} 份；篩選只影響逐檔檢視，專案摘要、診斷與 JSON 匯出仍包含完整結果。</p>
-    </fieldset>
-    <section className="reading-workspace" aria-label="Migration 閱讀工作區">
+    <section className={`reading-workspace layout-${workspaceLayout}`} aria-label="Migration 閱讀工作區">
       <header className="workspace-controls">
         <h2>{step ? `目前：第 ${activeIndex!+1}／${result.migrations.length} 份 · ${step.filename}` : reading.choice.label}</h2>
         {step && <p role="status">{statusLabels[step.status]} · {location.kind === 'migration' ? ({before:'套用前',after:'套用後',diff:'前後比較'} as const)[location.side] : ''}</p>}
@@ -193,12 +182,30 @@ export function ProjectResults({ result, files, onSelect, onEdit }: {
           <button type="button" disabled={reading.previous===null} onClick={()=>selectMigration(reading.previous!)}>前一份 migration</button>
           <button type="button" disabled={reading.next===null} onClick={()=>selectMigration(reading.next!)}>下一份 migration</button>
           {(['before','after','diff'] as const).map(side=><button key={side} type="button" className="secondary" disabled={!step} aria-pressed={location.kind==='migration' && location.side===side} onClick={()=>selectSide(side)}>{({before:'套用前',after:'套用後',diff:'前後比較'} as const)[side]}</button>)}
+          {workspaceLayout === 'canvas' && <button type="button" className="secondary details-toggle" aria-expanded={detailsOpen} aria-controls="workspace-details-region" onClick={()=>setDetailsOpen(open=>!open)}>明細</button>}
         </div>
         {step && !visible.some(item=>item.index===activeIndex) && <p role="status">目前閱讀步驟不在篩選清單，時點保持不變；前後份仍依完整 core 順序。</p>}
         {!step && <p className="muted">選一份 migration 進入逐份閱讀；初始與最終結構保留獨立入口。</p>}
       </header>
       <ReadingGraphTools schema={searchSchema} side={searchLabel} comparison={reading.choice.comparison!==undefined} searchSide={searchSide} onSearchSide={setSearchSide} tableQuery={tableSearch} onTableQuery={setTableSearch} columnQuery={columnSearch} onColumnQuery={setColumnSearch} selection={selectedObject} layout={layout} view={view} onViewChange={setView} onLocate={locateGraph} onReset={resetView} visible={reading.choice.schema!==null}/>
       <div className="workspace-grid">
+      <div className="migration-pane">
+        <fieldset className="result-filters">
+          <legend>篩選分析結果</legend>
+          <div className="toolbar">
+            <div><label htmlFor="result-query">搜尋 migration 檔名</label>
+              <input id="result-query" type="text" value={query} onChange={event => setQuery(event.target.value)} placeholder="例如 create_users 或資料夾路徑" />
+            </div>
+            <div><label htmlFor="result-status">Migration 狀態</label>
+              <select id="result-status" value={status} onChange={event => setStatus(event.target.value as ResultStatusFilter)}>
+                <option value="all">全部狀態</option><option value="applied">已套用</option>
+                <option value="failed">失敗</option><option value="blocked">已阻擋</option>
+              </select>
+            </div>
+            <button type="button" className="secondary" disabled={query === '' && status === 'all'} onClick={() => { setQuery(''); setStatus('all'); }}>清除篩選</button>
+          </div>
+          <p className="muted" role="status">顯示 {visible.length} / {result.migrations.length} 份；篩選只影響逐檔檢視，專案摘要、診斷與 JSON 匯出仍包含完整結果。</p>
+        </fieldset>
       <nav className="migration-list" aria-label="依 core 排序的分析結果">
         <h3>分析順序</h3>
         {visible.map(({migration, index}) => <button type="button" className="migration-item" key={index}
@@ -208,6 +215,7 @@ export function ProjectResults({ result, files, onSelect, onEdit }: {
         </button>)}
         {visible.length === 0 && <p className="muted">沒有符合條件的 migration。</p>}
       </nav>
+      </div>
       <div className="workspace-center">
 
       {step && <>
@@ -220,10 +228,13 @@ export function ProjectResults({ result, files, onSelect, onEdit }: {
         {step.status !== 'applied' && <p className="unavailable">此檔的 operations 僅供檢視，沒有套用；不顯示推測的 schema 或 diff。</p>}
       </div>}
       </div>
+      <div id="workspace-details-region" className="details-region" hidden={!detailsVisible}>
+      {workspaceLayout === 'canvas' && <button type="button" className="secondary drawer-close" onClick={()=>setDetailsOpen(false)}>關閉明細</button>}
       <WorkspaceDetails onSources={showSources} sourceQuery={sourceQuery} sourceRequest={sourceRequest} currentIndex={activeIndex === null ? (location.kind==='initial'?-1:result.migrations.length-1) : activeIndex-(location.kind==='migration' && location.side==='before'?1:0)} choice={reading.choice} selection={selectedObject} request={objectRequest} analysis={result} step={step} onSource={openSource} onRelated={queryRelated}>
         <RelatedChanges result={result} query={relatedQuery} onQuery={queryRelated} onStep={relatedStep} onSource={openSource}/>
         {operationSource && <OperationSourcePanel hit={operationSource} files={files} onBack={returnSource} />}
       </WorkspaceDetails>
+      </div>
       </div>
     </section>
     <details className="advanced-analysis"><summary ref={advancedHeading}>進階分析：JSON、表格與完整診斷</summary>
