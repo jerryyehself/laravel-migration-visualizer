@@ -155,7 +155,7 @@ with sync_playwright() as p:
  expect(page.locator('.reading-workspace')).to_have_count(0)
  checks.append('input edit invalidates workspace and source')
  # Fixed R1 copies: unrecognized outer syntax is marked inferred and never blocks later migrations.
- for sample,count,first in [('laravelio',9,2),('bookstack',103,0)]:
+ for sample,count,first in [('laravelio',9,2),('bookstack',103,2)]:
   paths=sorted(Path('artifacts/research-inputs',sample,'database/migrations').glob('*.php'))
   assert len(paths)==count
   page.locator('#migration-files').set_input_files([str(path.resolve()) for path in paths])
@@ -166,11 +166,11 @@ with sync_playwright() as p:
   expect(header()).to_contain_text('推定')
   assert '此側快照未知' not in details().inner_text()
   control('套用前').click()
-  if first:
+  if sample=='laravelio':
    page.get_by_role('button',name='選取或移動資料表 jobs',exact=True).click()
    expect(details()).to_contain_text('目前表：jobs')
   else:
-   expect(page.locator('.workspace-center')).to_contain_text('沒有資料表')
+   assert page.locator('.schema-graph').count()==1
   control('下一份 migration').click()
   assert '已阻擋' not in header().inner_text()
   checks.append(f'{sample}: {count} original files continue past inferred steps with a drawn final schema')

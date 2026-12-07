@@ -18,3 +18,17 @@ describe('R12.2 operation notes',()=>{
     expect(operationSources(result,{table:'users',column:'name'}).map(o=>[o.migrationIndex,o.note])).toEqual([[0,undefined],[1,'條件不成立，未套用']]);
   });
 });
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MigrationReading } from '../src/components/MigrationReading';
+describe('R12.3 skipped data statements',()=>{
+  it('lists DB::table lines in the step summary without diagnostics',()=>{
+    const data=analyzeProject([file(1,"Schema::create('users',function($t){$t->string('name');});\nDB::table('users')->insert(['name'=>'a']);")]);
+    expect(data.migrations[0].status).toBe('applied');
+    const html=renderToStaticMarkup(createElement(MigrationReading,{step:data.migrations[0],index:0,diagnostics:null,onSource:()=>{},onObject:()=>{}}));
+    expect(html).toContain('略過的資料操作 · 1');
+    expect(html).toContain('第 2 行');
+    expect(html).toContain('診斷 · 0');
+  });
+});

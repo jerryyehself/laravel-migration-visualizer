@@ -72,7 +72,7 @@ with sync_playwright() as p:
  record('整表增刪','known整表內容不是额外corechange；users/members literal不自動接續；空final有別unknown',{'addedKnownContents':add,'removedBeforeContents':remove,'usersQuery':oldLiteral,'membersQuery':newLiteral,'finalKnownEmpty':True})
  # 7. Fixed R6 PHP bytes under R12 inferred semantics: unrecognized outer syntax no longer blocks later migrations.
  inventory=json.loads(Path('docs/research/r1-samples.json').read_text());baselines=json.loads(Path('docs/research/r6-sample-results.json').read_text())['samples'];observed=[]
- for sample,count,applied,inferred,first in [('laravelio',9,3,6,2),('bookstack',103,54,49,0)]:
+ for sample,count,applied,inferred,first in [('laravelio',9,3,6,2),('bookstack',103,62,41,2)]:
   baseline=next(item for item in baselines if item['id']==sample);inv=next(item for item in inventory if item['repo']==baseline['repo']);phpfiles=[item for item in inv['files'] if item['path'].endswith('.php')];assert len(phpfiles)==count
   paths=[]
   for file in phpfiles:
@@ -82,7 +82,7 @@ with sync_playwright() as p:
   page.locator('.reading-workspace .migration-list button').nth(first).click();inferredDetail=page.locator('.workspace-details').inner_text();expect(page.locator('.reading-workspace')).to_contain_text('推定：已套用可識別的部分');assert page.locator('.schema-graph').count()==1;inferredText=page.locator('.migration-reading').inner_text();assert 'After 未知' not in inferredText
   d=advanced();d.get_by_text('分析工具：JSON 匯出',exact=True).click();expect(d.get_by_role('button',name='下載最終 Schema JSON',exact=True)).to_be_enabled();expect(d).to_contain_text('專案最終 Schema · 含推定部分')
   observed.append({'id':sample,'repo':inv['repo'],'upstreamCommit':inv['commit'],'phpHashesMatched':len(paths),'counts':counts,'finalKnown':True,'inferredDetail':inferredDetail[:1800],'inferredReading':inferredText[:1800],'finalExportEnabled':True})
- record('推定','Laravel.io 3/6、BookStack 54/49；無法識別的外層不阻擋後續，推定步驟照樣畫圖，最終 Schema 標示含推定部分',{'samples':observed})
+ record('推定','Laravel.io 3/6、BookStack 62/41；無法識別的外層不阻擋後續，推定步驟照樣畫圖，最終 Schema 標示含推定部分',{'samples':observed})
  # 8. Continuous literal/query/geometry plus comparison own-side search and future sources.
  example(1,1);column('display_name');page.get_by_role('button',name='放大 ERD',exact=True).click();node=page.get_by_role('button',name='選取或移動資料表 users',exact=True);node.focus();node.press('ArrowRight');position=node.get_attribute('transform');v=view();control('下一份 migration').click();assert view()==v and node.get_attribute('transform')==position;expect(page.get_by_label('搜尋目前快照欄位',exact=True)).to_have_value('display_name');control('前一份 migration').click();assert view()==v
  control('前後比較').click();page.get_by_label('比較搜尋側別',exact=True).select_option('before');assert page.get_by_role('button',name='查看欄位 users.display_name',exact=True).count()==0;page.get_by_label('比較搜尋側別',exact=True).select_option('after');page.get_by_role('button',name='查看欄位 users.display_name',exact=True).click();assert len(view())==2 and view()[0]==view()[1];expect(page.get_by_label('套用前資料表明細',exact=True)).to_contain_text('此側沒有欄位 display_name')

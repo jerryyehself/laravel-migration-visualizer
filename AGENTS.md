@@ -24,7 +24,7 @@
 - 未經新需求，不擴增 timeline、down()、AI、SQL parser、runtime migration execution 或 semantic refactoring detection。例外（R12，2026-12-07）：SQL 解析只用於 `schema:dump` 產生的 schema 檔，不解析 migration 內的手寫 SQL。
 - 本專案目的是呈現資料表演變，完全正確是次要：不確定的部分標示出來交給人判斷，不為求正確而少呈現（R12）。
 - 寫法支援以 Laravel 官方標準語法為準（5.5 起）；非典型寫法忽略外層、取出可識別的 Schema 語法並標示「推定」，除非有明確重複模式，不另寫特別規則（R12）。
-- SchemaDiff 是結構比較，不猜 rename。R12（core 0.18.0）起：看不懂的寫法標 inferred、照樣套用可識別部分且不阻擋後續；重播衝突只略過該操作（SCHEMA_REPLAY_SKIPPED）並把表列入 uncertainTables；只有 PARSE_ERROR／MIGRATION_COUNT 是 failed（結構沿用、after 為 null）；只有檔名排序問題才 blocked 且 finalSchema 為 null。R12.2（core 0.19.0）：只由 Schema::has* 組成的 if 條件掛在操作的 guards 上，重播時以當下結構求值、同 id 只求值一次；讀到不確定的表則全部分支套用並回報 SCHEMA_GUARD_UNDECIDED。
+- SchemaDiff 是結構比較，不猜 rename。R12（core 0.18.0）起：看不懂的寫法標 inferred、照樣套用可識別部分且不阻擋後續；重播衝突只略過該操作（SCHEMA_REPLAY_SKIPPED）並把表列入 uncertainTables；只有 PARSE_ERROR／MIGRATION_COUNT 是 failed（結構沿用、after 為 null）；只有檔名排序問題才 blocked 且 finalSchema 為 null。R12.2（core 0.19.0）：只由 Schema::has* 組成的 if 條件掛在操作的 guards 上，重播時以當下結構求值、同 id 只求值一次；讀到不確定的表則全部分支套用並回報 SCHEMA_GUARD_UNDECIDED。R12.3（core 0.20.0）：頂層 DB::table 資料操作略過並列在 AnalysisResult.ignored，不是診斷、不算推定；手寫 SQL 仍屬推定。
 - 每張表的 indexes 與 foreignKeys 是必要欄位，primary metadata 從權威索引同步。外部 initialSchema 必須符合目前契約。
 
 ## 功能契約摘要

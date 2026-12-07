@@ -1,6 +1,6 @@
 # R12.1：推定模型下的真實專案量測
 
-2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為 R12.2（core 0.19.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
+2026-12-07；R12.1 時為 core 0.18.0，[r12-coverage.json](r12-coverage.json) 已更新為最新（R12.3，core 0.20.0）結果，見文末。樣本與固定 commit 同 [R9.4 報告](r9-coverage.zh-TW.md)（[r9-samples.json](r9-samples.json)），重新抓取後逐檔核對 SHA-256。機器結果：[r12-coverage.json](r12-coverage.json)，由 `node scripts/coverage-report.mjs docs/research/r9-samples.json <樣本目錄>` 產生。
 
 ## 一句話結論
 
@@ -30,3 +30,7 @@ R9 的 freescout、koel 為 0／0／全阻斷，是當時檔名格式要求造�
 ## R12.2 後（core 0.19.0）
 
 防護條件求值後：已套用 583→605、推定 429→407、無法分析 1、不確定表 151→130（最終表仍 272）。主要來自 snipe-it（已套用 349→370、不確定表 45→29）；freescout、bookstack 各少 1 張不確定表。firefly 的條件內再包 `try`，`try` 仍是推定外層，依「不為非典型寫法寫特例」原則維持推定。單檔語法層完全看懂 603→643（63.5%）。
+
+## R12.3 後（core 0.20.0）
+
+`DB::table` 資料操作略過後：已套用 605→653、推定 407→359、不確定表 130（不變）。koel 70→83、snipe-it 370→387、bookstack 54→62、solidtime 39→46、freescout 49→52。單檔語法層完全看懂 643→697（68.8%）。

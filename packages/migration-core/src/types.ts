@@ -95,5 +95,13 @@ export interface AnalysisResult {
   complete: boolean;
   /** Always set since core 0.18.0. */
   status?: AnalysisStatus;
+  /**
+   * R12.3 (core 0.20.0): statements skipped because they cannot change structure, such as
+   * `DB::table(...)` data operations. They are listed for reading, not reported as diagnostics,
+   * and do not affect `complete` or `status`. Absent when nothing was skipped.
+   */
+  ignored?: IgnoredStatement[];
 }
+/** `reason` is a stable code, currently only `statement:db-table`. */
+export interface IgnoredStatement { reason: string; source: SourceLocation }
 export interface SchemaState { tables: Record<string, { name: string; columns: Record<string, Column>; indexes: Record<string, SchemaIndex>; foreignKeys: Record<string, ForeignKey> }> }

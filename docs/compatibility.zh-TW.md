@@ -56,6 +56,10 @@ R12（core 0.18.0）起，這些 diagnostics 的 `level` 為 `inferred`：外層
 
 求值規則：重播到該條件時以當下結構求值，同一個 `id` 只求值一次（如同 Laravel 執行 `if` 時），所以 `if (!Schema::hasTable('users')) { Schema::create('users', …) }` 不會因建表後條件改變而漏掉欄位。`hasColumn(s)` 欄名不分大小寫；`hasIndex` 以名稱或依序相同的欄位陣列比對，型別 `unique` 也符合 primary。已知差異：Blueprint closure 內的條件在 Laravel 是 closure 執行時（該 Schema 呼叫的任何指令之前）求值，本工具在條件內第一個操作重播時求值；兩者只在同一個 closure 先改了條件所讀的結構時才不同。
 
+## 資料操作（R12.3，core 0.20.0）
+
+up() 中以 `DB::table(...)` 起頭的語句（含 `$x = DB::table(...)…` 指派，條件分支內也適用）只讀寫資料列、不影響結構：略過，列在 `AnalysisResult.ignored`（`reason: 'statement:db-table'`、`source`），不產生診斷、不影響 `complete`／`status`。`DB::statement`／`DB::update` 等手寫 SQL、`DB::connection()->table()`、`+=` 等複合指派、以及包在 `foreach` 等外層的資料操作仍屬推定。
+
 `tests/fixtures/compatibility/cases.json` 是獨立撰寫的正／負 contract probes：列出 PHP statement 與預期 operations，不由 analyzer 錄製。它示範上述類別的邊界，不宣稱逐一覆蓋所有 Laravel methods；其他細節由各既有回歸／golden 覆蓋。
 
 ## 拒絕原因代碼（core 0.16.0 起）

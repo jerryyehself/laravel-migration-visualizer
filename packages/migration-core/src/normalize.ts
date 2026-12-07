@@ -40,6 +40,23 @@ function statementReason(statement: Node, resolves: (name: string | undefined, t
 const clean = (name: string) => name.replace(/^\\/, '');
 
 /**
+ * R12.3: `DB::table(...)->...;` or `$x = DB::table(...)->...;` only reads or writes rows, so it
+ * cannot change structure. Hand-written SQL such as `DB::statement` stays an inference.
+ */
+function dataStatement(statement: Node, resolves: (name: string | undefined, target: string) => boolean): boolean {
+  if (statement.kind !== 'expressionstatement') return false;
+  let node: Node | undefined = statement.expression?.kind === 'assign' && statement.expression.operator === '=' ? statement.expression.right : statement.expression;
+  while (node && ['call', 'propertylookup', 'nullsafepropertylookup'].includes(node.kind)) {
+    const lookup = node.what;
+    if (node.kind === 'call' && lookup?.kind === 'staticlookup') {
+      return lookup.offset?.kind === 'identifier' && String(lookup.offset.name).toLowerCase() === 'table' && resolves(lookup.what?.name, database);
+    }
+    node = lookup;
+  }
+  return false;
+}
+
+/**
  * Analyze only a migration's up() method.
  *
  * R12: the project shows how tables evolve; being fully correct is secondary. Code the analyzer
@@ -95,6 +112,7 @@ export function analyzeMigration(source: string, file = 'migration.php'): Analys
       // R12.2: a Schema::has* condition is understood; its branches are analyzed normally.
       const split = node.kind === 'if' ? branches(node) : undefined;
       if (split) { for (const branch of split) for (const child of branch.statements) statement(child, [...guards, ...branch.guards]); return; }
+      if (dataStatement(node, resolves)) { (result.ignored ??= []).push({ reason: 'statement:db-table', source: location(node) }); return; }
       const inside = [...nested(node, child => !!schemaCall(child))];
       report('UNSUPPORTED_STATEMENT', statementReason(node, resolves), inside.length
         ? `Ignored code around ${inside.length} Schema call(s); they were applied as an inference.`

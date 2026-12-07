@@ -41,12 +41,13 @@ describe('nullableTimestamps static alias', () => {
     expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['updated_at','created_at','later']);
     expect(initial).toEqual(original);
   });
-  it('keeps the table structure and marks an ignored data write as an inference', () => {
+  it('keeps the table structure and lists a skipped data write without marking it an inference', () => {
     const php=`<?php return new class extends Migration { function up() { Schema::create('users',function($t){$t->nullableTimestamps();}); DB::table('users')->insert(['name'=>'admin']); } };`;
     const result=analyzeProject([{filename:'2026_10_09_000001_write.php',source:php}]);
     expect(result.migrations[0].analysis.operations.filter(op=>op.kind==='addColumn')).toHaveLength(2);
-    expect(result.migrations[0].diagnostics).toMatchObject([{code:'UNSUPPORTED_STATEMENT',reason:'statement:db',level:'inferred'}]);
-    expect(result.migrations[0].status).toBe('inferred');
+    expect(result.migrations[0].diagnostics).toEqual([]);
+    expect(result.migrations[0].analysis.ignored).toEqual([{reason:'statement:db-table',source:{file:'2026_10_09_000001_write.php',line:1,column:expect.any(Number)}}]);
+    expect(result.migrations[0].status).toBe('applied');
     expect(Object.keys(result.finalSchema!.tables.users.columns)).toEqual(['created_at','updated_at']);
   });
 });

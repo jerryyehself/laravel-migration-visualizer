@@ -18,7 +18,7 @@ const reasons = (source: string) => analyzeMigration(source, 'r.php').diagnostic
 
 describe('structured rejection reasons', () => {
   it.each([
-    ['DB::table(\'users\')->insert([\'name\' => \'a\']);', 'statement:db'],
+    ['DB::update(\'update users set a = 1\');', 'statement:db'],
     ['\\Illuminate\\Support\\Facades\\DB::statement(\'x\');', 'statement:db'],
     ['if (app()->isLocal()) { Schema::drop(\'users\'); }', 'statement:control-flow'],
     ['Schema::connection(\'other\')->create(\'a\', function (Blueprint $t) { $t->id(); });', 'statement:schema-chain'],
@@ -32,7 +32,9 @@ describe('structured rejection reasons', () => {
   });
 
   it('resolves an aliased DB facade', () => {
-    expect(reasons(migration('Database::table(\'a\')->delete();', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual(['statement:db']);
+    expect(reasons(migration('Database::statement(\'x\');', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual(['statement:db']);
+    // R12.3: an aliased DB::table data operation is skipped, not counted as a blocker.
+    expect(reasons(migration('Database::table(\'a\')->delete();', 'use Illuminate\\Support\\Facades\\DB as Database;'))).toEqual([]);
   });
 
   it.each([
@@ -90,8 +92,8 @@ describe('structured rejection reasons', () => {
     // Laravel.io's Blueprint::after() callback is supported since R11.1; malformed forms keep the reason.
     expect(reasons(inTable('$table->after(\'body\', function (Blueprint $table) { $table->string(\'hero\'); });'))).toEqual([]);
     expect(reasons(inTable('$table->after(\'body\');'))).toEqual(['blueprint-method:after']);
-    // BookStack: a data write in up().
-    expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual(['statement:db']);
+    // BookStack: a data write in up(); skipped without a diagnostic since R12.3.
+    expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual([]);
   });
 
   it('copies reasons into project diagnostics, but not into replay diagnostics', () => {
