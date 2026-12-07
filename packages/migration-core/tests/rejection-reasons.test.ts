@@ -47,7 +47,7 @@ describe('structured rejection reasons', () => {
   it.each([
     ['$table->morphs(\'taggable\');', 'blueprint-method:morphs'],
     ['$table->vector();', 'blueprint-method:vector'],
-    ['$table->string(\'email\')->after(\'name\');', 'modifier:after'],
+    ['$table->string(\'email\')->collation(\'utf8mb4_bin\');', 'modifier:collation'],
     ['$table->foreignId(\'user_id\')->constrained()->nullable();', 'foreign-modifier:nullable'],
     ['$table->string(\'code\', self::LENGTH);', 'argument:expression:string'],
     ['$table->string(\'code\')->default(PHP_EOL);', 'argument:expression:default'],
@@ -87,20 +87,21 @@ describe('structured rejection reasons', () => {
   });
 
   it('reproduces the first blockers recorded for the R1 real-project baseline', () => {
-    // Laravel.io: Blueprint::after() with a callback; BookStack: a data write in up().
-    expect(reasons(inTable('$table->after(\'body\', function (Blueprint $table) { $table->string(\'hero\'); });')))
-      .toEqual(['blueprint-method:after']);
+    // Laravel.io's Blueprint::after() callback is supported since R11.1; malformed forms keep the reason.
+    expect(reasons(inTable('$table->after(\'body\', function (Blueprint $table) { $table->string(\'hero\'); });'))).toEqual([]);
+    expect(reasons(inTable('$table->after(\'body\');'))).toEqual(['blueprint-method:after']);
+    // BookStack: a data write in up().
     expect(reasons(migration('DB::table(\'users\')->insert([\'name\' => \'Admin\']);'))).toEqual(['statement:db']);
   });
 
   it('copies reasons into project diagnostics, but not into replay or dependency diagnostics', () => {
     const project = analyzeProject([
       { filename: '2026_01_01_000000_create.php', source: inTable('$table->id();', 'create') },
-      { filename: '2026_01_02_000000_after.php', source: inTable('$table->string(\'x\')->after(\'id\');') },
+      { filename: '2026_01_02_000000_after.php', source: inTable('$table->string(\'x\')->charset(\'utf8\');') },
       { filename: '2026_01_03_000000_later.php', source: inTable('$table->string(\'y\');') },
     ]);
     expect(project.diagnostics.map(d => [d.phase, d.code, d.reason])).toEqual([
-      ['analysis', 'UNSUPPORTED_BLUEPRINT', 'modifier:after'],
+      ['analysis', 'UNSUPPORTED_BLUEPRINT', 'modifier:charset'],
       ['dependency', 'SCHEMA_BLOCKED', undefined],
     ]);
     const replay = analyzeProject([{ filename: '2026_01_01_000000_missing.php', source: inTable('$table->string(\'x\');') }]);
@@ -111,7 +112,7 @@ describe('structured rejection reasons', () => {
 
   it('gives every analysis diagnostic a reason in the category:detail form', () => {
     const sources = [
-      inTable('$table->morphs(\'m\'); $table->string(\'a\')->after(\'b\'); $table->string($x); if (1) {}'),
+      inTable('$table->morphs(\'m\'); $table->string(\'a\')->charset(\'b\'); $table->string($x); if (1) {}'),
       migration('DB::statement(\'x\'); Schema::hasTable(\'a\'); helper();'),
     ];
     for (const source of sources) for (const diagnostic of analyzeMigration(source, 'r.php').diagnostics) {

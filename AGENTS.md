@@ -32,7 +32,8 @@
 - change（M22～M23）：changeColumn 是保守子集合與完整替換，不可宣稱完整 Laravel／DB 相容。useCurrentOnUpdate 只用於四種 timestamp/dateTime 型別的零參數意圖，可與 useCurrent 或 scalar default 組合；useCurrent/default 衝突仍拒絕。
 - 索引（M24）：一般 index／unique 可 renameIndex；primary 更名保守拒絕；diff 仍是 removed+added。
 - 刪除 helpers（M25～M26）：dropColumn 只接受非空、不重複的靜態陣列；dropConstrainedForeignId 只依慣例刪外鍵再刪欄位，不搜尋 custom name，其他引用保護與整檔回滾不變。
-- 多型 helpers（M27～M29）：numeric／UUID morphs 與 dropMorphs 不推測 foreign key；通用 morphs 與 after 仍不支援。
+- 多型 helpers（M27～M29）：numeric／UUID morphs 與 dropMorphs 不推測 foreign key；通用 morphs 與 morph helpers 的 after 參數仍不支援。
+- 常見寫法（R11.1，core 0.17.0）：float／year／ipAddress／foreignUuid、after／first（欄位位置不建模）、after 區塊與 Blueprint 方法名大小寫不敏感；Fluent modifier 維持區分大小寫。
 - nullableTimestamps（R2）：單項靜態別名，JSON 形狀不變。
 - 拒絕原因（R9.2，core 0.16.0）：分析診斷的 `reason` 是穩定統計代碼，`code`／`message` 意義不變；新增拒絕路徑必須給 reason，代碼表見相容性矩陣。normalizer 以註冊表分派，新增 Laravel 方法時註冊 handler，不改 replay。
 

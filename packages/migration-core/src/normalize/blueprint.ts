@@ -2,7 +2,7 @@ import { indexName } from '../index-name.js';
 import { foreignActions, inferReferencedTable, isForeignKeyModifier } from '../foreign-key.js';
 import type { AtomicOperation, Column, ForeignKey, IndexType, SourceLocation } from '../types.js';
 import { arity, chain, explicitName, indexColumns, text, type Argument, type Call, type Node } from './arguments.js';
-import { changeableTypes, columns, isColumnDefinition, timestampPairHelpers } from './columns.js';
+import { changeableTypes, columnMethodNames, columns, isColumnDefinition, timestampPairHelpers } from './columns.js';
 import { isColumnModifier, modify } from './modifiers.js';
 import { Rejection, reject, within } from './rejection.js';
 
@@ -155,9 +155,17 @@ const commands = new Map<string, Command>([
 ]);
 
 function commandFor(first: Call, modifiers: Call[]): Command | undefined {
-  // foreignId is a command only with constrained(); otherwise it is an ordinary column definition.
-  if (first.name === 'foreignId') return modifiers.some(call => call.name === 'constrained') ? constrainedForeignId : undefined;
+  // foreignId/foreignUuid are commands only with constrained(); otherwise ordinary column definitions.
+  if (first.name === 'foreignId' || first.name === 'foreignUuid') return modifiers.some(call => call.name === 'constrained') ? constrainedForeignId : undefined;
   return commands.get(first.name);
+}
+
+// Blueprint methods are real PHP methods, so PHP resolves them case-insensitively ($table->datetime()
+// is dateTime()). Chained ColumnDefinition modifiers are Fluent attributes and stay case-sensitive.
+let canonicalNames: Map<string, string> | undefined;
+export function canonicalMethod(name: string): string {
+  canonicalNames ??= new Map([...commands.keys(), ...columnMethodNames(), 'after'].map(n => [n.toLowerCase(), n]));
+  return canonicalNames.get(name.toLowerCase()) ?? name;
 }
 
 /** `change()` replaces one ordinary column definition inside Schema::table. */
@@ -220,9 +228,9 @@ export function blueprintExpression(expression: Node, receiver: string, context:
   try { calls = chain(expression, receiver); }
   catch (error) {
     if (error instanceof Rejection && error.kind.startsWith('argument:')) {
-      const first = firstCallName(expression, receiver);
+      const named = firstCallName(expression, receiver), first = named === undefined ? undefined : canonicalMethod(named);
       if (first !== undefined && !isBlueprintMethod(first)) reject(`blueprint-method:${first}`, error.message);
-      if (error.subject !== undefined && error.subject !== first && !isChainedCall(error.subject)) reject(`modifier:${error.subject}`, error.message);
+      if (error.subject !== undefined && error.subject !== named && error.subject !== first && !isChainedCall(error.subject)) reject(`modifier:${error.subject}`, error.message);
     }
     throw error;
   }
@@ -232,7 +240,8 @@ export function blueprintExpression(expression: Node, receiver: string, context:
 /** Normalize one `$table->...;` statement. Throws on anything outside the supported subset. */
 export function blueprintStatement(calls: Call[], context: BlueprintContext): BlueprintStatement {
   if (!calls.length) reject('blueprint:empty-statement', 'Expected a Blueprint call.');
-  const [first, ...allModifiers] = calls;
+  const [raw, ...allModifiers] = calls;
+  const first = { ...raw, name: canonicalMethod(raw.name) };
   // Generic argument and combination reasons are attributed to the statement's Blueprint method.
   return within(first.name, () => {
     const changing = isChange(first, allModifiers, context.schemaMethod);

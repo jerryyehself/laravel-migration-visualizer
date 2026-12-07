@@ -28,6 +28,8 @@ const helpers = new Map<string, HelperDefinition>([
   ['id', autoIncrement], ['increments', autoIncrement], ['bigIncrements', autoIncrement],
   ['rememberToken', args => { arity(args, 0); return [{ name: 'remember_token', type: 'string', length: 100, nullable: true }]; }],
   ['softDeletes', softDeletes], ['softDeletesTz', softDeletes],
+  // Blueprint::ipAddress($column = 'ip_address')
+  ['ipAddress', args => { arity(args, 0, 1); return [{ name: text(args[0] === undefined ? 'ip_address' : args[0]), type: 'ipAddress', nullable: false }]; }],
 ]);
 
 const simpleTypes = ['text', 'longText', 'mediumText', 'boolean', 'date', 'json', 'jsonb', 'uuid'];
@@ -61,6 +63,11 @@ const named = new Map<string, NamedDefinition>([
     arity(args, 1);
     return [{ name, type: 'bigInteger', nullable: false, unsigned: true, autoIncrement: false }];
   }],
+  // Blueprint::foreignUuid($column): a uuid column that may be constrained() like foreignId.
+  ['foreignUuid', (name, args) => { arity(args, 1); return [{ name, type: 'uuid', nullable: false }]; }],
+  // Blueprint::float($column, $precision = 53) as of Laravel 11; older three-argument forms are rejected.
+  ['float', (name, args) => { arity(args, 1, 2); return [{ name, type: 'float', nullable: false, precision: integer(args[1], 53, 1) }]; }],
+  ['year', (name, args) => { arity(args, 1); return [{ name, type: 'year', nullable: false }]; }],
   ['string', sized], ['char', sized],
   ['decimal', (name, args, method) => {
     arity(args, 1, 3);
@@ -71,6 +78,9 @@ const named = new Map<string, NamedDefinition>([
   ...temporalTypes.map(type => [type, temporal] as const),
   ...[...simpleTypes, ...integerTypes].map(type => [type, simple] as const),
 ]);
+
+/** Every column-defining Blueprint method name, for case-insensitive lookup. */
+export const columnMethodNames = (): string[] => [...helpers.keys(), ...named.keys()];
 
 /** Whether `method` declares columns, as a helper or an ordinary named definition. */
 export const isColumnDefinition = (method: string) => helpers.has(method) || named.has(method);

@@ -57,6 +57,7 @@
 | R8 | [結構與 migration 變化閱讀修正](R8-reading-corrections.zh-TW.md) | done（2026-12-07 依使用者指示合併 #145～#150；原定獨立驗收未執行） | R7 done；[工作項目](R8-work-items/README.md)；milestone #43／issues #139～144 |
 | R9 | [收斂前整理與真實專案覆蓋率量測](R9-cleanup-and-coverage.zh-TW.md) | done（#151／a840422，2026-12-07） | 已交付 R1、R2、R7；R8 閱讀修正（#145～#150，未合併）不在 main 本表 |
 | R10 | [工作台版面重新設計](R10-workbench-redesign.zh-TW.md) | in_progress（修訂 3；R10.1 完成；[模型](R10-mockups/workbench.html)、[排版對照](R10-mockups/erd-layout-comparison.html)；排版採 dagre） | R7、R8 閱讀契約；R9 覆蓋率結論 |
+| R11 | [真實專案常見寫法支援](R11-common-syntax.zh-TW.md) | in_progress（R11.1 完成，core 0.17.0） | R9 reason 代碼與覆蓋率量測；與 R10 並行 |
 
 R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依證據修訂；R2 不必為湊 milestone 而實作。
 

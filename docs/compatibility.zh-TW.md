@@ -6,15 +6,21 @@
 |---|---|---|
 | PHP 入口 | 一個匿名／具名 Migration 的 up、namespace/use alias | 不執行 PHP；down/helper methods 不分析；core.test |
 | Schema lifecycle | create/table/rename/drop/dropIfExists | 靜態名稱／closure；table-lifecycle.test |
-| Columns | integer 家族、string/char/text、boolean/date/json/uuid、decimal、時間／enum | 明確參數子集合；core/column-helpers.test |
-| Modifiers | nullable/unsigned/default/comment/current time metadata | default 靜態 scalar；current 不求值；current-on-update.test |
+| Columns | integer 家族、string/char/text、boolean/date/json/uuid、decimal、時間／enum；R11.1 起 float（Laravel 11+ 的單一 precision，預設 53）、year、ipAddress（預設欄名 ip_address） | 明確參數子集合；舊版 float(total, places) 拒絕；core/column-helpers/common-syntax.test |
+| Modifiers | nullable/unsigned/default/comment/current time metadata；R11.1 起 after/first | default 靜態 scalar；current 不求值；**欄位位置不建模**：after／first 接受但不改變欄位順序，也不檢查被參照欄位；current-on-update/common-syntax.test |
 | Helpers | timestamps、nullableTimestamps（靜態 precision 子集合）、softDeletes、rememberToken 與對應 drop | helpers 展開既有 commands；column-helpers／nullable-timestamps.test |
 | Indexes | index/unique/primary、drop、一般 index/unique rename | 不支援 primary rename、fullText、spatial、algorithm；indexes/rename-index.test |
-| Foreign keys | foreign/references/on、foreignId/constrained、actions、dropForeign、dropConstrainedForeignId | 不推測 custom constraint；外部 initialSchema 必須符合契約；foreign-keys.test |
+| Foreign keys | foreign/references/on、foreignId／foreignUuid＋constrained、actions、dropForeign、dropConstrainedForeignId | 不推測 custom constraint；外部 initialSchema 必須符合契約；foreign-keys.test |
 | Polymorphic | numeric/nullableNumericMorphs、uuid/nullableUuidMorphs、dropMorphs | 不支援 runtime morphs、ULID、after，不猜 target/FK；三個 morph tests |
 | change | 保守欄位定義完整替換 | 不改自增／FK 參與欄位，不支援 helper/foreignId/change 同鏈 index；change-column.test |
 | Project | 檔名排序、batch、before/after、structural diff、diagnostics | 失敗的 after/final null，可信前綴另列；project.test |
 | UI | 多檔／資料夾匯入、診斷定位、編輯副本、JSON、ERD 快照／比較／明細 | 副本只在瀏覽器記憶體；不執行 migration；web tests |
+
+## R11.1 補充規則
+
+- `$table->after('欄位', function …)`：callback 內的語句照一般 Blueprint 語句分析；callback 可接收 Blueprint 參數，或不帶參數而以 `use ($table)` 捕獲外層 Blueprint。其他形式（動態欄名、arrow function、捕獲其他變數）拒絕為 `blueprint-method:after`。
+- Blueprint 方法名不分大小寫（PHP 方法解析規則），例如 `datetime()` 等於 `dateTime()`。串接的欄位 modifier 是 Laravel 的 Fluent 屬性，維持區分大小寫，例如 `->Nullable()` 拒絕。
+- 仍不支援：`morphs()`（id 型別取決於執行期設定）、`foreignIdFor()`、`fullText()`、`charset()`／`collation()`；BookStack 的 `->indexed()` 不是 Laravel 方法（Laravel 會默默忽略），維持拒絕。
 
 ## 拒絕的語法
 
