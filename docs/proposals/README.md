@@ -59,7 +59,7 @@
 | R10 | [工作台版面重新設計](R10-workbench-redesign.zh-TW.md) | done（#153／9b74444；[模型](R10-mockups/workbench.html)、[排版對照](R10-mockups/erd-layout-comparison.html)；排版採 dagre） | R7、R8 閱讀契約；R9 覆蓋率結論 |
 | R11 | [真實專案常見寫法支援](R11-common-syntax.zh-TW.md) | in_progress（R11.1 完成，core 0.17.0） | R9 reason 代碼與覆蓋率量測；與 R10 並行 |
 | R12 | [標準寫法優先、可見推定的分析模型](R12-partial-knowledge.zh-TW.md) | done（#155／465cd98，2026-12-07；[教學](../milestone-46.zh-TW.md)） | R9、R11.1／R11.2 量測 |
-| R13 | [2.0 完成標準與發布](R13-v2-release.zh-TW.md) | in_progress（R13.1～R13.3 完成，#155／465cd98；v2.0.0 release 待使用者建立） | R12 |
+| R13 | [2.0 完成標準與發布](R13-v2-release.zh-TW.md) | done（#155／465cd98、#156／42ce6b3；[v2.0.0](https://github.com/jerryyehself/laravel-migration-visualizer/releases/tag/v2.0.0)，2026-12-09） | R12 |
 
 R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依證據修訂；R2 不必為湊 milestone 而實作。
 
