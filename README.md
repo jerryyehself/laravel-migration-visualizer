@@ -159,6 +159,8 @@ npm run demo:acceptance
 npm run release:bundle
 ```
 
+發布 GitHub release 用 `.github/workflows/release.yml`：在 Actions → Release → Run workflow（main），或推送 `v<版本>` tag。它檢查版本與 `package.json` 一致、commit 在 main 上、`docs/release-notes/v<版本>.md` 存在且該 release 尚未建立，接著執行 `npm run release:bundle`，再建立 release 並附上交付包與 checksum。
+
 產包需要乾淨 Git checkout、Git 與 tar。先驗證目前 HEAD，再產生 `artifacts/` 下的 source／built web／驗證紀錄／SHA-256 manifest 與 archive checksum。包內沒有 `node_modules`／`.git`；解壓 source 可安裝、驗證及建置，重新產包需 clone repo。時間與環境資訊使 archive 不保證跨平台位元組相同。
 
 ## 已知限制
