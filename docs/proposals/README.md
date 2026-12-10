@@ -60,7 +60,7 @@
 | R11 | [真實專案常見寫法支援](R11-common-syntax.zh-TW.md) | in_progress（R11.1 完成，core 0.17.0） | R9 reason 代碼與覆蓋率量測；與 R10 並行 |
 | R12 | [標準寫法優先、可見推定的分析模型](R12-partial-knowledge.zh-TW.md) | done（#155／465cd98，2026-12-07；[教學](../milestone-46.zh-TW.md)） | R9、R11.1／R11.2 量測 |
 | R13 | [2.0 完成標準與發布](R13-v2-release.zh-TW.md) | in_progress（R13.1～R13.3 完成，#155／465cd98；v2.0.0 release 待使用者建立） | R12 |
-| R14 | [工作台排版與直觀性整理](R14-workbench-clarity.zh-TW.md) | draft（2026-12-10；[模型](R14-mockups/workbench.html)） | R10、R12、R13 |
+| R14 | [工作台排版與直觀性整理](R14-workbench-clarity.zh-TW.md) | in_progress（2026-12-10 核准；[模型](R14-mockups/workbench.html)） | R10、R12、R13 |
 
 R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依證據修訂；R2 不必為湊 milestone 而實作。
 
@@ -79,6 +79,7 @@ R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依�
 - 2026-10-11：使用者在 [A-06](A-06-design-goal-audit.zh-TW.md) 修訂 2 審查後要求「提出詳細修改步驟 建立milestone 跟issue 告訴實作session如何做修正」，R8 修訂 1 approved；A-06 其他候選維持 draft。
 - 2026-12-07：使用者指示「合併以不衝突的順序合併」，R8 #145～#150 與 R9 #151 依序合併；R8 原定的獨立驗收未執行。
 - 2026-12-07：使用者對 2.0 完成標準草案回覆「4ok」，R13 修訂 1 approved（PostgreSQL schema dump 納入 2.0）。
+- 2026-12-10：使用者對 R14 回覆「移除」「批次但做完」，並確認保留看某一份完整結構的切換；R14 修訂 1 approved。
 - 2026-10-10：使用者對 A／B 具體草圖與操作規則回覆「A」，核准 R7 修訂 1 的同工作區閱讀範圍及必要實作／驗收步驟；其他顯示整理仍 draft。研究端只保存文件，雲端開發 session 實作，不重問同一選擇。
 
 初始文件階段（歷史）：尚未建立功能 issue。文件 PR：[保存提案與派工流程 #117](https://github.com/jerryyehself/laravel-migration-visualizer/pull/117)，已合併。R1.1 核准補登 [#118](https://github.com/jerryyehself/laravel-migration-visualizer/pull/118) 已合併；全路線核准由 docs/approve-research-roadmap 分支交付；當時尚無功能 PR。目前功能交付見上表與各提案。
