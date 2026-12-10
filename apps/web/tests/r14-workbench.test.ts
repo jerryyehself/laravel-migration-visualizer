@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-// App reaches components that value-import the package; CI runs tests before building core, so use its source.
-vi.mock('@lmv/migration-core', () => import('../../../packages/migration-core/src/index.js'));
+import { describe, expect, it } from 'vitest';
 import { analyzeProject } from '../../../packages/migration-core/src/index.js';
 import { codeText, explainDiagnostic } from '../src/diagnostic-text';
 import { readableName, stepDate, stepDelta, stepTables } from '../src/timeline';
@@ -19,7 +17,6 @@ import { RelatedChanges } from '../src/components/RelatedChanges';
 import { OperationSourcePanel } from '../src/components/OperationSources';
 import { operationSources } from '../src/operation-sources';
 import { ProjectExports } from '../src/components/ProjectExports';
-import { App } from '../src/App';
 
 const doc = (path: string) => readFileSync(new URL(`../../../docs/${path}`, import.meta.url), 'utf8');
 const file = (n: number, body: string) => ({ filename: `2026_12_10_00000${n}_case_${n}.php`, source: `<?php\nreturn new class extends Migration {\n  function up() {\n    ${body}\n  }\n};` });
@@ -153,7 +150,8 @@ describe('R14 one workbench layout and plain wording', () => {
     const r = (index: number, side: 'before' | 'after' | 'diff') => workspaceReading(result, { kind: 'migration', index, side });
     const pieces = [
       results,
-      renderToStaticMarkup(createElement(App)),
+      // App value-imports components that need the built package (CI tests before building core): scan its JSX text instead.
+      readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/\{[^{}]*\}/g, ''),
       renderToStaticMarkup(createElement(ReviewList, { items: result.diagnostics, files, result, onEdit: () => {}, onStep: () => {}, currentIndex: 0 })),
       ...result.migrations.map((step, index) => renderToStaticMarkup(createElement(MigrationReading, { step, index, analysis: result, onSource: () => {}, onObject: () => {}, onSources: () => {} }))),
       ...(['before', 'after', 'diff'] as const).flatMap(side => [1, 2, 3].map(index => renderToStaticMarkup(createElement(WorkspaceDetails, { choice: r(index, side).choice, selection: { table: 'users', column: 'nickname' }, request: 0, analysis: result, step: r(index, side).step, currentIndex: index, onSource: () => {}, onSources: () => {} })))),
