@@ -1,181 +1,167 @@
-"""R7 optional Chromium task regression. Start Vite; requires environment Playwright."""
+"""R7/R14 workbench reading regression in real Chromium. Start Vite; run from the repo root."""
 import json
-import os
+import sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright, expect
-base=os.environ.get('LMV_TEST_URL','http://127.0.0.1:5202')
-checks=[]
-with sync_playwright() as p:
- browser=p.chromium.launch(executable_path=os.environ.get('LMV_CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
- page=browser.new_page(viewport={'width':1440,'height':1000})
- errors=[]
- page.on('console',lambda msg:errors.append(msg.text) if msg.type in ['error','warning'] else None)
- page.on('pageerror',lambda error:errors.append(str(error)))
- def load(name):
-  if not page.locator('.sample-menu').evaluate('(e)=>e.open'): page.locator('.sample-menu > summary').click()
-  value=page.locator('#project-example').evaluate('(e,name)=>[...e.options].find(o=>o.text.startsWith(name)).value',name)
-  page.locator('#project-example').select_option(value)
-  page.get_by_role('button',name='分析專案',exact=True).click()
-  expect(page.get_by_label('Migration 閱讀工作區',exact=True)).to_be_visible()
- def select(index):
-  page.locator('.reading-workspace .migration-list button').nth(index).click()
- def control(name): return page.locator('.workspace-controls').get_by_role('button',name=name,exact=True)
- def details(): return page.locator('.workspace-details')
- def header(): return page.locator('.workspace-controls')
- page.goto(base)
- load('載入成功範例')
- assert header().inner_text().startswith('專案最終 Schema')
- assert page.locator('[aria-label="Schema 快照檢視"] select').count()==0
- checks.append('final entry and fixed controls replace long primary selector')
- select(1)
- expect(header()).to_contain_text('第 2／3 份')
- node=page.get_by_role('button',name='選取或移動資料表 users',exact=True)
- node.click()
- expect(details()).to_contain_text('目前表：users')
- assert details().locator('details').first.evaluate('(e)=>e.open')
- assert 'nickname · string' in details().inner_text()
- control('下一份 migration').click()
- expect(header()).to_contain_text('第 3／3 份')
- expect(details()).to_contain_text('目前表：users')
- assert 'nickname · string' not in details().inner_text()
- assert control('下一份 migration').is_disabled()
- checks.append('click selects fixed details and next step preserves table with own metadata')
- control('套用前').click()
- assert 'nickname · string' in details().inner_text()
- control('前後比較').click()
- assert page.locator('.schema-graph').count()==2
- before=details().locator('section[aria-label="套用前資料表明細"]')
- after=details().locator('section[aria-label="套用後資料表明細"]')
- assert 'nickname · string' in before.inner_text() and 'nickname · string' not in after.inner_text()
- checks.append('comparison details use separate sides and removed column only before')
- control('套用後').click()
- page.locator('#result-query').fill('create_users')
- expect(header()).to_contain_text('目前閱讀步驟不在篩選清單')
- expect(header()).to_contain_text('第 3／3 份')
- control('前一份 migration').click()
- expect(header()).to_contain_text('第 2／3 份')
- page.locator('#result-query').fill('')
- checks.append('filter retains reading point and previous uses complete core order')
- # Select a source whose migration differs from the currently displayed step.
- page.locator('.workspace-sources').evaluate('(e)=>e.open=true');page.get_by_role('button',name='查看資料表名稱來源 users',exact=True).click();origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle()
- original_header=header().inner_text()
- original_graph=page.locator('.erd-canvas > g').get_attribute('transform')
- origin.click()
- expect(page.get_by_label('結構操作原始碼',exact=True)).to_be_visible()
- assert header().inner_text()==original_header
- assert 'create_users' in page.get_by_label('結構操作原始碼',exact=True).inner_text()
- details().locator('.workspace-sources').evaluate('(e)=>e.open=false')
- page.get_by_role('button',name='返回原結構選取',exact=True).click()
- assert origin.is_visible() and origin.evaluate('(e)=>e===document.activeElement')
- assert header().inner_text()==original_header
- assert page.locator('.erd-canvas > g').get_attribute('transform')==original_graph
- checks.append('other-migration preview and collapsed return preserve step/side/table/focus')
- # Keyboard selects a graph table; movement must not masquerade as selection.
- node=page.get_by_role('button',name='選取或移動資料表 users',exact=True)
- node.focus();node.press('Space')
- expect(details()).to_contain_text('目前表：users')
- node.focus();node.press('Enter')
- transform=node.get_attribute('transform')
- node.focus();node.press('ArrowRight')
- assert node.get_attribute('transform')!=transform
- checks.append('Space/Enter select and arrow key moves graph node')
- control('初始結構').click()
- expect(details()).to_contain_text('此快照沒有資料表 users')
- control('最終結構').click()
- expect(details()).to_contain_text('查看 users 的欄位')
- checks.append('initial/final entry retains literal selection without substituting tables')
- load('載入資料表生命週期範例')
- select(0)
- users=page.get_by_role('button',name='選取或移動資料表 users',exact=True)
- users.click()
- # Drag a different node; the current selected table must remain unchanged.
- articles=page.get_by_role('button',name='選取或移動資料表 posts',exact=True)
- page.get_by_role('button',name='重設 ERD 位置',exact=True).click()
- articles.scroll_into_view_if_needed()
- box=articles.bounding_box(); old=articles.get_attribute('transform')
- page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.mouse.move(box['x']+65,box['y']+40,steps=8);page.mouse.up()
- assert articles.get_attribute('transform')!=old
- expect(details()).to_contain_text('目前表：users')
- checks.append('drag changes position without selecting another table')
- control('下一份 migration').click()
- expect(details()).to_contain_text('目前表：users')
- expect(details()).to_contain_text('此快照沒有資料表 users')
- control('套用前').click()
- expect(details()).to_contain_text('查看 users 的欄位')
- checks.append('rename preserves old literal query and absent side is explicit')
- load('載入推定範例');select(0)
- page.get_by_role('button',name='選取或移動資料表 users',exact=True).click()
- select(1)
- expect(header()).to_contain_text('推定')
- expect(page.locator('.reading-workspace')).to_contain_text('推定：已套用可識別的部分')
- assert '此側快照未知' not in details().inner_text()
- assert page.locator('.schema-graph').count()==1
- control('套用前').click();expect(details()).to_contain_text('查看 users 的欄位')
- control('下一份 migration').click()
- expect(header()).to_contain_text('第 3／3 份')
- control('最終結構').click();assert page.locator('.schema-graph').count()==1
- page.get_by_label('首要問題',exact=True).get_by_role('button').first.click()
- expect(page.get_by_label('診斷原始碼定位',exact=True)).to_be_visible()
- expect(header()).to_contain_text('第 2／3 份')
- checks.append('diagnostic locate synchronizes inferred step and retains source panel')
- checks.append('inferred step keeps known snapshots, later migrations continue and final schema is drawn')
- load('載入成功範例');select(1);control('套用後').click()
- page.get_by_label('搜尋目前快照欄位',exact=True).fill('display_name')
- page.get_by_role('button',name='查看欄位 users.display_name',exact=True).click()
- expect(details().locator('.column-detail[data-selected=true]')).to_contain_text('display_name')
- page.get_by_role('button',name='查看欄位 users.display_name',exact=True).click()
- expect(details().locator('.column-detail[data-selected=true]')).to_contain_text('display_name')
- # Summary jump and own-side column absence in comparison.
- obj=page.locator('.migration-reading li').filter(has=page.locator('strong',has_text='users.display_name'))
- obj.get_by_role('button',name='After · 查看明細',exact=True).click()
- expect(details().locator('.column-detail[data-selected=true]')).to_contain_text('display_name')
- control('前後比較').click()
- page.get_by_label('比較搜尋側別',exact=True).select_option('after')
- page.get_by_label('搜尋目前快照欄位',exact=True).fill('display_name')
- page.get_by_role('button',name='查看欄位 users.display_name',exact=True).click()
- expect(details().locator('section[aria-label="套用前資料表明細"]')).to_contain_text('沒有欄位 display_name')
- expect(details().locator('section[aria-label="套用後資料表明細"] .column-detail[data-selected=true]')).to_contain_text('display_name')
- control('套用後').click()
- checks.append('column search/reselection and summary jump share fixed details; comparison reads own columns')
- page.set_viewport_size({'width':390,'height':844})
- control('下一份 migration').click();expect(header()).to_contain_text('第 3／3 份')
- expect(details()).to_contain_text('目前表：users')
- page.locator('.workspace-sources').evaluate('(e)=>e.open=true');page.get_by_role('button',name='查看資料表名稱來源 users',exact=True).click();origin=details().locator('[aria-label="操作來源 users"] button').first.element_handle();origin.click()
- page.get_by_role('button',name='返回原結構選取',exact=True).click()
- assert origin.evaluate('(e)=>e===document.activeElement')
- assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
- Path('artifacts').mkdir(exist_ok=True)
- page.screenshot(path='artifacts/r7-workspace-narrow.png',full_page=True)
- checks.append('390px reading and source return without horizontal overflow')
- page.set_viewport_size({'width':1440,'height':1000})
- header().scroll_into_view_if_needed();page.screenshot(path='artifacts/r7-workspace.png')
- # Editing a browser copy invalidates the entire result/workspace.
- page.locator('.input-management > summary').click()
- page.locator('#project-source').fill(page.locator('#project-source').input_value()+'\n// copy changed')
- expect(page.locator('.reading-workspace')).to_have_count(0)
- checks.append('input edit invalidates workspace and source')
- # Fixed R1 copies: unrecognized outer syntax is marked inferred and never blocks later migrations.
- for sample,count,first in [('laravelio',9,2),('bookstack',103,2)]:
-  paths=sorted(Path('artifacts/research-inputs',sample,'database/migrations').glob('*.php'))
-  assert len(paths)==count
-  page.locator('#migration-files').set_input_files([str(path.resolve()) for path in paths])
-  page.get_by_role('button',name='分析專案',exact=True).click()
-  expect(header()).to_contain_text('專案最終 Schema')
-  assert page.locator('.schema-graph').count()==1
-  select(first)
-  expect(header()).to_contain_text('推定')
-  assert '此側快照未知' not in details().inner_text()
-  control('套用前').click()
-  if sample=='laravelio':
-   page.get_by_role('button',name='選取或移動資料表 jobs',exact=True).click()
-   expect(details()).to_contain_text('目前表：jobs')
-  else:
-   assert page.locator('.schema-graph').count()==1
-  control('下一份 migration').click()
-  assert '已阻擋' not in header().inner_text()
-  checks.append(f'{sample}: {count} original files continue past inferred steps with a drawn final schema')
- assert not errors,errors
- browser.close()
-report={'passed':checks,'consoleErrors':errors}
-Path('artifacts/r7-browser.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
-print(json.dumps(report,ensure_ascii=False,indent=2))
+from playwright.sync_api import expect
+sys.path.insert(0, str(Path(__file__).parent))
+from lmv_ui import browser_page  # noqa: E402
+
+checks = []
+with browser_page(1440, 900) as (page, ui, errors):
+    def inspector():
+        return page.locator('.inspector')
+    ui.example(1)
+    assert ui.title().startswith('最終結構')
+    assert page.locator('select[id$="snapshot"], [aria-label="結構圖"] > select').count() == 0
+    assert page.evaluate('document.documentElement.scrollHeight <= innerHeight'), 'workbench must fit the window'
+    checks.append('analysis opens on the final structure; one fixed layout fits 1440×900 without page scroll')
+
+    ui.step(1)
+    expect(page.locator('.step-title')).to_contain_text('第 2／3 份')
+    ui.node('users').click()
+    table = ui.panel('資料表')
+    expect(table).to_be_visible()
+    expect(table.locator('.details-title')).to_have_text('users')
+    assert 'nickname' in table.locator('.table-inspector').inner_text()
+    ui.control('下一份 migration').click()
+    expect(page.locator('.step-title')).to_contain_text('第 3／3 份')
+    expect(table.locator('.details-title')).to_have_text('users')
+    expect(table.locator('.table-inspector')).not_to_contain_text('nickname')
+    ui.control('下一份 migration').click()
+    expect(page.locator('.step-title')).to_contain_text('最終結構')
+    expect(ui.control('下一份 migration')).to_be_disabled()
+    checks.append('graph click opens the table tab; next step keeps the table with its own columns; ▶ ends at the final structure')
+
+    ui.step(2)
+    ui.control('套用前').click()
+    expect(table.locator('.table-inspector')).to_contain_text('nickname')
+    ui.control('前後比較').click()
+    assert page.locator('.schema-graph').count() == 2
+    before = table.locator('section[aria-label="套用前的資料表"]')
+    after = table.locator('section[aria-label="套用後的資料表"]')
+    assert 'nickname' in before.inner_text() and 'nickname' not in after.inner_text()
+    checks.append('comparison shows each side on its own; a removed column only before')
+
+    ui.control('套用後').click()
+    page.locator('#result-query').fill('create_users')
+    expect(page.locator('.stage-note')).to_contain_text('不在篩選結果中')
+    expect(page.locator('.step-title')).to_contain_text('第 3／3 份')
+    ui.control('前一份 migration').click()
+    expect(page.locator('.step-title')).to_contain_text('第 1／3 份')
+    page.locator('.filter-status').get_by_role('button', name='清除篩選').click()
+    checks.append('filtering keeps the reading point; ◀ follows the filtered list')
+
+    # Keyboard: ← / → move between migrations; graph nodes keep arrows for moving.
+    ui.step(0)
+    # focus stays on the clicked timeline button inside the workbench
+    page.keyboard.press('ArrowRight')
+    expect(page.locator('.step-title')).to_contain_text('第 2／3 份')
+    page.keyboard.press('ArrowLeft')
+    expect(page.locator('.step-title')).to_contain_text('第 1／3 份')
+    node = ui.node('users')
+    node.focus(); node.press('Space')
+    expect(table.locator('.details-title')).to_have_text('users')
+    moved = node.get_attribute('transform')
+    node.press('ArrowRight')
+    assert node.get_attribute('transform') != moved
+    expect(page.locator('.step-title')).to_contain_text('第 1／3 份')
+    checks.append('←/→ step through migrations; Space selects a table and arrows on a table move it, not the step')
+
+    # Source preview from another migration, then return to the same tab, step and focus.
+    ui.step(1)
+    ui.node('users').click()
+    table.locator('.workspace-sources > summary').click()
+    origin = table.locator('[aria-label="操作來源 users"] button').first.element_handle()
+    title = ui.title(); graph = ui.view()
+    origin.click()
+    expect(page.get_by_label('結構操作原始碼', exact=True)).to_be_visible()
+    assert ui.title() == title
+    page.get_by_label('結構操作原始碼', exact=True).get_by_role('button', name='返回', exact=True).click()
+    expect(table).to_be_visible()
+    assert origin.evaluate('(e)=>e===document.activeElement')
+    assert ui.title() == title and ui.view() == graph
+    checks.append('PHP preview of another migration and 返回 keep step, side, view and focus')
+
+    ui.boundary('初始結構')
+    expect(table).to_contain_text('這個時點沒有資料表 users')
+    ui.boundary('最終結構')
+    expect(table).to_contain_text('users 的欄位、索引與外鍵')
+    checks.append('initial/final keep the selected name without substituting tables')
+
+    ui.example(7, 0)
+    ui.node('users').click()
+    ui.control('全部表').click()
+    posts = ui.node('posts')
+    box = posts.bounding_box(); old = posts.get_attribute('transform')
+    page.mouse.move(box['x'] + 20, box['y'] + 15); page.mouse.down(); page.mouse.move(box['x'] + 70, box['y'] + 40, steps=8); page.mouse.up()
+    assert posts.get_attribute('transform') != old
+    expect(table.locator('.details-title')).to_have_text('users')
+    checks.append('dragging another table moves it without changing the selection')
+    ui.control('下一份 migration').click()
+    expect(table).to_contain_text('這個時點沒有資料表 users')
+    ui.control('套用前').click()
+    expect(table).to_contain_text('users 的欄位、索引與外鍵')
+    checks.append('a rename keeps the old name selected and says it is absent after')
+
+    ui.example(3, 1)
+    expect(page.locator('.step-title')).to_contain_text('推定')
+    expect(ui.panel('變更')).to_contain_text('部分寫法無法分析而略過')
+    assert page.locator('.schema-graph').count() == 1
+    review = ui.tab('待確認')
+    expect(review.locator('.review-item').first).to_contain_text('已略過')
+    expect(review.locator('.code-excerpt .highlighted')).to_have_count(1)
+    review.get_by_role('button', name='在輸入區修改此檔').click()
+    expect(page.locator('#project-source')).to_be_focused()
+    ui.manage(False)
+    checks.append('an inferred step is drawn; 待確認 explains it with the PHP line and opens the editor')
+
+    # Status chips filter the timeline.
+    chip = page.locator('.status-chips button.inferred')
+    inferred = int(chip.inner_text().split()[0])
+    chip.click()
+    expect(ui.timeline_items()).to_have_count(inferred)
+    chip.click()
+    expect(ui.timeline_items()).to_have_count(3)
+    checks.append('status chips toggle a timeline filter')
+
+    ui.example(1, 1)
+    ui.search('display', 'users.display_name')
+    expect(table.locator('.column-detail[data-selected=true]')).to_contain_text('display_name')
+    ui.control('前後比較').click()
+    page.get_by_label('在哪一側搜尋', exact=True).select_option('after')
+    ui.search('display', 'users.display_name')
+    expect(table.locator('section[aria-label="套用前的資料表"]')).to_contain_text('這個時點沒有欄位 display_name')
+    expect(table.locator('section[aria-label="套用後的資料表"] .column-detail[data-selected=true]')).to_contain_text('display_name')
+    checks.append('column search selects the column; comparison reads each side on its own')
+
+    page.set_viewport_size({'width': 390, 'height': 844})
+    ui.control('下一份 migration').click()
+    expect(page.locator('.step-title')).to_contain_text('第 3／3 份')
+    assert ui.no_horizontal_overflow()
+    Path('artifacts').mkdir(exist_ok=True)
+    page.screenshot(path='artifacts/r14-workspace-narrow.png', full_page=True)
+    checks.append('390px reading without horizontal overflow')
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.screenshot(path='artifacts/r14-workspace.png')
+
+    ui.manage()
+    page.locator('#project-source').fill(page.locator('#project-source').input_value() + '\n// copy changed')
+    expect(ui.workbench()).to_have_count(0)
+    checks.append('editing an input copy clears the result')
+
+    for sample, count, first in [('laravelio', 9, 2), ('bookstack', 103, 2)]:
+        paths = sorted(Path('artifacts/research-inputs', sample, 'database/migrations').glob('*.php'))
+        assert len(paths) == count
+        page.locator('#migration-files').set_input_files([str(path.resolve()) for path in paths])
+        ui.analyze()
+        expect(page.locator('.step-title')).to_contain_text('最終結構')
+        assert page.locator('.schema-graph').count() == 1
+        ui.step(first)
+        expect(page.locator('.step-title')).to_contain_text('推定')
+        ui.control('下一份 migration').click()
+        assert '已阻擋' not in ui.title()
+        checks.append(f'{sample}: {count} original files continue past inferred steps with a drawn final structure')
+    assert not errors, errors
+report = {'passed': checks, 'consoleErrors': errors}
+Path('artifacts/r7-browser.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+print(json.dumps(report, ensure_ascii=False, indent=2))
