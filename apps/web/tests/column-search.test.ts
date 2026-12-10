@@ -33,9 +33,9 @@ describe('current snapshot column search', () => {
 
 it('renders the initial known-empty graph with an unselected inspector and a blank-query hint', () => {
   const html = renderToStaticMarkup(createElement(SchemaGraph, { schema: { tables: {} } }));
-  expect(html).toContain('搜尋目前快照欄位');
+  expect(html).toContain('搜尋欄位');
   expect(html).toContain('輸入欄位名稱開始搜尋');
-  expect(html).toContain('已知的空白 schema');
-  expect(html).toContain('請先聚焦資料表');
+  expect(html).toContain('此時點還沒有任何資料表');
+  expect(html).toContain('在圖中點一張表');
   expect(html).not.toContain('查看欄位');
 });

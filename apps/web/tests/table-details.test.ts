@@ -7,14 +7,14 @@ const table = (name: string) => ({name,columns:{},indexes:{},foreignKeys:{}});
 const render = (schema: SchemaState, selected?: string) => renderToStaticMarkup(createElement(TableDetails,{schema,selected}));
 describe('table inspector rendering contract', () => {
   it('distinguishes no selection from a table missing on the current snapshot', () => {
-    expect(render({tables:{}})).toContain('請先聚焦資料表');
-    expect(render({tables:{}},'posts')).toContain('此快照沒有資料表 posts');
-    expect(render({tables:{}},'posts')).not.toContain('查看 posts 的欄位');
+    expect(render({tables:{}})).toContain('在圖中點一張表');
+    expect(render({tables:{}},'posts')).toContain('這個時點沒有資料表 posts');
+    expect(render({tables:{}},'posts')).not.toContain('posts 的欄位');
   });
   it('does not treat inherited identifiers as actual tables', () => {
-    expect(render({tables:{}},'constructor')).toContain('此快照沒有資料表 constructor');
+    expect(render({tables:{}},'constructor')).toContain('這個時點沒有資料表 constructor');
     const tables = Object.create(null); tables.__proto__=table('__proto__');
-    expect(render({tables},'__proto__')).toContain('查看 __proto__ 的欄位');
+    expect(render({tables},'__proto__')).toContain('__proto__ 的欄位、索引與外鍵');
   });
   it('preserves false, zero, explicit null and allowed values without filling omitted defaults', () => {
     const schema: SchemaState = {tables:{t:{...table('t'),columns:{
@@ -24,16 +24,16 @@ describe('table inspector rendering contract', () => {
       plain:{name:'plain',type:'string',nullable:false},
     }}}};
     const html=render(schema,'t');
-    expect(html).toContain('<dt>預設值（default）</dt><dd><code>false</code>');
-    expect(html).toContain('<dt>預設值（default）</dt><dd><code>0</code>');
-    expect(html).toContain('<dt>預設值（default）</dt><dd><code>NULL</code>');
-    expect(html).toContain('預設值：未指定');expect(html).toContain('&quot;a&quot; → &quot;b&quot;'); expect(html).toContain('allowedValues'); expect(html.match(/<dt>預設值（default）<\/dt>/g)).toHaveLength(3);
+    expect(html).toContain('<dt>預設值</dt><dd><code>否</code>');
+    expect(html).toContain('<dt>預設值</dt><dd><code>0</code>');
+    expect(html).toContain('<dt>預設值</dt><dd><code>NULL</code>');
+    expect(html).toContain('<dt>預設值</dt><dd class="muted">未指定</dd>');expect(html).toContain('a、b'); expect(html).toContain('允許值（依序）'); expect(html.match(/<dt>預設值<\/dt><dd><code>/g)).toHaveLength(3);
   });
   it('retains index and composite foreign-key order and explicit referential actions', () => {
     const schema: SchemaState={tables:{t:{...table('t'),indexes:{u:{name:'u',type:'unique',columns:['tenant','user']}},foreignKeys:{fk:{name:'fk',columns:['tenant','user'],referencedTable:'users',referencedColumns:['tenant','id'],onDelete:'cascade'}}}}};
     const html=render(schema,'t');
     expect(html).toContain('unique'); expect(html).toContain('tenant → user'); expect(html).toContain('users（tenant → id）');
-    expect(html).toContain('ON DELETE：cascade · ON UPDATE：未指定');
+    expect(html).toContain('刪除時：cascade · 更新時：未指定');
   });
   it('escapes long names and comments and leaves source schema unchanged', () => {
     const name='table_'+'x'.repeat(100); const schema: SchemaState={tables:{[name]:{...table(name),columns:{c:{name:'<script>',type:'string',nullable:false,comment:'<img src=x>'}}}}};
@@ -44,7 +44,7 @@ describe('table inspector rendering contract', () => {
   it('shows an existing empty table as known empty sections', () => {
     const html=render({tables:{empty:table('empty')}},'empty');
     expect(html).toContain('沒有欄位'); expect(html).toContain('沒有索引'); expect(html).toContain('沒有外鍵');
-    expect(html).not.toContain('此快照沒有資料表');
+    expect(html).not.toContain('這個時點沒有資料表');
   });
 });
 
@@ -54,7 +54,7 @@ describe('searched column details', () => {
     const html = renderToStaticMarkup(createElement(TableDetails, { schema, selected: 'users', selectedColumn: 'email' }));
     expect(html).toContain('open=""');
     expect(html.match(/data-selected="true"/g)).toHaveLength(1);
-    expect(html).toContain('搜尋選取欄位：email');
+    expect(html).toMatch(/data-selected="true" tabindex="-1"><h6>email /);
   });
   it('does not open or mark a column missing from this snapshot', () => {
     const html = renderToStaticMarkup(createElement(TableDetails, { schema: { tables: { users: table('users') } }, selected: 'users', selectedColumn: 'constructor' }));

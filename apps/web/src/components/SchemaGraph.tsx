@@ -6,10 +6,10 @@ import { TableDetails } from './TableDetails';
 import { matchingTables, matchingColumns, focusGraphTable } from '../graph-focus';
 import { initialGraphView, type GraphLayout, type GraphView } from '../comparison-layout';
 import { graphDiffMarks, memberKey, markLabels } from '../graph-diff';
-import { schemaGraph, NODE_WIDTH, clampZoom, edgePath, type Point } from '../schema-graph';
+import { schemaGraph, NODE_WIDTH, clampZoom, edgePath, ZOOM_MAX, type Point } from '../schema-graph';
 import { routeKey, routePath } from '../graph-layout';
 
-export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls }: { selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; uncertain?: readonly string[]; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
+export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD', diff, side = 'after', layout, view, onViewChange, analysis, onSource, onSelectionChange, initialSelection, selection, onSelectObject, hideDetails, hideControls, emphasis }: { emphasis?: readonly string[] | null; selection?:StructureQuery; onSelectObject?:(query:StructureQuery | undefined)=>void; hideDetails?:boolean; hideControls?:boolean; initialSelection?:StructureQuery; schema: SchemaState; uncertain?: readonly string[]; title?: string; diff?: SchemaDiff; side?: 'before' | 'after'; layout?: GraphLayout; view?: GraphView; onViewChange?: Dispatch<SetStateAction<GraphView>>; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSelectionChange?: () => void }) {
   const graph = useMemo(() => schemaGraph(schema), [schema]);
   const marks = useMemo(() => graphDiffMarks(diff ?? { changes: [] }, side), [diff, side]);
   const marker = useId().replace(/:/g, '');
@@ -54,7 +54,7 @@ export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD
     setSelectedColumn(undefined);
     onSelectObject?.({table:name});
     setView(current => focusGraphTable(current, node, current.positions.get(name) ?? layout?.positions.get(name) ?? node));
-    svg.current?.scrollIntoView({ block: 'center' });
+    svg.current?.scrollIntoView({ block: 'nearest' });
     nodeRefs.current.get(name)?.focus({ preventScroll: true });
   }
   function point(event: PointerEvent) {
@@ -86,29 +86,32 @@ export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD
     if (active.name !== null && !active.moved) focusTable(active.name);
   }
   function reset() { onSelectionChange?.(); drag.current = null; setSelectedColumn(undefined); onSelectObject?.(selection ? {table:selection.table} : undefined); setView({...initialGraphView(bounds),...(selection ? {focused:selection.table} : {})}); }
+  // R14.3: with an emphasis set, other tables (and edges between them) fade into the background.
+  const emphasised = emphasis && emphasis.length ? new Set(emphasis) : null;
+  const dim = (name: string) => emphasised !== null && !emphasised.has(name) && focused !== name;
   return <section className="schema-graph" aria-label={title}>
-    <h2>{title}</h2>
+    <h2 className={hideControls ? 'graph-label' : undefined}>{title}</h2>
     {!hideControls && <>
     <div className="toolbar">
       <button type="button" className="secondary" aria-label="縮小 ERD" disabled={zoom <= 0.15} onClick={() => setZoom(current => clampZoom(current / 1.2))}>−</button>
       <span role="status">縮放 {Math.round(zoom * 100)}%</span>
-      <button type="button" className="secondary" aria-label="放大 ERD" disabled={zoom >= 2.5} onClick={() => setZoom(current => clampZoom(current * 1.2))}>＋</button>
+      <button type="button" className="secondary" aria-label="放大 ERD" disabled={zoom >= ZOOM_MAX} onClick={() => setZoom(current => clampZoom(current * 1.2))}>＋</button>
       <button type="button" className="secondary" onClick={reset}>重設 ERD 位置</button>
     </div>
     <fieldset className="graph-search">
       <legend>尋找資料表</legend>
       <label htmlFor={searchId}>搜尋 ERD 資料表</label>
       <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="例如 users" />
-      <p className="muted" role="status">找到 {matches.length} / {graph.nodes.length} 張表；只篩選聚焦清單，圖形與外鍵仍完整顯示。</p>
+      <p className="muted" role="status">找到 {matches.length} / {graph.nodes.length} 張表。</p>
       <div className="table-focus-list">{matches.map(name => <button type="button" className="secondary" key={name} aria-pressed={focused === name} onClick={() => focusTable(name)}>聚焦資料表 {name}</button>)}</div>
       {matches.length === 0 && <p className="muted">沒有符合的資料表。</p>}
       <button type="button" className="secondary" disabled={query === ''} onClick={() => setQuery('')}>清除資料表搜尋</button>
     </fieldset>
     <fieldset className="graph-search">
       <legend>尋找欄位</legend>
-      <label htmlFor={columnSearchId}>搜尋目前快照欄位</label>
+      <label htmlFor={columnSearchId}>搜尋欄位</label>
       <input id={columnSearchId} type="search" value={columnQuery} onChange={event => setColumnQuery(event.target.value)} placeholder="例如 user_id" />
-      <p className="muted" role="status">{columnQuery.trim() === '' ? '輸入欄位名稱開始搜尋。' : `找到 ${columnMatches.length} 個欄位。`}只搜尋此圖快照；圖形與外鍵仍完整顯示。</p>
+      <p className="muted" role="status">{columnQuery.trim() === '' ? '輸入欄位名稱開始搜尋。' : `找到 ${columnMatches.length} 個欄位。`}</p>
       <div className="table-focus-list">{columnMatches.map(match => <button type="button" className="secondary" key={JSON.stringify([match.table, match.column])}
         aria-pressed={focused === match.table && selectedColumn?.table === match.table && selectedColumn.column === match.column}
         onClick={() => { focusTable(match.table); setSelectedColumn({ ...match, request: ++columnRequest.current }); onSelectObject?.(match); }}>查看欄位 {match.table}.{match.column}</button>)}</div>
@@ -116,8 +119,9 @@ export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD
       <button type="button" className="secondary" disabled={columnQuery === ''} onClick={() => setColumnQuery('')}>清除欄位搜尋</button>
     </fieldset>
     </>}
-    {graph.unresolved > 0 && <p className="unavailable">{graph.unresolved} 個外鍵缺少引用表，未繪製連線。</p>}
-    {graph.nodes.length === 0 ? <p>已知的空白 schema：沒有資料表可繪製。</p> : <>
+    {emphasised && hideControls && [...emphasised].every(name => !(name in schema.tables)) && <p className="muted graph-absent">此時點沒有 {[...emphasised].join('、')}。</p>}
+    {graph.unresolved > 0 && <p className="unavailable graph-note">{graph.unresolved} 個外鍵的引用表不在此時點的結構中，未畫出連線。</p>}
+    {graph.nodes.length === 0 ? <p className="graph-empty">此時點還沒有任何資料表。</p> : <>
       <svg ref={svg} viewBox={`0 0 1200 ${viewHeight}`} className="erd-canvas" role="group" aria-label="ERD 畫布"
         onPointerDown={event => start(event, null, pan)} onPointerMove={move}
         onLostPointerCapture={() => { drag.current = null; }} onPointerUp={finish} onPointerCancel={() => { drag.current = null; }}>
@@ -131,13 +135,13 @@ export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD
             const route = (layout ? layout.routes : graph.routes)?.get(routeKey(edge.from, edge.to));
             const moved = positions.has(edge.from) || positions.has(edge.to);
             const d = route && !moved ? routePath(route) : edgePath(from, to, edge.from === edge.to);
-            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}`} markerEnd={`url(#${marker})`}><title>{`${mark ? markLabels[mark] + ' · ' : ''}${edge.from} → ${edge.to} · ${edge.label}`}</title></path>;
+            return <path key={edge.id} d={d} className={`erd-edge ${mark ?? ''}${dim(edge.from) && dim(edge.to) ? ' dimmed' : ''}`} markerEnd={`url(#${marker})`}><title>{`${mark ? markLabels[mark] + ' · ' : ''}${edge.from} → ${edge.to} · ${edge.label}`}</title></path>;
           })}
           {graph.nodes.map(node => {
             const at = position(node);
             const mark = marks.tables.get(node.name);
             const inferred = uncertain.includes(node.name);
-            return <g key={node.name} ref={element => { if (element) nodeRefs.current.set(node.name, element); else nodeRefs.current.delete(node.name); }} data-focused={focused === node.name} transform={`translate(${at.x} ${at.y})`} className={`erd-node ${mark ?? ''}${inferred ? ' uncertain' : ''}`} role="button" tabIndex={0} aria-label={`選取或移動資料表 ${node.name}`} aria-pressed={focused === node.name}
+            return <g key={node.name} ref={element => { if (element) nodeRefs.current.set(node.name, element); else nodeRefs.current.delete(node.name); }} data-focused={focused === node.name} transform={`translate(${at.x} ${at.y})`} className={`erd-node ${mark ?? ''}${inferred ? ' uncertain' : ''}${dim(node.name) ? ' dimmed' : ''}`} role="button" tabIndex={0} aria-label={`選取或移動資料表 ${node.name}`} aria-pressed={focused === node.name}
               onPointerDown={event => start(event, node.name, at)} onKeyDown={event => {
                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); focusTable(node.name); return; }
                 const directions: Record<string, Point> = { ArrowLeft: { x: -20, y: 0 }, ArrowRight: { x: 20, y: 0 }, ArrowUp: { x: 0, y: -20 }, ArrowDown: { x: 0, y: 20 } };
@@ -160,7 +164,7 @@ export function SchemaGraph({ schema, uncertain = [], title = '最終 Schema ERD
           })}
         </g>
       </svg>
-      <details><summary>外鍵連線明細</summary><ul>{graph.edges.map(edge => <li key={edge.id}>{marks.edges.has(edge.id) ? markLabels[marks.edges.get(edge.id)!] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</li>)}</ul></details>
+      {!hideControls && <details><summary>外鍵連線明細</summary><ul>{graph.edges.map(edge => <li key={edge.id}>{marks.edges.has(edge.id) ? markLabels[marks.edges.get(edge.id)!] + ' · ' : ''}{edge.from} → {edge.to} · {edge.label}</li>)}</ul></details>}
     </>}
     {!hideDetails && <TableDetails openOnSelection={initialSelection?.table === focused} schema={schema} selected={focused} selectedColumn={selectedColumn && selectedColumn.table === focused ? selectedColumn.column : undefined} selectionRequest={selectedColumn?.request} analysis={analysis} onSource={onSource} />}
   </section>;
