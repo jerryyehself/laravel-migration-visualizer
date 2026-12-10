@@ -1,30 +1,69 @@
-import type { Dispatch,SetStateAction } from 'react';
+import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import type { SchemaState } from '@lmv/migration-core';
-import type { GraphLayout,GraphView } from '../comparison-layout';
+import type { GraphView } from '../comparison-layout';
 import type { StructureQuery } from '../operation-sources';
-import { objectAvailability } from '../migration-reading';
-import { matchingColumns,matchingTables } from '../graph-focus';
-import { objectInView } from '../reading-view';
-import { clampZoom } from '../schema-graph';
-export function ReadingGraphTools({schema,side,comparison,searchSide,onSearchSide,tableQuery,onTableQuery,columnQuery,onColumnQuery,selection,layout,view,onViewChange,onLocate,onReset,visible}:{schema:SchemaState|null;side:string;comparison:boolean;searchSide:'before'|'after';onSearchSide:(side:'before'|'after')=>void;tableQuery:string;onTableQuery:(text:string)=>void;columnQuery:string;onColumnQuery:(text:string)=>void;selection?:StructureQuery;layout:GraphLayout;view:GraphView;onViewChange:Dispatch<SetStateAction<GraphView>>;onLocate:(query:StructureQuery)=>void;onReset:()=>void;visible:boolean}){
- const tables=matchingTables(schema?Object.keys(schema.tables):[],tableQuery),columns=matchingColumns(schema,columnQuery);
- const availability=selection?objectAvailability(schema,selection):null;
- return <section className="reading-graph-tools" aria-label="工作區 ERD 搜尋與視野"><h3>ERD 搜尋與視野 · {side}</h3>
- {comparison&&<><label htmlFor="workspace-search-side">比較搜尋側別</label><select id="workspace-search-side" value={searchSide} onChange={e=>onSearchSide(e.target.value as 'before'|'after')}><option value="before">Before · 套用前</option><option value="after">After · 套用後</option></select></>}
- <div className="toolbar"><button type="button" className="secondary" aria-label="縮小 ERD" disabled={!visible||view.zoom<=.15} onClick={()=>onViewChange(v=>({...v,zoom:clampZoom(v.zoom/1.2)}))}>−</button><span role="status">縮放 {Math.round(view.zoom*100)}%</span><button type="button" className="secondary" aria-label="放大 ERD" disabled={!visible||view.zoom>=2.5} onClick={()=>onViewChange(v=>({...v,zoom:clampZoom(v.zoom*1.2)}))}>＋</button><button type="button" className="secondary" disabled={!visible} onClick={onReset}>重設 ERD 位置</button></div>
- <p>順序閱讀保留 pan／zoom 與同名手動位置；名稱定位不代表跨檔物件身分。</p>
- {selection&&<p role="status">目前目標：{selection.table}{selection.column===undefined?'':'.'+selection.column} · {availability==='snapshot-unknown'?'快照未知':availability==='object-absent'?'此側不存在':objectInView(schema,selection,layout,view)?'在視野內':'已離開視野，可明確定位'}</p>}
- <button type="button" className="secondary" disabled={!visible||availability!=='available'} onClick={()=>selection&&onLocate(selection)}>定位目前物件</button>
- {schema===null&&<p className="unavailable">{side} 快照未知，搜尋不可用；保留搜尋文字，不補另一側資料。</p>}
- <fieldset disabled={schema===null}><legend>搜尋 {side} · 各側自己的快照</legend>
- <label htmlFor="workspace-table-query">搜尋 ERD 資料表</label><input id="workspace-table-query" type="search" value={tableQuery} onChange={e=>onTableQuery(e.target.value)}/>
- <p role="status">{schema===null?'快照未知':`找到 ${tables.length} / ${Object.keys(schema.tables).length} 張表`}；只篩選結果，不隱藏圖形或外鍵。</p>
- <div className="table-focus-list">{tables.map(table=><span key={table}>{side} · <button type="button" className="secondary" onClick={()=>onLocate({table})}>聚焦資料表 {table}</button></span>)}</div>
- {schema!==null&&tables.length===0&&<p>沒有符合的資料表。</p>}<button type="button" className="secondary" disabled={!tableQuery} onClick={()=>onTableQuery('')}>清除資料表搜尋</button>
- <label htmlFor="workspace-column-query">搜尋目前快照欄位</label><input id="workspace-column-query" type="search" value={columnQuery} onChange={e=>onColumnQuery(e.target.value)}/>
- <p role="status">{schema===null?'快照未知':columnQuery.trim()===''?'輸入欄位名稱開始搜尋。':`找到 ${columns.length} 個欄位。`} · {side}</p>
- <div className="table-focus-list">{columns.map(q=><span key={JSON.stringify([q.table,q.column])}>{side} · <button type="button" className="secondary" onClick={()=>onLocate(q)}>查看欄位 {q.table}.{q.column}</button></span>)}</div>
- {schema!==null&&columnQuery.trim()!==''&&columns.length===0&&<p>沒有符合的欄位。</p>}<button type="button" className="secondary" disabled={!columnQuery} onClick={()=>onColumnQuery('')}>清除欄位搜尋</button>
- {schema!==null&&Object.keys(schema.tables).length===0&&<p>已知空白 schema，沒有資料表或欄位；不同於未知。</p>}
- </fieldset></section>;
+import { matchingColumns, matchingTables } from '../graph-focus';
+import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../schema-graph';
+
+const LIMIT = 12;
+
+/**
+ * R14.3: one search box above the graph. Tables and columns of the structure shown now; picking a
+ * result focuses it in the graph and opens it in the 資料表 tab. Results are a short list under the
+ * box, never a block of buttons below the canvas.
+ */
+export function GraphSearch({ schema, comparison, searchSide, onSearchSide, query, onQuery, onLocate }: {
+  schema: SchemaState | null; comparison: boolean; searchSide: 'before' | 'after'; onSearchSide: (side: 'before' | 'after') => void;
+  query: string; onQuery: (text: string) => void; onLocate: (query: StructureQuery) => void;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const text = query.trim();
+  const tables = text && schema ? matchingTables(Object.keys(schema.tables), text) : [];
+  const columns = text && schema ? matchingColumns(schema, text) : [];
+  const results: (StructureQuery & { key: string })[] = [
+    ...tables.map(table => ({ key: `t:${table}`, table })),
+    ...columns.map(match => ({ key: `c:${match.table}.${match.column}`, ...match })),
+  ];
+  const pick = (target: StructureQuery) => { onLocate(target); setOpen(false); };
+  return <div className="graph-search-box" role="search" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
+    <label htmlFor={`${id}-q`} className="visually-hidden">在圖中找表或欄位</label>
+    <input id={`${id}-q`} type="search" value={query} disabled={schema === null} placeholder="在圖中找表或欄位"
+      aria-controls={`${id}-results`} aria-expanded={open && text !== ''}
+      onFocus={() => setOpen(true)} onChange={event => { onQuery(event.target.value); setOpen(true); }}
+      onKeyDown={event => {
+        if (event.key === 'Enter' && results[0]) { event.preventDefault(); pick(results[0]); }
+        if (event.key === 'Escape') setOpen(false);
+      }} />
+    {comparison && <select aria-label="在哪一側搜尋" value={searchSide} onChange={event => onSearchSide(event.target.value as 'before' | 'after')}>
+      <option value="before">套用前</option><option value="after">套用後</option>
+    </select>}
+    {open && text !== '' && <div id={`${id}-results`} className="search-results" role="listbox" aria-label="搜尋結果">
+      {results.slice(0, LIMIT).map(result => <button type="button" role="option" aria-selected={false} key={result.key} onClick={() => pick(result)}>
+        {result.column === undefined ? <><span className="result-kind">表</span>{result.table}</> : <><span className="result-kind">欄位</span>{result.table}.<strong>{result.column}</strong></>}
+      </button>)}
+      {results.length === 0 && <p className="muted">沒有符合的表或欄位。</p>}
+      {results.length > LIMIT && <p className="muted">還有 {results.length - LIMIT} 筆，請輸入更完整的名稱。</p>}
+    </div>}
+  </div>;
+}
+
+/** Zoom and fit, floating at the bottom-right corner of the graph. `scale` converts the viewBox zoom to the size on screen. */
+export function GraphZoom({ view, onViewChange, onFit, visible, scale = 1 }: { view: GraphView; onViewChange: Dispatch<SetStateAction<GraphView>>; onFit: () => void; visible: boolean; scale?: number }) {
+  return <div className="graph-zoom" role="group" aria-label="縮放">
+    <button type="button" aria-label="縮小 ERD" disabled={!visible || view.zoom <= ZOOM_MIN} onClick={() => onViewChange(v => ({ ...v, zoom: clampZoom(v.zoom / 1.2) }))}>−</button>
+    <span role="status" aria-label="目前縮放" title="以螢幕上的實際大小計">{Math.round(view.zoom * scale * 100)}%</span>
+    <button type="button" aria-label="放大 ERD" disabled={!visible || view.zoom >= ZOOM_MAX} onClick={() => onViewChange(v => ({ ...v, zoom: clampZoom(v.zoom * 1.2) }))}>＋</button>
+    <button type="button" disabled={!visible} onClick={onFit}>符合畫面</button>
+  </div>;
+}
+
+/** Colour key, floating at the bottom-left corner of the graph. */
+export function GraphLegend() {
+  return <ul className="graph-legend" aria-label="圖例">
+    <li><span className="swatch added" />新增</li>
+    <li><span className="swatch changed" />變更</li>
+    <li><span className="swatch removed" />移除</li>
+    <li><span className="swatch uncertain" />推定</li>
+  </ul>;
 }

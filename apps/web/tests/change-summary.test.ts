@@ -6,8 +6,8 @@ describe('web change summary',()=>{
  it('shows only actual property changes, preserving absence and zero',()=>{
   const diff:SchemaDiff={changes:[{kind:'columnChanged',table:'products',column:'price',before:column,after:{...column,precision:10,nullable:true,default:0}}]};
   const saved=JSON.stringify(diff); const rows=summarizeChanges(diff)![0].changes[0].attributes;
-  expect(rows.map(r=>[r.key,displayValue(r.before!),displayValue(r.after!)])).toEqual([
-   ['definition','"decimal(8,2)"','"decimal(10,2)"'],['nullable','false','true'],['precision','8','10'],['default','未指定','0']]);
+  expect(rows.map(r=>[r.key,displayValue(r.before!,r.key),displayValue(r.after!,r.key)])).toEqual([
+   ['definition','decimal(8,2)','decimal(10,2)'],['nullable','否','是'],['precision','8','10'],['default','未指定','0']]);
   expect(JSON.stringify(diff)).toBe(saved);
  });
  it('distinguishes own-property absence, null, false, zero and empty string',()=>{
@@ -16,7 +16,7 @@ describe('web change summary',()=>{
    expect(row.before).toEqual({present:false}); expect(row.after).toEqual({present:true,value});
   }
   expect(displayValue({present:true,value:null})).toBe('NULL');
-  expect(displayValue({present:true,value:''})).toBe('""');
+  expect(displayValue({present:true,value:''})).toBe('（空字串）');expect(displayValue({present:true,value:'0'},'default')).toBe('「0」');expect(displayValue({present:true,value:0},'default')).toBe('0');
  });
  it('retains ordered arrays and groups by owning table, including special names',()=>{
   const groups=summarizeChanges({changes:[{kind:'indexChanged',table:'__proto__',index:'i',before:{name:'i',type:'index',columns:['a','b']},after:{name:'i',type:'index',columns:['b','a']}},{kind:'foreignKeyAdded',table:'posts',foreignKey:'fk',after:{name:'fk',columns:['b','a'],referencedTable:'users',referencedColumns:['y','x'],onDelete:'cascade'}}]})!;
@@ -36,7 +36,7 @@ describe('ordered metadata and optional actions',()=>{
  it('treats allowedValues order as a real property change',()=>{
   const before={...column,type:'enum' as const,allowedValues:['small','large']};
   const row=summarizeChanges({changes:[{kind:'columnChanged',table:'t',column:'price',before,after:{...before,allowedValues:['large','small']}}]})![0].changes[0].attributes;
-  expect(row.map(r=>r.key)).toEqual(['allowedValues']);expect(displayValue(row[0].after!)).toBe('"large" → "small"');
+  expect(row.map(r=>r.key)).toEqual(['allowedValues']);expect(displayValue(row[0].after!)).toBe('large、small');
  });
  it('preserves foreign-key ordered fields, referenced order and absent actions',()=>{
   const before={name:'fk',columns:['a','b'],referencedTable:'users',referencedColumns:['x','y']};

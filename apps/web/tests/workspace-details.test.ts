@@ -12,23 +12,23 @@ const render=(index:number,side:'before'|'after'|'diff',table?:string)=>{
 };
 describe('fixed workspace details',()=>{
  it('shows a persistent selection prompt without inventing a table',()=>{
-  const html=render(0,'after');expect(html).toContain('目前表：尚未選取');expect(html).toContain('請先聚焦資料表');
+  const html=render(0,'after');expect(html).toContain('在圖中點一張表');expect(html).not.toContain('details-title');
  });
  it('keeps a literal renamed table absent on the other side',()=>{
-  expect(render(1,'after','old')).toContain('此快照沒有資料表 old');
-  expect(render(1,'before','new')).toContain('此快照沒有資料表 new');
-  expect(render(1,'after','old')).not.toContain('查看 new 的欄位');
+  expect(render(1,'after','old')).toContain('這個時點沒有資料表 old');
+  expect(render(1,'before','new')).toContain('這個時點沒有資料表 new');
+  expect(render(1,'after','old')).not.toContain('new 的欄位');
  });
  it('renders comparison details from separate real sides',()=>{
-  const html=render(1,'diff','old');expect(html).toContain('套用前資料表明細');expect(html).toContain('套用後資料表明細');
-  expect(html).toContain('查看 old 的欄位');expect(html).toContain('此快照沒有資料表 old');
+  const html=render(1,'diff','old');expect(html).toContain('套用前的資料表');expect(html).toContain('套用後的資料表');
+  expect(html).toContain('old 的欄位、索引與外鍵');expect(html).toContain('這個時點沒有資料表 old');
  });
  it('distinguishes unknown from missing in a known empty side',()=>{
-  expect(render(0,'before','old')).toContain('此快照沒有資料表 old');
-  expect(render(2,'after','new')).toContain('此側快照未知');expect(render(2,'after','new')).toContain('diff 未知');
-  expect(render(2,'after','new')).not.toContain('此表沒有本次結構差異');
+  expect(render(0,'before','old')).toContain('這個時點沒有資料表 old');
+  expect(render(2,'after','new')).toContain('這個時點的結構未知');
+  expect(render(2,'after','new')).not.toContain('這一份沒有改這張表');expect(render(1,'after','new')).toContain('這一份改了這張表');
  });
  it('escapes table names and does not infer prototype tables',()=>{
-  expect(render(1,'after','<script>')).toContain('&lt;script&gt;');expect(render(1,'after','constructor')).toContain('此快照沒有資料表 constructor');
+  expect(render(1,'after','<script>')).toContain('&lt;script&gt;');expect(render(1,'after','constructor')).toContain('這個時點沒有資料表 constructor');
  });
 });

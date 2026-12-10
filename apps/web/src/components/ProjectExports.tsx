@@ -15,9 +15,9 @@ export function ProjectExports({ result }: { result: ProjectAnalysis }) {
       <button type="button" className="secondary" onClick={() => exportResult('analysis')}>下載完整分析 JSON</button>
       <button type="button" className="secondary" disabled={!hasFinalSchema} onClick={() => exportResult('finalSchema')}>下載最終 Schema JSON</button>
     </div>
-    <p className="muted">完整分析包含排序、逐檔操作、快照、diff 與診斷；不包含 PHP 原始碼。下載在本機瀏覽器處理。</p>
+    <p className="muted">完整分析包含每一份 migration 的操作、套用前後的結構、差異與待確認項目；不包含 PHP 原始碼。檔案在你的瀏覽器中產生。</p>
     {!hasFinalSchema && <p className="unavailable">檔名無法排序，沒有最終 Schema 可下載。</p>}
-    {hasFinalSchema && !result.complete && <p className="muted">最終 Schema 含推定部分；推定的表列在完整分析的 uncertainTables。</p>}
+    {hasFinalSchema && !result.complete && <p className="muted">最終結構含推定部分；這些表在 JSON 中列在 uncertainTables。</p>}
     {error && <p role="alert" className="diagnostic">{error}</p>}
   </div>;
 }
