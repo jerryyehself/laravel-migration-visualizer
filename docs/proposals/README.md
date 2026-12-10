@@ -60,7 +60,7 @@
 | R11 | [真實專案常見寫法支援](R11-common-syntax.zh-TW.md) | in_progress（R11.1 完成，core 0.17.0） | R9 reason 代碼與覆蓋率量測；與 R10 並行 |
 | R12 | [標準寫法優先、可見推定的分析模型](R12-partial-knowledge.zh-TW.md) | done（#155／465cd98，2026-12-07；[教學](../milestone-46.zh-TW.md)） | R9、R11.1／R11.2 量測 |
 | R13 | [2.0 完成標準與發布](R13-v2-release.zh-TW.md) | in_progress（R13.1～R13.3 完成，#155／465cd98；v2.0.0 release 待使用者建立） | R12 |
-| R14 | [工作台排版與直觀性整理](R14-workbench-clarity.zh-TW.md) | in_progress（2026-12-10 核准；[模型](R14-mockups/workbench.html)） | R10、R12、R13 |
+| R14 | [工作台排版與直觀性整理](R14-workbench-clarity.zh-TW.md) | in_progress（2026-12-10 核准；#158 待合併；[模型](R14-mockups/workbench.html)） | R10、R12、R13 |
 
 R 編號是研究提案 ID，不是已建立的 GitHub milestone。順序可依證據修訂；R2 不必為湊 milestone 而實作。
 

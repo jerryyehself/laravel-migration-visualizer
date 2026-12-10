@@ -210,4 +210,4 @@ npm run release:bundle
 
 每筆分析診斷都有穩定的拒絕原因代碼 `reason`（core 0.16.0），代碼表見[相容性矩陣](docs/compatibility.zh-TW.md)。8 個公開 Laravel 專案的覆蓋率量測與結論見 [R9.4 報告](docs/research/r9-coverage.zh-TW.md)，R12 推定模型下的重新量測見 [R12 量測](docs/research/r12-coverage.zh-TW.md)（設計說明見 [M46／R12 教學](docs/milestone-46.zh-TW.md)），設計說明見 [M44／R9 教學](docs/milestone-44.zh-TW.md)。
 
-工作台提供「以檔案為主／畫布優先」兩種版面、以資料表篩選 migration、dagre 排版的 ERD 與深色主題；設計說明見 [M45／R10 教學](docs/milestone-45.zh-TW.md)。
+工作台是固定三欄：左側時間軸、中間結構圖（預設突顯這一份動到的表，可切換全部表）、右側「變更／待確認／資料表／PHP」分頁；推定原因以中文說明並附 PHP 片段（R14，見[提案與截圖](docs/proposals/R14-workbench-clarity.zh-TW.md)）。dagre 排版與深色主題的設計說明見 [M45／R10 教學](docs/milestone-45.zh-TW.md)。
