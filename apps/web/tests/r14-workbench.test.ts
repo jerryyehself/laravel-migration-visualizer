@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// App reaches components that value-import the package; CI runs tests before building core, so use its source.
+vi.mock('@lmv/migration-core', () => import('../../../packages/migration-core/src/index.js'));
 import { analyzeProject } from '../../../packages/migration-core/src/index.js';
 import { codeText, explainDiagnostic } from '../src/diagnostic-text';
 import { readableName, stepDate, stepDelta, stepTables } from '../src/timeline';
