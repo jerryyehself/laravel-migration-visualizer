@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R14 工作台模型</title>
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #fff; --surface-2: #eef2f5; --line: #d6dde4; --text: #1d2a36; --muted: #5d6b78;
+  --accent: #176b5b; --accent-soft: #e2f1ed; --add: #1f8a4c; --add-soft: #dff3e6; --rem: #c0392b; --rem-soft: #fbe3e0;
+  --chg: #9a6412; --chg-soft: #fbefd9; --inf: #a15c07; --inf-soft: #fff3df; --canvas: #fbfcfd; --grid: #e6ebf0;
+  --radius: 10px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161b; --surface: #182028; --surface-2: #1f2933; --line: #2e3a46; --text: #e3e9ef; --muted: #98a6b3;
+    --accent: #4cc2a6; --accent-soft: #163b34; --add: #4cc27a; --add-soft: #173a26; --rem: #ef7a6c; --rem-soft: #43211d;
+    --chg: #e6b25c; --chg-soft: #3f3119; --inf: #f0b45a; --inf-soft: #3a2c16; --canvas: #141b22; --grid: #1d2630; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161b; --surface: #182028; --surface-2: #1f2933; --line: #2e3a46; --text: #e3e9ef; --muted: #98a6b3;
+  --accent: #4cc2a6; --accent-soft: #163b34; --add: #4cc27a; --add-soft: #173a26; --rem: #ef7a6c; --rem-soft: #43211d;
+  --chg: #e6b25c; --chg-soft: #3f3119; --inf: #f0b45a; --inf-soft: #3a2c16; --canvas: #141b22; --grid: #1d2630; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Noto Sans TC", "PingFang TC", sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.muted { color: var(--muted); }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+#app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+
+/* 頂部：品牌、專案、整體狀態、匯入 */
+.top { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.logo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; }
+.project { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+.chip.ok { color: var(--add); border-color: transparent; background: var(--add-soft); }
+.chip.inf { color: var(--inf); border-color: transparent; background: var(--inf-soft); }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 12px; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.main { display: grid; grid-template-columns: 280px minmax(0,1fr) 340px; min-height: 0; }
+
+/* 左：時間軸 */
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--surface); }
+.side-head { padding: 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters .chip { cursor: pointer; }
+.filters .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.timeline { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
+.timeline li button { width: 100%; display: grid; grid-template-columns: 16px 30px 1fr auto; align-items: center; gap: 6px; text-align: left;
+  border: 0; background: transparent; border-radius: 8px; padding: 6px 8px; }
+.timeline li button:hover { background: var(--surface-2); }
+.timeline li.cur button { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.timeline .num { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.timeline .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline .date { display: block; font-size: 11px; color: var(--muted); }
+.timeline .delta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.timeline .pin button { color: var(--accent); font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--add); }
+.dot.inf { background: transparent; border: 2px solid var(--inf); }
+.dot.pin { background: var(--accent); border-radius: 3px; }
+
+/* 中：畫布 */
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; flex-wrap: wrap; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.icon { width: 32px; height: 32px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; }
+.where { font-weight: 600; }
+.where small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 12px; border-radius: 7px; }
+.seg button.on { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); color: var(--accent); font-weight: 600; }
+.panes { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 0 12px 12px; }
+.pane { flex: 1; min-width: 0; position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas);
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 18px 18px; overflow: hidden; }
+.pane-label { position: absolute; top: 8px; left: 10px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; }
+.float { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.float .icon { width: 28px; height: 28px; border: 0; }
+.legend { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 10px; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+svg { width: 100%; height: 100%; display: block; }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.head { fill: var(--surface-2); }
+.tname { font-weight: 700; font-size: 13px; fill: var(--text); }
+.col { font-size: 12px; fill: var(--text); }
+.ctype { font-size: 11px; fill: var(--muted); font-family: ui-monospace, monospace; }
+.tbl.dim { opacity: .35; }
+.tbl.add .box { stroke: var(--add); stroke-width: 2.4; } .tbl.add .head { fill: var(--add-soft); }
+.tbl.inf .box { stroke-dasharray: 5 3; stroke: var(--inf); }
+.tag { font-size: 11px; font-weight: 600; }
+.tag.add { fill: var(--add); } .tag.inf { fill: var(--inf); }
+.rowhl { fill: var(--inf-soft); }
+
+/* 右：檢視器 */
+.inspector { min-width: 0; overflow: hidden; border-left: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+.tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 5px 6px; }
+.tabs button.on { border-color: var(--line); background: var(--surface-2); font-weight: 600; }
+.count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--surface-2); font-size: 11px; margin-left: 3px; }
+.count.inf { background: var(--inf-soft); color: var(--inf); }
+.body { padding: 12px; overflow: auto; display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; align-content: start; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.card h3 { margin: 0 0 6px; font-size: 14px; }
+.change { display: flex; gap: 8px; align-items: baseline; }
+.badge { font-size: 11px; padding: 1px 6px; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+.badge.add { background: var(--add-soft); color: var(--add); }
+.badge.inf { background: var(--inf-soft); color: var(--inf); }
+.cols { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.cols li { display: flex; justify-content: space-between; gap: 8px; }
+.warn { border-color: var(--inf); background: var(--inf-soft); }
+.code { margin: 8px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 0; overflow: auto; }
+.code div { padding: 0 10px; white-space: pre; }
+.code .ln { display: inline-block; width: 22px; color: var(--muted); }
+.code .hit { background: var(--inf-soft); }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; }
+.note { font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="logo">→</span>Migration Visualizer</div>
+    <div class="project">
+      <strong>BookStack</strong><span class="muted">103 份 migration</span>
+      <span class="chip ok">63 已套用</span><button class="chip inf" title="只列出推定的 migration">40 推定 · 檢視</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn">範例</button><button class="btn">說明</button><button class="btn primary">匯入 migrations</button>
+  </header>
+
+  <div class="main">
+    <aside class="side" aria-label="migration 時間軸">
+      <div class="side-head">
+        <input class="input" placeholder="搜尋 migration 或資料表名稱">
+        <div class="filters"><span class="chip on">全部 103</span><span class="chip">推定 40</span><span class="chip">無法分析 0</span></div>
+      </div>
+      <ul class="timeline">
+        <li class="pin"><button><span class="dot pin"></span><span></span><span class="name">初始結構</span><span class="delta">空</span></button></li>
+        <li><button><span class="dot"></span><span class="num">7</span><span class="name">add users to entities<span class="date">2015-08-08</span></span><span class="delta">~1</span></button></li>
+        <li><button><span class="dot inf"></span><span class="num">8</span><span class="name">create page revisions<span class="date">2015-08-09</span></span><span class="delta">+1</span></button></li>
+        <li><button><span class="dot inf"></span><span class="num">9</span><span class="name">create activities<span class="date">2015-08-16</span></span><span class="delta">+1</span></button></li>
+        <li><button><span class="dot inf"></span><span class="num">10</span><span class="name">add roles and permissions<span class="date">2015-08-29</span></span><span class="delta">+4</span></button></li>
+        <li class="cur"><button><span class="dot inf"></span><span class="num">11</span><span class="name">create settings<span class="date">2015-08-30</span></span><span class="delta">+1</span></button></li>
+        <li><button><span class="dot"></span><span class="num">12</span><span class="name">add slug to revisions<span class="date">2015-09-02</span></span><span class="delta">~1</span></button></li>
+        <li><button><span class="dot inf"></span><span class="num">13</span><span class="name">create views<span class="date">2015-09-05</span></span><span class="delta">+1</span></button></li>
+        <li><button><span class="dot"></span><span class="num">14</span><span class="name">add entity indexes<span class="date">2015-11-08</span></span><span class="delta">~5</span></button></li>
+        <li><button><span class="dot inf"></span><span class="num">15</span><span class="name">create joint permissions<span class="date">2016-04-20</span></span><span class="delta">+2</span></button></li>
+        <li><button><span class="dot"></span><span class="num">16</span><span class="name">add fields to activities<span class="date">2016-04-20</span></span><span class="delta">~1</span></button></li>
+        <li class="pin"><button><span class="dot pin"></span><span></span><span class="name">最終結構</span><span class="delta">40 表</span></button></li>
+      </ul>
+    </aside>
+
+    <section class="center" aria-label="結構圖">
+      <div class="bar">
+        <div class="stepper">
+          <button class="icon" title="前一份（←）">◀</button>
+          <div class="where">第 11／103 份 · create settings<small>2015_08_30_125859_create_settings_table.php · 推定</small></div>
+          <button class="icon" title="下一份（→）">▶</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="seg" id="mode"><button class="on" data-mode="after">套用後</button><button data-mode="compare">前後比較</button></div>
+        <div class="seg"><button class="on">相關的表</button><button>全部 23 表</button></div>
+        <input class="input" style="width:180px" placeholder="在圖中找表或欄位">
+      </div>
+      <div class="panes">
+        <div class="pane" id="before" hidden>
+          <span class="pane-label">套用前</span>
+          <svg viewBox="0 0 520 420" aria-label="套用前 ERD">
+            <g class="tbl dim" transform="translate(40,70)"><rect class="box" width="200" height="104" rx="6"/><rect class="head" width="200" height="26" rx="6"/><text class="tname" x="10" y="18">activities</text>
+              <text class="col" x="10" y="46">id</text><text class="ctype" x="190" y="46" text-anchor="end">integer</text>
+              <text class="col" x="10" y="66">key</text><text class="ctype" x="190" y="66" text-anchor="end">string</text>
+              <text class="col" x="10" y="86">user_id</text><text class="ctype" x="190" y="86" text-anchor="end">integer</text></g>
+            <text x="300" y="200" class="ctype">（settings 尚不存在）</text>
+          </svg>
+        </div>
+        <div class="pane" id="after">
+          <span class="pane-label" id="after-label">套用後 · 新增 1 張表</span>
+          <svg viewBox="0 0 640 440" aria-label="套用後 ERD">
+            <g class="tbl dim" transform="translate(30,60)"><rect class="box" width="200" height="104" rx="6"/><rect class="head" width="200" height="26" rx="6"/><text class="tname" x="10" y="18">activities</text>
+              <text class="col" x="10" y="46">id</text><text class="ctype" x="190" y="46" text-anchor="end">integer</text>
+              <text class="col" x="10" y="66">key</text><text class="ctype" x="190" y="66" text-anchor="end">string</text>
+              <text class="col" x="10" y="86">user_id</text><text class="ctype" x="190" y="86" text-anchor="end">integer</text></g>
+            <g class="tbl dim" transform="translate(30,200)"><rect class="box" width="200" height="84" rx="6"/><rect class="head" width="200" height="26" rx="6"/><text class="tname" x="10" y="18">role_user</text>
+              <text class="col" x="10" y="46">user_id</text><text class="ctype" x="190" y="46" text-anchor="end">integer</text>
+              <text class="col" x="10" y="66">role_id</text><text class="ctype" x="190" y="66" text-anchor="end">integer</text></g>
+            <g class="tbl add inf" transform="translate(300,110)"><rect class="box" width="250" height="132" rx="6"/><rect class="head" width="250" height="26" rx="6"/>
+              <text class="tname" x="10" y="18">settings</text><text class="tag add" x="200" y="18" text-anchor="end">新增</text><text class="tag inf" x="240" y="18" text-anchor="end">推定</text>
+              <text class="col" x="10" y="46">🔑 setting_key</text><text class="ctype" x="240" y="46" text-anchor="end">string(255)</text>
+              <rect class="rowhl" x="1" y="52" width="248" height="0"/>
+              <text class="col" x="10" y="66">value</text><text class="ctype" x="240" y="66" text-anchor="end">text</text>
+              <text class="col" x="10" y="86">created_at?</text><text class="ctype" x="240" y="86" text-anchor="end">timestamp</text>
+              <text class="col" x="10" y="106">updated_at?</text><text class="ctype" x="240" y="106" text-anchor="end">timestamp</text></g>
+          </svg>
+          <div class="legend"><span><span class="sw" style="background:var(--add)"></span>新增</span><span><span class="sw" style="background:var(--chg)"></span>變更</span><span><span class="sw" style="background:var(--rem)"></span>移除</span><span><span class="sw" style="border:2px dashed var(--inf)"></span>推定</span></div>
+          <div class="float"><button class="icon" title="縮小">−</button><span class="mono">100%</span><button class="icon" title="放大">＋</button><button class="icon" title="符合畫面">⤢</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="這一份的內容">
+      <div class="tabs"><button class="on">變更<span class="count">1</span></button><button>待確認<span class="count inf">1</span></button><button>資料表</button><button>PHP</button></div>
+      <div class="body">
+        <div class="card warn">
+          <h3>⚠ 有 1 處需要你確認</h3>
+          <div>第 15 行的 <code>->indexed()</code> 不是 Laravel 的欄位方法，已略過；其他部分照常套用。</div>
+          <div class="code mono">
+            <div><span class="ln">14</span>Schema::create('settings', function (Blueprint $table) {</div>
+            <div class="hit"><span class="ln">15</span>    $table->string('setting_key')->primary()->indexed();</div>
+            <div><span class="ln">16</span>    $table->text('value');</div>
+          </div>
+          <div style="margin-top:6px"><button class="linkbtn">在 PHP 分頁查看</button> <span class="note">· 代碼 modifier:indexed</span></div>
+        </div>
+        <div class="card">
+          <div class="change"><span class="badge add">新增表</span><strong>settings</strong><span class="muted">4 欄</span></div>
+          <ul class="cols mono">
+            <li><span>🔑 setting_key</span><span class="muted">string(255)</span></li>
+            <li><span>value</span><span class="muted">text</span></li>
+            <li><span>created_at</span><span class="muted">timestamp · 可空</span></li>
+            <li><span>updated_at</span><span class="muted">timestamp · 可空</span></li>
+          </ul>
+        </div>
+        <p class="note">點圖中的表可在「資料表」分頁看完整欄位、索引與外鍵，以及它在哪些 migration 被改過。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b));
+  const compare = b.dataset.mode === 'compare';
+  document.getElementById('before').hidden = !compare;
+  document.getElementById('after-label').textContent = compare ? '套用後 · 新增 1 張表' : '套用後 · 新增 1 張表';
+}));
+</script>
+</body>
+</html>

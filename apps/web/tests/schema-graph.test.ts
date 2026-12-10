@@ -53,7 +53,7 @@ describe('schema ERD presentation projection', () => {
     expect(JSON.stringify(schema)).toBe(before);
   });
   it('bounds zoom and fits larger graphs without enlarging small ones', () => {
-    expect(clampZoom(0)).toBe(0.15); expect(clampZoom(10)).toBe(2.5);
+    expect(clampZoom(0)).toBe(0.15); expect(clampZoom(10)).toBe(5);
     expect(graphFit(100, 100)).toBe(1); expect(graphFit(2000, 1000)).toBe(0.52);
   });
   it('recalculates an edge path when its node position changes', () => {

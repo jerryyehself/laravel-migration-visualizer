@@ -33,7 +33,9 @@ export function schemaGraph(schema: SchemaState) {
   for (const node of nodes) Object.assign(node, placed.positions.get(node.name));
   return { nodes, edges, unresolved, routes: placed.routes, width: placed.width, height: placed.height };
 }
-export function clampZoom(value: number) { return Math.max(0.15, Math.min(2.5, value)); }
+/** Zoom is in viewBox units; a narrow canvas needs a higher cap to reach the same on-screen size. */
+export const ZOOM_MIN = 0.15, ZOOM_MAX = 5;
+export function clampZoom(value: number) { return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)); }
 export function graphFit(width: number, height: number) { return clampZoom(Math.min(1, 1160 / width, 520 / height)); }
 export function edgePath(from: Point, to: Point, self: boolean) {
   const x1 = from.x + NODE_WIDTH, y1 = from.y + 28, x2 = to.x, y2 = to.y + 28;

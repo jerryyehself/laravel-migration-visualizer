@@ -26,9 +26,8 @@ describe('R12.3 skipped data statements',()=>{
   it('lists DB::table lines in the step summary without diagnostics',()=>{
     const data=analyzeProject([file(1,"Schema::create('users',function($t){$t->string('name');});\nDB::table('users')->insert(['name'=>'a']);")]);
     expect(data.migrations[0].status).toBe('applied');
-    const html=renderToStaticMarkup(createElement(MigrationReading,{step:data.migrations[0],index:0,diagnostics:null,onSource:()=>{},onObject:()=>{}}));
-    expect(html).toContain('略過的資料操作 · 1');
-    expect(html).toContain('第 2 行');
-    expect(html).toContain('診斷 · 0');
+    const html=renderToStaticMarkup(createElement(MigrationReading,{step:data.migrations[0],index:0,onSource:()=>{},onObject:()=>{}}));
+    expect(html).toContain('DB::table 的資料讀寫不影響結構，已略過：第 2 行');
+    expect(html).toContain('這一份已完整套用');
   });
 });

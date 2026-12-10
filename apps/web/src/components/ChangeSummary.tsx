@@ -1,24 +1,67 @@
-import type { MigrationSnapshot, ProjectAnalysis, TableState, ForeignKey } from '@lmv/migration-core';
-import { summarizeChanges, attributes, displayValue, type Attribute } from '../change-summary';
+import type { MigrationSnapshot, ProjectAnalysis, TableState, ForeignKey, SchemaIndex as Index, Column } from '@lmv/migration-core';
+import { summarizeChanges, displayValue, definition, type Attribute, type SummaryChange } from '../change-summary';
 import { objectAvailability } from '../migration-reading';
 import type { SourceNavigation, StructureQuery } from '../operation-sources';
-import { OperationSources } from './OperationSources';
-const categoryLabels={table:'資料表',column:'欄位',index:'索引',foreignKey:'外鍵'};
-function Values({rows}:{rows:Attribute[]}) {return <dl className="summary-attributes">{rows.map(row=><div key={row.key}><dt>{row.label}</dt><dd>{row.before && <span>Before {displayValue(row.before)}</span>}{row.before&&row.after?' → ':''}{row.after&&<span>After {displayValue(row.after)}</span>}</dd></div>)}</dl>;}
-export function ChangeSummary({step,analysis,onSource,onObject,onSources}:{step:MigrationSnapshot;analysis?:ProjectAnalysis;onSource:SourceNavigation;onSources?:(query:StructureQuery)=>void;onObject:(side:'before'|'after',query:StructureQuery)=>void}) {
- const groups=summarizeChanges(step.diff);
- const navigate=(side:'before'|'after',query:StructureQuery,label:string)=>{
-  const state=objectAvailability(side==='before'?step.schemaBefore:step.schemaAfter,query);
-  return <button type="button" className="secondary" disabled={state!=='available'} onClick={()=>onObject(side,query)}>{side==='before'?'Before':'After'} · {label} · {state==='available'?'查看明細':state==='snapshot-unknown'?'快照未知':'此側不存在'}</button>;
- };
- const contents=(table:TableState,side:'before'|'after')=><details><summary>整表{side==='after'?'新增':'移除'}的已知內容</summary><p>下列內容來自該側快照，並非額外的 core 差異記錄。</p>{(['columns','indexes','foreignKeys'] as const).map(collection=><section key={collection}><h6>{collection==='columns'?'欄位':collection==='indexes'?'索引':'外鍵'} · {Object.keys(table[collection]).length}</h6>{Object.values(table[collection]).map(item=><div key={item.name}><code>{item.name}</code><Values rows={attributes(side==='before'?item:undefined,side==='after'?item:undefined,collection==='columns'?'column':collection==='indexes'?'index':'foreignKey')}/>{navigate(side,{table:table.name,...(collection==='columns'?{column:item.name}:{})},item.name)}</div>)}</section>)}</details>;
- return <section className="structural-summary" aria-label="跨表屬性變更摘要"><h4>真實結構差異</h4><p className="muted">依所屬表分組；這是前後快照的淨差異，不推定 rename 身分或資料庫影響。</p>
- {groups===null?<p className="unavailable">快照未知，無法比較；不代表沒有變更。</p>:groups.length===0?<p>已知快照：沒有結構變化。</p>:groups.map(group=><section key={group.table} aria-label={`修改表 ${group.table}`}><h4>所屬表 · {group.table}</h4>{group.changes.map((change,i)=>{
- const query={table:change.table,...(change.category==='column'?{column:change.name}:{})};
- return <article className="summary-change" key={i} aria-label={`${change.kind} ${change.table}.${change.name}`}><h5>{categoryLabels[change.category]} · {change.name} · {change.kind.endsWith('Added')?'新增':change.kind.endsWith('Removed')?'移除':'變更'} <code>{change.kind}</code></h5><Values rows={change.attributes}/>
- {(['before','after'] as const).map(side=>change[side]&&<div key={side}>{navigate(side,query,change.name)}{change.category==='table'&&contents(change[side] as TableState,side)}{change.category==='foreignKey'&&(()=>{const fk=change[side] as ForeignKey;return <div className="reference-context"><p>{side==='before'?'Before':'After'} 關係上下文：{change.table} ({fk.columns.join(' → ')}) → {fk.referencedTable} ({fk.referencedColumns.join(' → ')})；引用表不代表被修改。</p>{navigate(side,{table:fk.referencedTable},`引用表 ${fk.referencedTable}`)}{fk.referencedColumns.map((column,index)=><span key={index}>{navigate(side,{table:fk.referencedTable,column},`引用欄位 ${fk.referencedTable}.${column}`)}</span>)}</div>;})()}</div>)}
- {analysis&&<><p className="muted">依 R4 名稱操作索引列出，不將差異猜成一對一來源。</p>{onSources ? <button type="button" className="secondary" onClick={()=>onSources(query)}>查看涉及此名稱的 PHP 操作</button> : <details><summary>查看涉及此名稱的 PHP 操作</summary><OperationSources result={analysis} query={query} onSource={onSource}/></details>}</>}
- </article>;
- })}</section>)}
- </section>;
+
+const categoryLabels = { table: '表', column: '欄位', index: '索引', foreignKey: '外鍵' };
+const verb = (kind: string) => kind.endsWith('Added') ? 'added' : kind.endsWith('Removed') ? 'removed' : 'changed';
+const verbLabels = { added: '新增', removed: '移除', changed: '變更' } as const;
+const signs = { added: '＋', removed: '−', changed: '～' } as const;
+
+/** Attribute rows written as 套用前 → 套用後; a one-sided row shows just the value. */
+export function Values({ rows }: { rows: Attribute[] }) {
+  if (rows.length === 0) return null;
+  return <dl className="summary-attributes">{rows.map(row => <div key={row.key}><dt>{row.label}</dt><dd>
+    {row.before && row.after ? <><span className="before-value">{displayValue(row.before, row.key)}</span> → <span className="after-value">{displayValue(row.after, row.key)}</span></>
+      : displayValue((row.after ?? row.before)!, row.key)}
+  </dd></div>)}</dl>;
+}
+
+/** One line describing the changed object, e.g. `email · string(255)` or `users_email_unique（unique：email）`. */
+function describe(change: SummaryChange): string {
+  const value = (change.after ?? change.before) as object | undefined;
+  if (!value) return change.name;
+  if (change.category === 'column') return `${change.name} · ${definition(value as Column)}`;
+  if (change.category === 'index') { const index = value as Index; return `${change.name}（${index.type}：${index.columns.join('、')}）`; }
+  if (change.category === 'foreignKey') { const key = value as ForeignKey; return `${key.columns.join('、')} → ${key.referencedTable}.${key.referencedColumns.join('、')}${key.onDelete ? `（刪除時 ${key.onDelete}）` : ''}`; }
+  const table = value as TableState; return `${change.name}（${Object.keys(table.columns).length} 欄）`;
+}
+
+function TableContents({ table }: { table: TableState }) {
+  return <ul className="table-contents">
+    {Object.values(table.columns).map(column => <li key={column.name}><code>{column.name}</code> · {definition(column)}{column.nullable ? ' · 可為 NULL' : ''}</li>)}
+    {Object.values(table.indexes).map(index => <li key={`i:${index.name}`}>索引 <code>{index.name}</code> · {index.type}：{index.columns.join('、')}</li>)}
+    {Object.values(table.foreignKeys).map(key => <li key={`f:${key.name}`}>外鍵 {key.columns.join('、')} → {key.referencedTable}.{key.referencedColumns.join('、')}</li>)}
+  </ul>;
+}
+
+/** R14.4: the 變更 tab — what this migration changed, written as a list people can read. */
+export function ChangeSummary({ step, onObject, onSources }: { step: MigrationSnapshot; analysis?: ProjectAnalysis; onSource?: SourceNavigation; onSources?: (query: StructureQuery) => void; onObject: (side: 'before' | 'after', query: StructureQuery) => void }) {
+  const groups = summarizeChanges(step.diff);
+  const show = (change: SummaryChange) => {
+    const query = { table: change.table, ...(change.category === 'column' ? { column: change.name } : {}) };
+    const side = verb(change.kind) === 'removed' ? 'before' : 'after';
+    const state = objectAvailability(side === 'before' ? step.schemaBefore : step.schemaAfter, query);
+    return <span className="change-actions">
+      <button type="button" className="link" disabled={state !== 'available'} onClick={() => onObject(side, query)}>在圖中看</button>
+      {onSources && <button type="button" className="link" onClick={() => onSources(query)}>相關 PHP</button>}
+    </span>;
+  };
+  if (groups === null) return <p className="unavailable">這一份沒有可比較的套用前／套用後結構，無法列出變更。</p>;
+  if (groups.length === 0) return <p className="muted">這一份沒有改變資料表結構。</p>;
+  return <section className="structural-summary" aria-label="結構變更">
+    {groups.map(group => {
+      const whole = group.changes.find(change => change.category === 'table');
+      return <section key={group.table} className="change-group" aria-label={`資料表 ${group.table}`}>
+        <h4><span className={`change-tag ${whole ? verb(whole.kind) : 'changed'}`}>{whole ? `${verbLabels[verb(whole.kind)]}表` : '修改表'}</span> {group.table}</h4>
+        <ul className="change-items">{group.changes.map((change, index) => {
+          const kind = verb(change.kind);
+          return <li key={index} className={`summary-change ${kind}`}>
+            <p><span className="change-sign" aria-hidden="true">{signs[kind]}</span>{verbLabels[kind]}{categoryLabels[change.category]} {describe(change)} {show(change)}</p>
+            {change.category === 'table' ? <TableContents table={(change.after ?? change.before) as TableState} /> : kind === 'changed' && <Values rows={change.attributes.filter(row => row.key !== 'name')} />}
+          </li>;
+        })}</ul>
+      </section>;
+    })}
+  </section>;
 }

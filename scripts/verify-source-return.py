@@ -2,41 +2,33 @@
 Start Vite first. No download interaction or changes to project dependencies.
 """
 import json
-import os
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from lmv_ui import BASE as base, browser_page  # noqa: E402
 
-base = os.environ.get('LMV_TEST_URL', 'http://127.0.0.1:5202')
 checks = []
-with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.environ.get('LMV_CHROMIUM','/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
-    page = browser.new_page(viewport={'width': 1440, 'height': 1000})
-    errors = []
-    page.on('console', lambda msg: errors.append(msg.text) if msg.type in ['error', 'warning'] else None)
-    page.on('pageerror', lambda error: errors.append(str(error)))
-    page.goto(base)
-    page.locator('.sample-menu > summary').click()
-    page.locator('#project-example').select_option('1')
-    page.get_by_role('button', name='分析專案', exact=True).click()
-    page.locator('.reading-workspace .migration-list button').nth(1).click()
-    page.get_by_label('搜尋目前快照欄位', exact=True).fill('display_name')
-    page.get_by_role('button', name='查看欄位 users.display_name', exact=True).click()
-    page.locator('.workspace-sources').evaluate('(e)=>e.open=true')
-    origin = page.locator('.workspace-details [aria-label="操作來源 users.display_name"] button').first.element_handle()
+with browser_page(1440, 900) as (page, ui, errors):
+    ui.example(1, 1)
+    ui.search('display', 'users.display_name')
+    table = ui.panel('資料表')
+    table.locator('.workspace-sources').evaluate('(e)=>e.open=true')
+    origin = table.locator('[aria-label="操作來源 users.display_name"] button').first.element_handle()
+    back = page.get_by_label('結構操作原始碼', exact=True).get_by_role('button', name='返回', exact=True)
     for collapse in [False, True]:
         origin.click()
         if collapse:
-            page.locator('.workspace-sources').evaluate('(e) => e.open = false')
-        page.get_by_role('button', name='返回原結構選取', exact=True).click()
+            table.locator('.workspace-sources').evaluate('(e) => e.open = false')
+        back.click()
         assert origin.is_visible() and origin.evaluate('(e) => e === document.activeElement')
-        assert '第 2／3 份' in page.locator('.workspace-controls').inner_text()
-        checks.append('collapsed details restored with focus' if collapse else 'normal source return retains focus and snapshot')
+        assert '第 2／3 份' in ui.title()
+        checks.append('collapsed details restored with focus' if collapse else 'normal source return retains focus and step')
     Path('artifacts').mkdir(exist_ok=True)
     page.screenshot(path='artifacts/source-return-restored.png')
     origin.click()
     origin.evaluate('(e) => e.style.display = "none"')
-    page.get_by_role('button', name='返回原結構選取', exact=True).click()
-    notice = page.get_by_role('status').filter(has_text='原結構選取已失效')
+    back.click()
+    notice = page.get_by_role('status').filter(has_text='原本選取的位置已不在畫面上')
     assert notice.is_visible() and notice.evaluate('(e) => e === document.activeElement')
     checks.append('unfocusable origin has visible focused fallback notice')
     # Exercise actual browser DOM, including nested native details and disconnected nodes.
@@ -59,7 +51,6 @@ with sync_playwright() as p:
     assert page.request.get(base + '/favicon.svg').status == 200
     assert not errors, errors
     checks.append('fresh-page console and favicon resource are clean')
-    browser.close()
 report = {'passed': checks, 'consoleErrors': errors}
 Path('artifacts/source-return-browser.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 print(json.dumps(report, ensure_ascii=False, indent=2))
